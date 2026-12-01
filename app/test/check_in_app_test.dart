@@ -1,4 +1,4 @@
-// The closed-app check while TomeVoice is only in the background: its
+// The closed-app check while 读给我看 is only in the background: its
 // worker finds the app's engine up (Back keeps it) and, rather than start a
 // second engine, asks that one to check ("runCheck" on the sources channel),
 // then posts what it says. Here the platform side is a fake channel.

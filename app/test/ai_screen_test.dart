@@ -98,7 +98,7 @@ void main() {
     await tester.tap(find.text('Add a key'));
     await tester.pumpAndSettle();
     expect(find.text('Before the AI reads with you'), findsOneWidget);
-    expect(find.textContaining('There is no TomeVoice server'), findsOneWidget);
+    expect(find.textContaining('There is no 读给我看 server'), findsOneWidget);
     // Not now: no key sheet, nothing agreed.
     await tester.tap(find.text('Not now'));
     await tester.pumpAndSettle();

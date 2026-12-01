@@ -9,7 +9,7 @@
 //   adb reverse tcp:8081 tcp:8081
 //   adb reverse tcp:8082 tcp:8082
 //
-// and in TomeVoice, Settings > Sync: WebDAV address http://127.0.0.1:8081/dav/
+// and in 读给我看, Settings > Sync: WebDAV address http://127.0.0.1:8081/dav/
 // with that user and password; KOReader server http://127.0.0.1:8082 (Make
 // an account the first time). Ctrl+C stops them. Plain Dart: no Flutter,
 // no packages.

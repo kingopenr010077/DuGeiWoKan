@@ -374,7 +374,7 @@ void main() {
     expect(await q.settledBy(DateTime.now().add(const Duration(seconds: 5))), isTrue);
 
     keep.cameToFront();
-    expect(said.single, contains('Downloads paused while TomeVoice was away'));
+    expect(said.single, contains('Downloads paused while 读给我看 was away'));
     expect(q.held, isFalse);
     await until(() => q.of(a) == null);
     expect(store.downloadedChapters(a).length, 4);

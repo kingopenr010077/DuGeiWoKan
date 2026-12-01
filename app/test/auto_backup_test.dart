@@ -81,7 +81,7 @@ void main() {
   });
 
   test('names sort by time; only automatic ones beyond the newest five go', () {
-    expect(autoBackupName(DateTime(2026, 3, 4, 5, 6)), 'TomeVoice-auto-backup-2026-03-04-0506.zip');
+    expect(autoBackupName(DateTime(2026, 3, 4, 5, 6)), '读给我看-auto-backup-2026-03-04-0506.zip');
     final files = [
       for (var d = 1; d <= 8; d++) _file(autoBackupName(DateTime(2026, 1, d, 9))),
       _file(backupFileName(DateTime(2026, 1, 1))), // Saved by hand.
@@ -130,7 +130,7 @@ void main() {
     final call = calls.singleWhere((c) => c.method == 'backupToFolder');
     final args = Map<String, Object?>.from(call.arguments as Map);
     expect(args['tree'], folder.uri);
-    expect(args['name'], 'TomeVoice-auto-backup-2026-10-30-0915.zip');
+    expect(args['name'], '读给我看-auto-backup-2026-10-30-0915.zip');
     expect(args['includeChapters'], isFalse);
     final manifest = BackupInfo.fromJson(Map<String, Object?>.from(jsonDecode(args['manifest'] as String) as Map));
     expect(manifest.format, backupFormat);
@@ -163,7 +163,7 @@ void main() {
     expect(await AutoBackup.runIfDue(store, now: DateTime(2026, 10, 30, 8)), isTrue);
     final names = [for (final f in inFolder) f['name'] as String];
     expect(names.where((n) => n.startsWith(autoBackupPrefix)), hasLength(autoBackupsKept));
-    expect(names, contains('TomeVoice-auto-backup-2026-10-30-0800.zip'));
+    expect(names, contains('读给我看-auto-backup-2026-10-30-0800.zip'));
     expect(names, isNot(contains(autoBackupName(DateTime(2026, 8, 7)))));
     expect(names, isNot(contains(autoBackupName(DateTime(2026, 8, 14)))));
     expect(names, containsAll([backupFileName(DateTime(2026, 1, 1)), 'Quotes - quotes.md']));

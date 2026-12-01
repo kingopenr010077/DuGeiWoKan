@@ -1053,7 +1053,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
       final s = sessions().last;
       expect(s['active'], isTrue);
-      expect(s['title'], 'TomeVoice', reason: 'not named on the lock screen');
+      expect(s['title'], '读给我看', reason: 'not named on the lock screen');
       expect(s['book'], isNull, reason: 'nor played from outside the app');
       await finish(tester);
     });

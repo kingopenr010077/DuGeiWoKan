@@ -74,7 +74,7 @@ const _prose = '''
 ''';
 
 /// A web novel of [chapters] (title, the HTML its site serves), fetched as
-/// TomeVoice fetches one.
+/// 读给我看 fetches one.
 Book _novel(List<(String, String)> chapters) => webNovelBook(
       id: 'keep',
       title: 'The Iron Keep',

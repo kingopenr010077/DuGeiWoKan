@@ -4,7 +4,7 @@
 // back-pressure, the save from the first sentence to the file (an M4B, or
 // an MP3 with its tag), and a save with no activity: swiped away from
 // Recents it goes on, its notification's Cancel stops it, and opened again
-// TomeVoice shows it.
+// 读给我看 shows it.
 
 import 'dart:async';
 import 'dart:io';
@@ -97,7 +97,7 @@ void main() {
       expect(aacRate(23000), 24000);
       expect(aacRate(96000), 48000);
       expect(safeFileName('Emma: Volume / One?'), 'Emma Volume One');
-      expect(safeFileName('...'), 'TomeVoice');
+      expect(safeFileName('...'), '读给我看');
       expect(durationLabel(const Duration(minutes: 125)), '2 h 5 min');
       expect(durationLabel(const Duration(seconds: 20)), 'under a minute');
       expect(aboutDuration(const Duration(seconds: 20)), 'under a minute');
@@ -597,7 +597,7 @@ void main() {
       PlaybackScheduler.beforePlay = null;
     });
 
-    test("stopped by Android's limit with no window, it waits, and goes on as TomeVoice is opened", () async {
+    test("stopped by Android's limit with no window, it waits, and goes on as 读给我看 is opened", () async {
       platform();
       final v = _Voices('t')..gateAt = 1;
       final job = AudioExport.start(plan: ExportPlan.book(layout), voice: _recipe(v, layout, dialogue: null), bookTitle: 'Save');

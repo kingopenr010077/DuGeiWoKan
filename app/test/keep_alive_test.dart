@@ -153,9 +153,9 @@ void main() {
       expect(pickedUpLine([KeepAliveKind.downloads, KeepAliveKind.memory]),
           'Chapter downloads and memory building go on from where they stopped.');
       expect(heldLine([KeepAliveKind.memory]),
-          'Memory building paused while TomeVoice was away: Android allows six hours a day. It goes on now.');
+          'Memory building paused while 读给我看 was away: Android allows six hours a day. It goes on now.');
       expect(heldLine([KeepAliveKind.downloads, KeepAliveKind.memory]),
-          startsWith('Downloads and memory building paused while TomeVoice was away'));
+          startsWith('Downloads and memory building paused while 读给我看 was away'));
       final voice = KeepAliveJob(key: 'voice:x', kind: KeepAliveKind.voice, text: 'Alba');
       expect(keepAliveNotice([voice]).title, 'Downloading a voice');
       expect(keepAliveNotice([voice]).paused, 'The voice download paused');
@@ -204,7 +204,7 @@ void main() {
       keep.cameToFront();
       expect(goneOn, ['downloads', 'memory']);
       expect(keep.held, isFalse);
-      expect(said.single, startsWith('Downloads and memory building paused while TomeVoice was away'));
+      expect(said.single, startsWith('Downloads and memory building paused while 读给我看 was away'));
     });
 
     test('nothing running: nothing to hold', () async {
@@ -294,7 +294,7 @@ void main() {
       }
     });
 
-    test('once ever, only while battery saving holds TomeVoice back, with the setting a tap away', () async {
+    test('once ever, only while battery saving holds 读给我看 back, with the setting a tap away', () async {
       final said = <(String, String?)>[];
       LongJobs make(bool exempt) => LongJobs.forTests(_Service(),
           inFront: () => true,
@@ -544,7 +544,7 @@ void main() {
       expect(_resumeIn(tmp), ['memory:$id']);
 
       keep.cameToFront();
-      expect(said.single, startsWith('Memory building paused while TomeVoice was away'));
+      expect(said.single, startsWith('Memory building paused while 读给我看 was away'));
       await until(() => notedIn(id) == 6 && !memory.isBuilding(id) && !keep.busy);
       await keep.settled();
       expect(_resumeIn(tmp), isEmpty);

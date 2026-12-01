@@ -10,7 +10,7 @@ import 'package:tomevoice_audio/tomevoice_audio.dart';
 import 'package:tomevoice_spike/eleven_labs.dart';
 import 'package:tomevoice_spike/secrets.dart';
 
-/// ElevenLabs as far as TomeVoice asks it: voices, credits, and a sentence
+/// ElevenLabs as far as 读给我看 asks it: voices, credits, and a sentence
 /// with when each letter is said.
 class _FakeEleven {
   _FakeEleven(this.server);

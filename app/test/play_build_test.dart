@@ -92,7 +92,7 @@ void main() {
       await tester.pumpAndSettle();
       final texts = await allTexts(tester);
       expect(texts, contains('Tell me about new versions'));
-      expect(texts, contains('Asks Google Play whether a newer TomeVoice is out, and updates it here'));
+      expect(texts, contains('Asks Google Play whether a newer 读给我看 is out, and updates it here'));
       expect(texts.where((t) => t.contains('GitHub')), isEmpty);
       for (final kept in [
         'Sources',
@@ -100,7 +100,7 @@ void main() {
         'Download speed',
         'Reading rules',
         'Interview me',
-        'About TomeVoice',
+        'About 读给我看',
       ]) {
         expect(texts, contains(kept), reason: kept);
       }
@@ -143,7 +143,7 @@ void main() {
   });
 
   test('a problem report: GitHub in the GitHub build, an email in the Play one', () {
-    const report = (title: 'Problem in TomeVoice 2.2.0', body: 'Line one\nA & B + C');
+    const report = (title: 'Problem in 读给我看 2.2.0', body: 'Line one\nA & B + C');
     final link = reportLink(report);
     if (playBuild) {
       expect(link.scheme, 'mailto');
@@ -152,7 +152,7 @@ void main() {
       expect('${link.scheme}://${link.host}${link.path}', issuesUrl);
     }
     final mail = mailLink(report).toString();
-    expect(mail, startsWith('mailto:$reportEmail?subject=Problem%20in%20TomeVoice%202.2.0&body='));
+    expect(mail, startsWith('mailto:$reportEmail?subject=Problem%20in%20读给我看%202.2.0&body='));
     expect(mail, contains('Line%20one%0AA%20%26%20B%20%2B%20C'));
     expect(mail, isNot(contains('+')));
   });

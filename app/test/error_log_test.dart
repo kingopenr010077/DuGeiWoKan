@@ -200,8 +200,8 @@ void main() {
 
     test('says the app, Android and the phone, and the errors newest first', () {
       final r = problemReport(version: '1.3.0', device: device, errors: [error(1), error(2, from: 'android')]);
-      expect(r.title, 'Problem in TomeVoice 1.3.0');
-      expect(r.body, contains('- TomeVoice 1.3.0\n- Android 14 (API 34)\n- Nothing A059'));
+      expect(r.title, 'Problem in 读给我看 1.3.0');
+      expect(r.body, contains('- 读给我看 1.3.0\n- Android 14 (API 34)\n- Nothing A059'));
       expect(r.body, contains('2026-10-30 14:02 UTC · 1.3.0 · Android\nBad state: error 2'));
       expect(r.body.indexOf('error 2'), lessThan(r.body.indexOf('error 1')));
       // Eight lines of each stack, no more.
@@ -238,7 +238,7 @@ void main() {
       expect(none.body, contains('None from this version.'));
       expect(none.body, isNot(contains('Null check')));
       expect(none.body,
-          contains('One error from TomeVoice 1.4.1 is kept on the phone, left out here: fixed since, or not met again in 1.5.0.'));
+          contains('One error from 读给我看 1.4.1 is kept on the phone, left out here: fixed since, or not met again in 1.5.0.'));
 
       final mixed = problemReport(
         version: '1.3.0',

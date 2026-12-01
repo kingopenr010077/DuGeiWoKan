@@ -39,7 +39,7 @@ void main() {
   });
 
   test('a book another copy of the app added is not written over', () async {
-    // Opened by a file manager, TomeVoice ran twice, each copy with the
+    // Opened by a file manager, 读给我看 ran twice, each copy with the
     // index in memory: this one saving a place wrote out its list, without
     // the book the other had just imported.
     final other = LibraryStore(tmp);

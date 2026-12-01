@@ -266,7 +266,7 @@ void main() {
   });
 
   group('the questions', () {
-    test("TomeVoice's own until the reader sets theirs", () {
+    test("读给我看's own until the reader sets theirs", () {
       final p = ListeningPrefs();
       expect(journalQuestionsOf(p), defaultJournalQuestions);
       p.journalQuestions = [const JournalQuestion('Who do I trust?', picks: ['Nephis', 'Cassie']).toJson()];
@@ -294,7 +294,7 @@ void main() {
       expect(asked.last.text, 'Who do I trust least now?');
       expect(asked.length, defaultJournalQuestions.length + 1);
 
-      // Removed, then TomeVoice's own again.
+      // Removed, then 读给我看's own again.
       await tester.tap(find.byTooltip('Remove').last);
       await tester.pumpAndSettle();
       expect(ListeningPrefs.memory.journalQuestions, isNull, reason: "the defaults again: nothing of the reader's kept");

@@ -294,7 +294,7 @@ void main() {
 
     testWidgets('a tap on a quote opens its note and actions; elsewhere it does not', (tester) async {
       await pump(tester, saved: (l) => _quote(l, 1).withNote('Every letter'));
-      await tapOn(tester, 'TomeVoice reads a document');
+      await tapOn(tester, '读给我看 reads a document');
       expect(find.text('Remove the quote'), findsNothing, reason: 'that paragraph holds no quote');
       // The bars went away with that tap, moving the page: a tap that soon
       // after would only stop a scroll.

@@ -1,7 +1,7 @@
 // KOReader's sync, done as KOReader does it: its partial MD5 of a book file
 // (checked against values worked out from KOReader's own algorithm by a
 // separate program), the password's MD5 as the key, the server's own API
-// (against a KOReader sync server on this computer), and TomeVoice's place
+// (against a KOReader sync server on this computer), and 读给我看's place
 // as a share of the book, both ways.
 
 import 'dart:io';
@@ -151,12 +151,12 @@ void main() {
 
       expect(await me.pull('abc'), isNull);
       server.clock = () => 1730000000;
-      final at = await me.push('abc', percentage: 0.4231, progress: '/body/DocFragment[3]', device: 'TomeVoice', deviceId: 'D1');
+      final at = await me.push('abc', percentage: 0.4231, progress: '/body/DocFragment[3]', device: '读给我看', deviceId: 'D1');
       expect(at, 1730000000);
       final back = (await me.pull('abc'))!;
       expect(back.percentage, 0.4231);
       expect(back.progress, '/body/DocFragment[3]');
-      expect(back.device, 'TomeVoice');
+      expect(back.device, '读给我看');
       expect(back.deviceId, 'D1');
       expect(back.timestamp, 1730000000);
       me.close();
@@ -207,7 +207,7 @@ void main() {
       final r = await BookSync.instance.syncNow(store: store);
       expect(r.problem, isNull);
       final sent = server.progress['reader']![doc]!;
-      expect(sent['device'], 'TomeVoice');
+      expect(sent['device'], '读给我看');
       expect(sent['progress'], '/body/DocFragment[1]');
       final pct = sent['percentage'] as double;
       expect(pct, closeTo(at / layout.units.length, 0.08));

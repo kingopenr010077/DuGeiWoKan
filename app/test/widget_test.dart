@@ -222,7 +222,7 @@ void main() {
       await tester.tap(find.byTooltip('Menu'));
       await tester.pumpAndSettle();
       expect(find.byType(BrandMark), findsWidgets);
-      expect(find.text('TomeVoice'), findsOneWidget);
+      expect(find.text('读给我看'), findsOneWidget);
       // The menu scrolls: the last of it may be below the fold.
       for (final place in ['History', 'Categories', 'Settings', 'About']) {
         expect(find.text(place, skipOffstage: false), findsOneWidget, reason: place);
@@ -2000,9 +2000,9 @@ void main() {
   group('app updates', () {
     const update = AppUpdate(
       version: '1.0.5',
-      url: 'https://github.com/Sayandeep1013/TomeVoice/releases/tag/v1.0.5',
-      title: 'TomeVoice 1.0.5',
-      apk64: 'https://github.com/Sayandeep1013/TomeVoice/releases/download/v1.0.5/TomeVoice-1.0.5.apk',
+      url: 'https://github.com/Sayandeep1013/读给我看/releases/tag/v1.0.5',
+      title: '读给我看 1.0.5',
+      apk64: 'https://github.com/Sayandeep1013/读给我看/releases/download/v1.0.5/读给我看-1.0.5.apk',
       bytes64: 12 * 1024 * 1024,
     );
 
@@ -2026,7 +2026,7 @@ void main() {
     testWidgets('opening the app offers a new version, which can be skipped', (tester) async {
       await pumpOffer(tester);
       expect(find.text('New version available'), findsOneWidget);
-      expect(find.textContaining('TomeVoice 1.0.5 is ready. A 12 MB download'), findsOneWidget);
+      expect(find.textContaining('读给我看 1.0.5 is ready. A 12 MB download'), findsOneWidget);
       for (final label in ["What's new", 'Skip this version', 'Later', 'Install']) {
         expect(find.text(label), findsOneWidget, reason: label);
       }
@@ -2138,7 +2138,7 @@ void main() {
       await tester.pumpWidget(MaterialApp(home: SettingsScreen(store: LibraryStore(_tmp))));
       await settleIo(tester);
       final list = find.byType(Scrollable).first;
-      for (final title in ['Theme', 'Text size', 'Speed', 'Categories', 'About TomeVoice']) {
+      for (final title in ['Theme', 'Text size', 'Speed', 'Categories', 'About 读给我看']) {
         await tester.scrollUntilVisible(find.text(title), 300, scrollable: list);
         expect(find.text(title), findsOneWidget, reason: title);
       }
@@ -2149,7 +2149,7 @@ void main() {
       expect(wordsMatch('Back up library', 'back up'), isTrue);
       expect(wordsMatch('AI settings', 'ai'), isTrue);
       expect(wordsMatch('Daily', 'ai'), isFalse);
-      expect(wordsMatch('About TomeVoice', 'About tome'), isTrue);
+      expect(wordsMatch('About 读给我看', 'About tome'), isTrue);
       expect(wordsMatch('Anthropic (Claude)', 'claude'), isTrue);
       expect(wordsMatch('Space · solar', '·'), isTrue, reason: 'a mark alone, looked for as it is');
       expect(wordsMatch('Anything', '   '), isFalse);
@@ -2174,16 +2174,16 @@ void main() {
 
       // A setting far down the list, found by part of its name.
       await type('about tome');
-      expect(find.text('About TomeVoice'), findsOneWidget, reason: 'the match, the row itself out of view');
+      expect(find.text('About 读给我看'), findsOneWidget, reason: 'the match, the row itself out of view');
       final list = find.byType(Scrollable).first;
       final before = tester.state<ScrollableState>(list).position.pixels;
-      await tester.tap(find.text('About TomeVoice'));
+      await tester.tap(find.text('About 读给我看'));
       for (var i = 0; i < 3; i++) {
         await tester.pump();
       }
       await tester.pump(const Duration(seconds: 1));
       expect(tester.state<ScrollableState>(list).position.pixels, greaterThan(before + 300), reason: 'scrolled down to it');
-      expect(find.text('About TomeVoice'), findsOneWidget, reason: 'the row, now in view; the matches folded away');
+      expect(find.text('About 读给我看'), findsOneWidget, reason: 'the row, now in view; the matches folded away');
       await finish(tester);
     });
 

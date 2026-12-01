@@ -139,7 +139,7 @@ void main() {
           'https://www.gutenberg.org/search.opds/?query=pride+%26+joy&page=');
     });
 
-    test('formats TomeVoice opens, and what it does not', () {
+    test('formats 读给我看 opens, and what it does not', () {
       Uri u(String s) => Uri.parse('https://x/$s');
       expect(formatOf('application/epub+zip', u('a')), isNotNull);
       expect(formatOf('application/x-mobipocket-ebook', u('1342.kindle.images'))!.label, 'MOBI');

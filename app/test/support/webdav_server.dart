@@ -65,7 +65,7 @@ class WebDavTestServer {
     final body = await utf8.decoder.bind(r).join();
     if (!_signedIn(r)) {
       res.statusCode = HttpStatus.unauthorized;
-      res.headers.set(HttpHeaders.wwwAuthenticateHeader, 'Basic realm="TomeVoice test"');
+      res.headers.set(HttpHeaders.wwwAuthenticateHeader, 'Basic realm="读给我看 test"');
       await res.close();
       return;
     }

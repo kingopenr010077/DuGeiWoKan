@@ -106,7 +106,7 @@ void main() {
       expect(_words(fromRules), {'Kael=Kale', 'Zorian=Zor-ee-an'});
       expect(_words(PronunciationList.decode('{"Hermione": "Her-my-oh-nee"}')!), {'Hermione=Her-my-oh-nee'});
       final text = PronunciationList.decode([
-        '# TomeVoice pronunciations: Harry Potter',
+        '# 读给我看 pronunciations: Harry Potter',
         '',
         'Hermione = Her-my-oh-nee',
         'Voldemort → Vol-de-mor',

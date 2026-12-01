@@ -202,6 +202,9 @@ class SpeechService {
     return [for (final m in raw) m.cast<String, Object?>()];
   }
 
+  /// Stop the 讯飞 sentence being made (a seek: nobody will hear it).
+  Future<void> iflyCancel() => _quiet('iflyCancel');
+
   /// One sentence with a 讯飞 offline voice, as a WAV path.
   Future<Map<String, Object?>?> iflySynthesise({
     required String text,

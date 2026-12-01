@@ -1,4 +1,4 @@
-// Read anything: a link or words shared to TomeVoice, or pasted, read as
+// Read anything: a link or words shared to 读给我看, or pasted, read as
 // an article on the Articles shelf, as the book file a link leads to, or as
 // a book of the words; each one once. Pages come from a local server.
 //
@@ -294,7 +294,7 @@ void main() {
       final got = await readShared(store, '${site.base}/medium') as SharedBook;
       final parsed = File('${store.bookDir(got.entry.id)}/parsed.json');
       final raw = Map<String, Object?>.from(jsonDecode(parsed.readAsStringSync()) as Map);
-      // As an older TomeVoice wrote it: parsed again from its file on open.
+      // As an older 读给我看 wrote it: parsed again from its file on open.
       parsed.writeAsStringSync(jsonEncode({...raw, 'v': 1}));
       final layout = await LibraryStore(tmp).loadLayout(got.entry.id);
       final m = layout.book.metadata;

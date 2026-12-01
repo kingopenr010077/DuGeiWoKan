@@ -1,5 +1,5 @@
 // The library's ways in for anything to read: Add books > Paste a link or
-// text, and words or a link shared to TomeVoice while it runs or as it
+// text, and words or a link shared to 读给我看 while it runs or as it
 // starts. Each arrives the way an opened file does: on its shelf, with its
 // page open.
 
@@ -171,13 +171,13 @@ void main() {
     await finish(tester);
   });
 
-  testWidgets('words shared while TomeVoice runs arrive as an opened file does, once', (tester) async {
+  testWidgets('words shared while 读给我看 runs arrive as an opened file does, once', (tester) async {
     phone(tester);
     await tester.pumpWidget(const SpikeApp());
     await settle(tester, emptyShelf);
     const share = {
       'id': 'share-1',
-      'text': 'Shared from a notes app\n\nA few sentences somebody chose and shared to TomeVoice to hear them read.',
+      'text': 'Shared from a notes app\n\nA few sentences somebody chose and shared to 读给我看 to hear them read.',
       'subject': '',
     };
     await _share(share);

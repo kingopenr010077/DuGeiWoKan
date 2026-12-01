@@ -1,4 +1,4 @@
-// NovelUpdates has no API for apps, so TomeVoice keeps no reading list
+// NovelUpdates has no API for apps, so 读给我看 keeps no reading list
 // there: what it has, once turned on, is a link on a novel's page that finds
 // the novel there in the browser. Never for a novel on a shut secret shelf.
 
