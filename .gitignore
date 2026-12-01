@@ -44,3 +44,4 @@ __pycache__/
 
 # Working notes kept on this PC only: plans, hand-offs, test lists.
 /private/
+.kb/
