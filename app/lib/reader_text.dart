@@ -181,7 +181,7 @@ class _BlockTextState extends State<BlockText> {
     final tap = widget.onTapAt;
     return Semantics(
       button: true,
-      hint: 'Double tap to read from here',
+      hint: '双击从此处开始朗读',
       onTap: () => widget.onTapUnit(widget.item.firstUnit),
       child: GestureDetector(
         onLongPressStart: _onLongPress,

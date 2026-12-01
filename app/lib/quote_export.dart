@@ -172,7 +172,7 @@ Future<void> exportQuotes(BuildContext context, List<BookQuotes> books, {require
             ),
           SheetAction(
             icon: Icons.copy_rounded,
-            label: 'Copy',
+            label: '复制',
             detail: 'To paste into notes, a document or an email',
             onTap: () => Navigator.pop(ctx, 'copy'),
           ),

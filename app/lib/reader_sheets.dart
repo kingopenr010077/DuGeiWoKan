@@ -42,12 +42,12 @@ Future<String?> showSentenceActions(
   final knows = known ?? const AlwaysStoppedAnimation(false);
   Widget whoRow(BuildContext ctx) => SheetAction(
         icon: Icons.person_search_rounded,
-        label: 'Who or what is "${guess.text}"?',
+        label: '“${guess.text}”是谁或什么？',
         detail: switch ((memory, ai)) {
-          (true, true) => "From the book's memory, or ask the AI",
-          (true, false) => "From the book's memory, or search the web",
-          (false, true) => 'Ask the AI, or search the web',
-          (false, false) => 'Search the web for it',
+          (true, true) => '从本书的记忆中查，或问 AI',
+          (true, false) => '从本书的记忆中查，或搜索网页',
+          (false, true) => '问 AI，或搜索网页',
+          (false, false) => '在网上搜索',
         },
         onTap: () => Navigator.pop(ctx, 'who'),
       );
@@ -92,7 +92,7 @@ Future<String?> showSentenceActions(
                 SheetAction(
                   icon: Icons.auto_awesome_rounded,
                   label: '解释这个',
-                  detail: 'What it means here, from what the AI remembers of the book',
+                  detail: '结合 AI 记得的本书内容，解释它在这里的意思',
                   onTap: () => Navigator.pop(ctx, 'explain'),
                 ),
               if (looks) whoRow(ctx),
@@ -103,11 +103,11 @@ Future<String?> showSentenceActions(
                 onTap: () => Navigator.pop(ctx, 'share'),
               ),
               SheetAction(icon: Icons.bookmark_add_outlined, label: '在此添加书签', onTap: () => Navigator.pop(ctx, 'bookmark')),
-              SheetAction(icon: Icons.copy_rounded, label: 'Copy', onTap: () => Navigator.pop(ctx, 'copy')),
+              SheetAction(icon: Icons.copy_rounded, label: '复制', onTap: () => Navigator.pop(ctx, 'copy')),
               SheetAction(
                 icon: Icons.save_alt_rounded,
                 label: '保存为音频…',
-                detail: web ? 'This chapter, as you hear it' : 'This chapter or the whole book, as you hear it',
+                detail: web ? '这一章，即你听到的内容' : '这一章或整本书，即你听到的内容',
                 onTap: () {
                   Navigator.pop(ctx);
                   onSaveAsAudio();
@@ -116,34 +116,34 @@ Future<String?> showSentenceActions(
               if (word.isNotEmpty)
                 SheetAction(
                   icon: Icons.menu_book_outlined,
-                  label: 'Look up "$word"',
-                  detail: 'In your dictionary app, and kept in Vocabulary to learn',
+                  label: '查“$word”',
+                  detail: '在你的词典应用中查，并收进生词本以便学习',
                   onTap: () => Navigator.pop(ctx, 'lookup'),
                 ),
               if (word.isNotEmpty)
                 SheetAction(
                   icon: Icons.spellcheck_rounded,
-                  label: 'Keep "$word" to learn',
-                  detail: 'In Vocabulary, with this sentence, for review',
+                  label: '把“$word”收进生词本',
+                  detail: '收进生词本，连同这句话，供复习',
                   onTap: () => Navigator.pop(ctx, 'vocab'),
                 ),
               SheetAction(
                 icon: Icons.translate_rounded,
-                label: 'Translate',
-                detail: 'This sentence, in your translate app',
+                label: '翻译',
+                detail: '在你的翻译应用中翻译这句话',
                 onTap: () => Navigator.pop(ctx, 'translate'),
               ),
               if (word.isNotEmpty)
                 SheetAction(
                   icon: Icons.record_voice_over_outlined,
-                  label: 'Fix how "$word" is said',
+                  label: '纠正“$word”的读法',
                   onTap: () => Navigator.pop(ctx, 'say'),
                 ),
               if (web)
                 SheetAction(
                   icon: Icons.visibility_off_outlined,
-                  label: "Don't read lines like this",
-                  detail: 'Site notices, credits, links: left out from now on',
+                  label: '不朗读这类行',
+                  detail: '站点声明、致谢、链接：此后跳过',
                   onTap: () => Navigator.pop(ctx, 'skip'),
                 ),
               const SizedBox(height: Gap.s),
@@ -217,13 +217,13 @@ Future<void> showBookmarks(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  SheetHeader('Bookmarks', subtitle: kept.isEmpty ? null : '${kept.length} in this book'),
+                  SheetHeader('书签', subtitle: kept.isEmpty ? null : '本书共 ${kept.length} 个'),
                   if (kept.isEmpty)
                     Padding(
                       padding: const EdgeInsets.fromLTRB(Gap.xl, 0, Gap.xl, Gap.xxl),
                       child: Text(
                         '暂无。点击页面顶部的书签即可保存想回到的位置。'
-                        'Where you stopped reading is kept on its own.',
+                        '读到哪儿是单独保存的。',
                         style: Skin.label(ctx, size: 14),
                       ),
                     )

@@ -89,8 +89,8 @@ class _ElevenLabsScreenState extends State<ElevenLabsScreen> {
             'Its voices leave the voice list, and a book read in one goes back to the phone\'s voice. '
             'Sentences kept on the phone stay until you clear them.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Keep')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Remove')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('保留')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('移除')),
         ],
       ),
     );
@@ -165,7 +165,7 @@ class _ElevenLabsScreenState extends State<ElevenLabsScreen> {
                       Row(
                         children: [
                           Expanded(child: Text('Key ${_eleven.keyHint} is set', style: Skin.label(context, size: 15))),
-                          TextButton(onPressed: _forgetKey, child: const Text('Remove')),
+                          TextButton(onPressed: _forgetKey, child: const Text('移除')),
                         ],
                       )
                     else ...[
@@ -232,12 +232,12 @@ class _ElevenLabsScreenState extends State<ElevenLabsScreen> {
                           TextButton.icon(
                             onPressed: _busy ? null : () => unawaited(_refreshVoices()),
                             icon: const Icon(Icons.refresh_rounded, size: 18),
-                            label: const Text('Refresh'),
+                            label: const Text('刷新'),
                           ),
                         ],
                       ),
                       if (_eleven.voices.length > 6) ...[
-                        SearchField(hint: 'Find a voice', onChanged: (v) => setState(() => _query = v)),
+                        SearchField(hint: '查找音色', onChanged: (v) => setState(() => _query = v)),
                         const SizedBox(height: Gap.m),
                       ],
                       if (_eleven.voices.isEmpty)
@@ -254,7 +254,7 @@ class _ElevenLabsScreenState extends State<ElevenLabsScreen> {
                                 style: Skin.meta(context),
                               ),
                             ),
-                            TextButton(onPressed: () => unawaited(_clearKept()), child: const Text('Clear')),
+                            TextButton(onPressed: () => unawaited(_clearKept()), child: const Text('清除')),
                           ],
                         ),
                       ],

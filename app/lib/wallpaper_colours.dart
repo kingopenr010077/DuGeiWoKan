@@ -80,7 +80,7 @@ class WallpaperColours {
 /// greys; then each is moved as little as it takes to read (see [readable]).
 Palette wallpaperPalette(SystemColours s) => _made[s.key] ??= readable(Palette(
       id: 'wallpaper.${s.key}',
-      label: 'Wallpaper',
+      label: '壁纸',
       day: [s.accent2(100), s.accent2(200), s.neutral2(100), s.accent3(100)],
       night: [s.accent2(900), s.accent2(800), s.neutral2(900), s.accent3(800)],
       accent: s.accent1(400),

@@ -56,8 +56,8 @@ Future<void> offerUpdate(BuildContext context, AppUpdate update, {Directory? roo
         ],
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx, 'later'), child: const Text('Later')),
-        FilledButton(onPressed: () => Navigator.pop(ctx, 'install'), child: const Text('Install')),
+        TextButton(onPressed: () => Navigator.pop(ctx, 'later'), child: const Text('稍后')),
+        FilledButton(onPressed: () => Navigator.pop(ctx, 'install'), child: const Text('安装')),
       ],
     ),
   );
@@ -145,8 +145,8 @@ Future<void> _install(BuildContext context, String path) async {
         'come back, and tap Install.',
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Later')),
-        FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Install')),
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('稍后')),
+        FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('安装')),
       ],
     ),
   );
@@ -241,8 +241,8 @@ Future<void> offerPlayUpdate(BuildContext context, PlayUpdateInfo info, {Directo
         ],
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx, 'later'), child: const Text('Later')),
-        FilledButton(onPressed: () => Navigator.pop(ctx, 'update'), child: const Text('Update')),
+        TextButton(onPressed: () => Navigator.pop(ctx, 'later'), child: const Text('稍后')),
+        FilledButton(onPressed: () => Navigator.pop(ctx, 'update'), child: const Text('更新')),
       ],
     ),
   );
@@ -266,6 +266,6 @@ void offerPlayRestart(BuildContext context) {
     ..showSnackBar(SnackBar(
       content: const Text('新版本已下载。'),
       duration: const Duration(days: 1),
-      action: SnackBarAction(label: 'Restart', onPressed: () => unawaited(PlayUpdates.complete())),
+      action: SnackBarAction(label: '重启', onPressed: () => unawaited(PlayUpdates.complete())),
     ));
 }

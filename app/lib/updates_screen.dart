@@ -159,14 +159,14 @@ class _UpdatesScreenState extends State<UpdatesScreen> with WidgetsBindingObserv
           onPressed: () async {
             if (await installMissingSource(context, MissingSourceException(p.pluginId, p.source))) await _check();
           },
-          child: const Text('Install'),
+          child: const Text('安装'),
         );
       case CheckProblemKind.tampered:
         return TextButton(
           onPressed: () async {
             if (await reinstallSource(context, p.pluginId, p.source)) await _check();
           },
-          child: const Text('Reinstall'),
+          child: const Text('重新安装'),
         );
       case CheckProblemKind.failed:
         final update = pendingUpdate(p.pluginId);
@@ -175,7 +175,7 @@ class _UpdatesScreenState extends State<UpdatesScreen> with WidgetsBindingObserv
           onPressed: () async {
             if (await updateSource(context, update)) await _check();
           },
-          child: const Text('Update'),
+          child: const Text('更新'),
         );
       case CheckProblemKind.refused:
         return null;
@@ -229,12 +229,12 @@ class _UpdatesScreenState extends State<UpdatesScreen> with WidgetsBindingObserv
                     children: [
                       RoundButton(
                         icon: Icons.menu_rounded,
-                        tooltip: 'Menu',
+                        tooltip: '菜单',
                         size: 42,
                         onTap: () => Scaffold.maybeOf(context)?.openDrawer(),
                       ),
                       const SizedBox(width: Gap.m),
-                      Expanded(child: Text('Updates', style: Skin.heading(context, size: 28, weight: FontWeight.w500))),
+                      Expanded(child: Text('更新', style: Skin.heading(context, size: 28, weight: FontWeight.w500))),
                       if (_items.isNotEmpty) ...[
                         RoundButton(icon: Icons.clear_all_rounded, tooltip: '清空列表', size: 42, onTap: _clear),
                         const SizedBox(width: Gap.s),
@@ -302,7 +302,7 @@ class _UpdatesScreenState extends State<UpdatesScreen> with WidgetsBindingObserv
                             await SourcesBridge.askNotifications();
                             await _reload();
                           },
-                          child: const Text('Allow'),
+                          child: const Text('允许'),
                         ),
                       ],
                     ),

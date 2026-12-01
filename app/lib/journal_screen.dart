@@ -108,7 +108,7 @@ class _JournalScreenState extends State<JournalScreen> {
     final book = bookId == null ? await pickBookToWrite(context, widget.store) : _books[bookId];
     if (!mounted) return;
     if (book == null) {
-      if (bookId != null) showSnack(context, 'That book is no longer in your library.');
+      if (bookId != null) showSnack(context, '这本书已不在你的书库里。');
       return;
     }
     await writeAbout(context, widget.store, book);
@@ -157,7 +157,7 @@ class _JournalScreenState extends State<JournalScreen> {
           : FloatingActionButton.extended(
               onPressed: () => unawaited(_write()),
               icon: const Icon(Icons.edit_outlined),
-              label: const Text('Write'),
+              label: const Text('写'),
             ),
       body: DecoratedBox(
         decoration: Skin.groundDecoration(context),
@@ -168,10 +168,10 @@ class _JournalScreenState extends State<JournalScreen> {
             children: [
               Row(
                 children: [
-                  Expanded(child: ScreenTopBar(title: 'Journal', onBack: () => Navigator.of(context).maybePop())),
+                  Expanded(child: ScreenTopBar(title: '随笔', onBack: () => Navigator.of(context).maybePop())),
                   if (mine.isNotEmpty)
                     IconButton(
-                      tooltip: _notebook ? 'Show as a list' : 'Show as a notebook',
+                      tooltip: _notebook ? '以列表显示' : '以笔记本显示',
                       icon: Icon(_notebook ? Icons.view_agenda_outlined : Icons.auto_stories_outlined),
                       onPressed: () => _setNotebook(!_notebook),
                     ),
@@ -187,7 +187,7 @@ class _JournalScreenState extends State<JournalScreen> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(Gap.page, 0, Gap.page, Gap.m),
                   child: ChoiceRow<_Shown>(
-                    options: const [(_Shown.all, 'All'), (_Shown.mine, 'My writing'), (_Shown.talks, 'Talks')],
+                    options: const [(_Shown.all, '全部'), (_Shown.mine, '我写的'), (_Shown.talks, '对话')],
                     value: shown,
                     onChanged: (v) => setState(() => _shown = v),
                   ),
@@ -197,7 +197,7 @@ class _JournalScreenState extends State<JournalScreen> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(Gap.page, 0, Gap.page, Gap.m),
                   child: SearchField(
-                      hint: 'Find a book, or words you wrote', onChanged: (v) => setState(() => _query = v)),
+                      hint: '找一本书，或你写过的词句', onChanged: (v) => setState(() => _query = v)),
                 ),
               Expanded(
                 child: FadeIn(
@@ -207,13 +207,13 @@ class _JournalScreenState extends State<JournalScreen> {
                       : thoughts.isEmpty
                       ? EmptyState(
                           icon: Icons.edit_note_rounded,
-                          title: q.isNotEmpty || shown != _Shown.all ? 'Nothing matches' : 'No journal yet',
+                          title: q.isNotEmpty || shown != _Shown.all ? '没有匹配的内容' : '还没有随笔',
                           body: q.isNotEmpty
-                              ? 'Try other words.'
+                              ? '换个词试试。'
                               : shown != _Shown.all
-                              ? 'Nothing of that kind yet.'
-                              : 'Tap Write, or the pen on the player while you read or listen, and write how the '
-                                  'book makes you feel. Each entry keeps the chapter you were at.',
+                              ? '还没有这一类的内容。'
+                              : '点“写”，或在你阅读、听书时点播放器上的笔，写下这本书给你的感受。'
+                                  '每一条都会记住你当时读到的章节。',
                         )
                       : _notebook
                       ? NotebookPages(
@@ -277,8 +277,7 @@ class _JournalScreenState extends State<JournalScreen> {
                                 maxLines: 1, overflow: TextOverflow.ellipsis, style: Skin.title(context, size: 17)),
                             const SizedBox(height: 2),
                             Text(
-                              '${entries.length} ${entries.length == 1 ? 'entry' : 'entries'} · latest '
-                              '${latest.stamp.label}, ${savedWhen(latest.created)}',
+                              '${entries.length} 条 · 最新 ${latest.stamp.label}，${savedWhen(latest.created)}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: handwriting(16, soft, weight: FontWeight.w600),
@@ -366,7 +365,7 @@ class _BookJournalScreenState extends State<BookJournalScreen> {
     final book = (await widget.store.list(all: true)).where((e) => e.id == widget.bookId).firstOrNull;
     if (!mounted) return;
     if (book == null) {
-      showSnack(context, 'That book is no longer in your library.');
+      showSnack(context, '这本书已不在你的书库里。');
       return;
     }
     await writeAbout(context, widget.store, book);
@@ -391,7 +390,7 @@ class _BookJournalScreenState extends State<BookJournalScreen> {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => unawaited(_write()),
         icon: const Icon(Icons.edit_outlined),
-        label: const Text('Write'),
+        label: const Text('写'),
       ),
       body: DecoratedBox(
         decoration: Skin.groundDecoration(context),
@@ -430,7 +429,7 @@ class _BookJournalScreenState extends State<BookJournalScreen> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(Gap.page, 0, Gap.page, Gap.m),
                   child: ChoiceRow<_Shown>(
-                    options: const [(_Shown.all, 'All'), (_Shown.mine, 'My writing'), (_Shown.talks, 'Talks')],
+                    options: const [(_Shown.all, '全部'), (_Shown.mine, '我写的'), (_Shown.talks, '对话')],
                     value: shown,
                     onChanged: (v) => setState(() => _shown = v),
                   ),
@@ -439,10 +438,10 @@ class _BookJournalScreenState extends State<BookJournalScreen> {
                 child: entries.isEmpty
                     ? EmptyState(
                         icon: Icons.edit_note_rounded,
-                        title: all.isEmpty ? 'No journal for this book yet' : 'Nothing of that kind yet',
+                        title: all.isEmpty ? '这本书还没有随笔' : '还没有这一类的内容',
                         body: all.isEmpty
-                            ? 'Tap Write, or the pen on the player while you read or listen. Each entry keeps the '
-                                'chapter you were at.'
+                            ? '点“写”，或在你阅读、听书时点播放器上的笔。'
+                                '每一条都会记住你当时读到的章节。'
                             : '',
                       )
                     // Each entry its own box, apart from the next: as many

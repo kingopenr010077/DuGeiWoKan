@@ -361,7 +361,7 @@ class _JournalPageState extends State<JournalPage> {
             : 'Keep saves the entry as it is now. Throw away leaves it as it was before you opened it.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('丢弃')),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Keep')),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('保留')),
         ],
       ),
     );
@@ -396,7 +396,7 @@ class _JournalPageState extends State<JournalPage> {
             Flexible(child: Text(text.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis, style: style)),
             const SizedBox(width: 2),
             Icon(Icons.expand_more_rounded, size: 16, color: soft),
-            Text('CHANGE', style: style.copyWith(decoration: TextDecoration.underline)),
+            Text('更改', style: style.copyWith(decoration: TextDecoration.underline)),
           ],
         ),
       ),
@@ -813,7 +813,7 @@ class BookJournalSection extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Journal', style: Skin.ui(size: 16, weight: FontWeight.w600, color: Skin.inkOn(context))),
+                          Text('随笔', style: Skin.ui(size: 16, weight: FontWeight.w600, color: Skin.inkOn(context))),
                           const SizedBox(height: 2),
                           Text(line, maxLines: 1, overflow: TextOverflow.ellipsis, style: Skin.meta(context)),
                           // Always two lines high, cut with "…": the row is
@@ -835,7 +835,7 @@ class BookJournalSection extends StatelessWidget {
                         ],
                       ),
                     ),
-                    IconButton(tooltip: 'Write', icon: const Icon(Icons.edit_outlined), onPressed: write),
+                    IconButton(tooltip: '写', icon: const Icon(Icons.edit_outlined), onPressed: write),
                     if (latest != null) Icon(Icons.chevron_right_rounded, color: Skin.inkSoftOn(context)),
                   ],
                 ),

@@ -45,7 +45,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
 
   Future<void> _rename(Category c) async {
     final idx = _index!;
-    final name = await askText(context, title: 'Rename', initial: c.name);
+    final name = await askText(context, title: '重命名', initial: c.name);
     if (name == null || name == c.name) return;
     await _save([for (final x in idx.categories) x.id == c.id ? x.renamed(name) : x]);
   }
@@ -111,7 +111,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              ScreenTopBar(title: 'Categories', onBack: () => Navigator.of(context).maybePop()),
+              ScreenTopBar(title: '分类', onBack: () => Navigator.of(context).maybePop()),
               Padding(
                 padding: const EdgeInsets.fromLTRB(Gap.page, 0, Gap.page, Gap.m),
                 child: Text(
@@ -236,7 +236,7 @@ class _CategoryRow extends StatelessWidget {
                     _ => null,
                   },
                   itemBuilder: (_) => [
-                    const PopupMenuItem(value: 'rename', child: Text('Rename')),
+                    const PopupMenuItem(value: 'rename', child: Text('重命名')),
                     if (!isDefault)
                       const PopupMenuItem(value: 'default', child: Text('设为默认')),
                     if (canDelete) const PopupMenuItem(value: 'delete', child: Text('删除')),

@@ -571,7 +571,7 @@ class _ProgressSheetState extends State<_ProgressSheet> {
                         TextButton.icon(
                           onPressed: () => unawaited(AudioExport.share(s.uri!, mime: job.format.mime)),
                           icon: const Icon(Icons.ios_share_rounded, size: 20),
-                          label: const Text('Share'),
+                          label: const Text('分享'),
                         ),
                       const SizedBox(width: Gap.s),
                       FilledButton(

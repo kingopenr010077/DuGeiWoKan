@@ -508,11 +508,11 @@ class _OcrCardState extends State<_OcrCard> {
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
                 if (reading || waiting)
-                  TextButton(onPressed: _jobs.stopping ? null : _jobs.stop, child: const Text('Stop'))
+                  TextButton(onPressed: _jobs.stopping ? null : _jobs.stop, child: const Text('停止'))
                 else if (!making) ...[
                   TextButton(
                     onPressed: () => _jobs.discard(job),
-                    child: Text('Discard', style: TextStyle(color: quiet)),
+                    child: Text('丢弃', style: TextStyle(color: quiet)),
                   ),
                   TextButton(onPressed: () => _goOn(job), child: const Text('继续')),
                 ],

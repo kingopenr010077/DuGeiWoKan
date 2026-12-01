@@ -91,12 +91,12 @@ class _HistoryScreenState extends State<HistoryScreen> with WhenShown<HistoryScr
                 children: [
                   RoundButton(
                     icon: Icons.menu_rounded,
-                    tooltip: 'Menu',
+                    tooltip: '菜单',
                     size: 42,
                     onTap: () => Scaffold.maybeOf(context)?.openDrawer(),
                   ),
                   const SizedBox(width: Gap.m),
-                  Text('History', style: Skin.heading(context, size: 28, weight: FontWeight.w500)),
+                  Text('历史', style: Skin.heading(context, size: 28, weight: FontWeight.w500)),
                 ],
               ),
             ),
@@ -209,7 +209,7 @@ class _HistoryRow extends StatelessWidget {
               icon: Icon(Icons.play_circle_fill_rounded, color: Skin.accentInkOf(context), size: 34),
             ),
             PopupMenuButton<String>(
-              tooltip: 'Options',
+              tooltip: '选项',
               icon: Icon(Icons.more_vert_rounded, color: Skin.inkSoftOn(context)),
               onSelected: (_) => onForget(),
               itemBuilder: (_) => const [

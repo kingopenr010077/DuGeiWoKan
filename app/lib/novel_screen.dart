@@ -968,7 +968,7 @@ class _NovelScreenState extends State<NovelScreen> {
           const SizedBox(width: Gap.m),
           Expanded(child: Text(text, maxLines: 4, overflow: TextOverflow.ellipsis, style: Skin.label(context))),
           if (d.failed > 0)
-            TextButton(onPressed: () => q.retry(_id), child: const Text('Retry'))
+            TextButton(onPressed: () => q.retry(_id), child: const Text('重试'))
           else if (waiting)
             TextButton(
               onPressed: () => q.paused ? q.resume() : q.pause(),
@@ -1258,7 +1258,7 @@ class _NovelScreenState extends State<NovelScreen> {
               child: OutlinedButton.icon(
                 onPressed: ready ? () => _read() : null,
                 icon: const Icon(Icons.menu_book_rounded, size: 20),
-                label: const Text('Read'),
+                label: const Text('阅读'),
               ),
             ),
           ],

@@ -194,12 +194,12 @@ class _BrowseScreenState extends State<BrowseScreen> {
                 children: [
                   RoundButton(
                     icon: Icons.menu_rounded,
-                    tooltip: 'Menu',
+                    tooltip: '菜单',
                     size: 42,
                     onTap: () => Scaffold.maybeOf(context)?.openDrawer(),
                   ),
                   const SizedBox(width: Gap.m),
-                  Expanded(child: Text('Browse', style: Skin.heading(context, size: 28, weight: FontWeight.w500))),
+                  Expanded(child: Text('浏览', style: Skin.heading(context, size: 28, weight: FontWeight.w500))),
                   // How many installed sources have an update waiting.
                   ValueListenableBuilder<Map<String, PluginInfo>>(
                     valueListenable: widget.sources.pending,
@@ -240,7 +240,7 @@ class _BrowseScreenState extends State<BrowseScreen> {
                   hintText: _installed.isEmpty ? 'Install sources to search' : 'Search every source',
                   suffixIcon: searching
                       ? IconButton(
-                          tooltip: 'Clear',
+                          tooltip: '清除',
                           icon: const Icon(Icons.close_rounded, size: 20),
                           onPressed: () {
                             _search.clear();
@@ -336,7 +336,7 @@ class _BrowseScreenState extends State<BrowseScreen> {
                 child: Eyebrow(waiting > 0 ? 'Asking ${_results.length} sources… $waiting to go' : 'Searched ${_results.length} sources'),
               ),
               if (waiting > 0)
-                TextButton(onPressed: _stop, child: const Text('Stop'))
+                TextButton(onPressed: _stop, child: const Text('停止'))
               else
                 FilterChip(
                   label: const Text('有结果'),
@@ -539,7 +539,7 @@ class _SourceScreenState extends State<SourceScreen> {
       isScrollControlled: true,
       sheetAnimationStyle: sheetMotion(context),
       builder: (_) => PluginOptionsSheet(
-        title: 'Filters',
+        title: '筛选',
         definitions: _filterDefs,
         values: {
           for (final e in _filterDefs.entries) e.key: ((_filters?[e.key] as Map?) ?? (e.value as Map?))?['value'],
@@ -667,7 +667,7 @@ class _SourceScreenState extends State<SourceScreen> {
                       padding: const EdgeInsets.only(right: Gap.s),
                       child: RoundButton(
                         icon: _filters == null ? Icons.tune_rounded : Icons.filter_alt_rounded,
-                        tooltip: 'Filters',
+                        tooltip: '筛选',
                         onTap: _openFilters,
                       ),
                     ),

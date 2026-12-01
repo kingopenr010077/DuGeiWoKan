@@ -438,7 +438,7 @@ class _ReaderSettingsSheetState extends State<_ReaderSettingsSheet> {
                   ],
                 ),
               ),
-              Text('Change', style: Skin.ui(size: 14, weight: FontWeight.w700, color: Skin.accentInkOf(context))),
+              Text('更改', style: Skin.ui(size: 14, weight: FontWeight.w700, color: Skin.accentInkOf(context))),
             ],
           ),
         ),
@@ -466,7 +466,7 @@ class _ReaderSettingsSheetState extends State<_ReaderSettingsSheet> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Dialogue', style: Skin.ui(size: 15, weight: FontWeight.w600, color: Skin.inkOn(context))),
+                    Text('对话', style: Skin.ui(size: 15, weight: FontWeight.w600, color: Skin.inkOn(context))),
                     Text(
                       v == null ? 'In the same voice' : 'Words in quotation marks: ${_catalog.friendlyName(v)}',
                       style: Skin.ui(size: 13, weight: FontWeight.w400, color: Skin.inkFaintOn(context)),
@@ -474,7 +474,7 @@ class _ReaderSettingsSheetState extends State<_ReaderSettingsSheet> {
                   ],
                 ),
               ),
-              Text('Change', style: Skin.ui(size: 14, weight: FontWeight.w700, color: Skin.accentInkOf(context))),
+              Text('更改', style: Skin.ui(size: 14, weight: FontWeight.w700, color: Skin.accentInkOf(context))),
             ],
           ),
         ),
@@ -506,7 +506,7 @@ class _ReaderSettingsSheetState extends State<_ReaderSettingsSheet> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Characters', style: Skin.ui(size: 15, weight: FontWeight.w600, color: Skin.inkOn(context))),
+                    Text('角色', style: Skin.ui(size: 15, weight: FontWeight.w600, color: Skin.inkOn(context))),
                     Text(
                       c.characters?.call() ?? '',
                       style: Skin.ui(size: 13, weight: FontWeight.w400, color: Skin.inkFaintOn(context)),
@@ -514,7 +514,7 @@ class _ReaderSettingsSheetState extends State<_ReaderSettingsSheet> {
                   ],
                 ),
               ),
-              Text('Change', style: Skin.ui(size: 14, weight: FontWeight.w700, color: Skin.accentInkOf(context))),
+              Text('更改', style: Skin.ui(size: 14, weight: FontWeight.w700, color: Skin.accentInkOf(context))),
             ],
           ),
         ),
@@ -681,7 +681,7 @@ class _ReaderSettingsSheetState extends State<_ReaderSettingsSheet> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Fine-tune', style: Skin.title(context, size: 21)),
+                      Text('微调', style: Skin.title(context, size: 21)),
                       Text('音高、词间距、停顿和音量',
                           style: Skin.ui(size: 13.5, weight: FontWeight.w400, color: Skin.inkFaintOn(context))),
                     ],
@@ -729,7 +729,7 @@ class _ReaderSettingsSheetState extends State<_ReaderSettingsSheet> {
     final google = (_prefs.engineId ?? _catalog.engineId) == 'com.google.android.tts';
     void set(double v) => setState(() => _prefs.setPitch(voice, v));
     return LabeledSlider(
-      label: 'Pitch',
+      label: '音调',
       value: pitch,
       min: -12,
       max: 12,
@@ -888,7 +888,7 @@ class _ReaderSettingsSheetState extends State<_ReaderSettingsSheet> {
       const SectionTitle('Light'),
       const SizedBox(height: Gap.m),
       LabeledSlider(
-        label: 'Brightness',
+        label: '亮度',
         value: brightness ?? PageLight.resting,
         min: 0,
         max: 1,
@@ -899,7 +899,7 @@ class _ReaderSettingsSheetState extends State<_ReaderSettingsSheet> {
         onChangeEnd: (v) => set(to: v, keep: true),
       ),
       LabeledSlider(
-        label: 'Warmth',
+        label: '暖度',
         value: now.warmth,
         min: 0,
         max: 1,
@@ -1426,8 +1426,8 @@ class _OwnFontRowState extends State<OwnFontRow> {
         Icon(Icons.font_download_outlined, size: 18, color: Skin.inkSoftOn(context)),
         const SizedBox(width: Gap.s),
         Expanded(child: Text('Yours: ${OwnFonts.label(file)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: soft)),
-        TextButton(onPressed: _busy ? null : () => unawaited(_add()), child: const Text('Change')),
-        TextButton(onPressed: _busy ? null : () => unawaited(_remove()), child: const Text('Remove')),
+        TextButton(onPressed: _busy ? null : () => unawaited(_add()), child: const Text('更改')),
+        TextButton(onPressed: _busy ? null : () => unawaited(_remove()), child: const Text('移除')),
       ],
     );
   }
@@ -1620,7 +1620,7 @@ class _VoicePickerState extends State<_VoicePicker> {
             padding: const EdgeInsets.fromLTRB(Gap.xl, 0, Gap.xl, Gap.m),
             child: SearchField(
               controller: _find,
-              hint: 'Find a language or voice',
+              hint: '查找语言或音色',
               onChanged: (q) => setState(() => _query = q.trim().toLowerCase()),
               onClear: _query.isEmpty
                   ? null
@@ -1707,7 +1707,7 @@ class _VoicePickerState extends State<_VoicePicker> {
                             if (_catalog.engines.length > 1) ...[
                               const Padding(
                                 padding: EdgeInsets.fromLTRB(Gap.xl, Gap.xl, Gap.xl, Gap.s),
-                                child: Eyebrow('Speech engine'),
+                                child: Eyebrow('语音引擎'),
                               ),
                               Padding(
                                 padding: const EdgeInsets.symmetric(horizontal: Gap.xl),
@@ -1992,7 +1992,7 @@ class _VoicePickerState extends State<_VoicePicker> {
     return [
       const Padding(
         padding: EdgeInsets.fromLTRB(Gap.xl, Gap.l, Gap.xl, Gap.xs),
-        child: Eyebrow('On your own key'),
+        child: Eyebrow('使用自己的密钥'),
       ),
       for (final (label, voices, total, more) in shown) ...[
         for (final (name, title, note) in voices) _keyVoiceRow(context, name, title, note.isEmpty ? label : '$label · $note', selected: name == selected),

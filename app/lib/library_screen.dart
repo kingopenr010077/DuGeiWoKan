@@ -711,7 +711,7 @@ class _LibraryScreenState extends State<LibraryScreen> with WhenShown<LibraryScr
               ),
               SheetAction(
                 icon: Icons.checklist_rounded,
-                label: 'Select',
+                label: '选择',
                 detail: 'Pick several books to move or remove',
                 onTap: () => Navigator.pop(ctx, 'select'),
               ),
@@ -1216,7 +1216,7 @@ class _LibraryScreenState extends State<LibraryScreen> with WhenShown<LibraryScr
       children: [
         RoundButton(
           icon: Icons.menu_rounded,
-          tooltip: 'Menu',
+          tooltip: '菜单',
           size: size,
           onTap: () => Scaffold.maybeOf(context)?.openDrawer(),
         ),
@@ -1227,7 +1227,7 @@ class _LibraryScreenState extends State<LibraryScreen> with WhenShown<LibraryScr
             alignment: Alignment.centerLeft,
             child: GestureDetector(
               onLongPress: _secretDoor,
-              child: Text('Library', style: Skin.heading(context, size: 28, weight: FontWeight.w500)),
+              child: Text('书库', style: Skin.heading(context, size: 28, weight: FontWeight.w500)),
             ),
           ),
         ),
@@ -1345,11 +1345,11 @@ class _LibraryScreenState extends State<LibraryScreen> with WhenShown<LibraryScr
       RoundButton(icon: Icons.close_rounded, tooltip: '取消', onTap: _clearSelection),
       const SizedBox(width: Gap.m),
       Expanded(child: Text('${_selected.length} selected', style: Skin.title(context, size: 22))),
-      RoundButton(icon: Icons.sell_outlined, tooltip: 'Tag', onTap: _tagSelected),
+      RoundButton(icon: Icons.sell_outlined, tooltip: '标签', onTap: _tagSelected),
       const SizedBox(width: Gap.s),
       RoundButton(icon: Icons.drive_file_move_outline, tooltip: '移动到…', onTap: _moveSelected),
       const SizedBox(width: Gap.s),
-      RoundButton(icon: Icons.delete_outline_rounded, tooltip: 'Remove', onTap: _removeSelected),
+      RoundButton(icon: Icons.delete_outline_rounded, tooltip: '移除', onTap: _removeSelected),
     ],
   );
 

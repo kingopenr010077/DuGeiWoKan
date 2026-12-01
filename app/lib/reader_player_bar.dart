@@ -293,14 +293,14 @@ class ReaderPlayerBar extends StatelessWidget {
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                               children: [
-                                _chip(context, '${trimSpeed(speed)}×', Icons.speed_rounded, onSpeed, tooltip: 'Speed'),
+                                _chip(context, '${trimSpeed(speed)}×', Icons.speed_rounded, onSpeed, tooltip: '速度'),
                                 if (onSleep != null && box.maxWidth >= 208)
                                   _small(context, sleepNote == null ? Icons.bedtime_outlined : Icons.bedtime_rounded,
                                       'Sleep timer', onSleep!, lit: sleepNote != null),
                                 if (onSave != null && box.maxWidth >= 266)
                                   _small(context, Icons.bookmark_add_outlined, 'Save this line', onSave!),
                                 Flexible(
-                                  child: _chip(context, voiceLabel, Icons.record_voice_over_rounded, onVoice, tooltip: 'Voice'),
+                                  child: _chip(context, voiceLabel, Icons.record_voice_over_rounded, onVoice, tooltip: '音色'),
                                 ),
                               ],
                             ),
@@ -371,7 +371,7 @@ class ReaderPlayerBar extends StatelessWidget {
                       child: Row(
                         children: [
                           _chip(context, '${trimSpeed(speed)}×', Icons.speed_rounded, onSpeed,
-                              tooltip: 'Speed'),
+                              tooltip: '速度'),
                           Expanded(
                             // A tap here is the handle's.
                             child: IgnorePointer(
@@ -391,7 +391,7 @@ class ReaderPlayerBar extends StatelessWidget {
                             ),
                           ),
                           _chip(context, voiceLabel, Icons.record_voice_over_rounded, onVoice,
-                              tooltip: 'Voice'),
+                              tooltip: '音色'),
                         ],
                       ),
                     ),

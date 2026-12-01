@@ -1022,7 +1022,7 @@ class _PagedBookState extends State<PagedBook> {
               duration: Motion.of(context, Motion.quick),
               child: set.any((u) => u >= page.firstUnit && u < end)
                   ? Icon(Icons.bookmark_rounded,
-                      key: const ValueKey('ribbon'), size: 22, semanticLabel: 'Bookmarked', color: look.accent)
+                      key: const ValueKey('ribbon'), size: 22, semanticLabel: '已加书签', color: look.accent)
                   : const SizedBox.shrink(),
             ),
           ),

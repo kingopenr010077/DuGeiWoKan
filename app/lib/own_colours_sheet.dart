@@ -208,7 +208,7 @@ class OwnPreview extends StatelessWidget {
                         ],
                       ),
                     ),
-                    Text('Change', style: Skin.ui(size: 14, weight: FontWeight.w700, color: accentInk)),
+                    Text('更改', style: Skin.ui(size: 14, weight: FontWeight.w700, color: accentInk)),
                   ],
                 ),
               ),
@@ -221,7 +221,7 @@ class OwnPreview extends StatelessWidget {
                   children: [
                     Icon(Icons.play_arrow_rounded, size: 20, color: p.onAccent),
                     const SizedBox(width: Gap.xs),
-                    Text('Play', style: Skin.ui(size: 15, weight: FontWeight.w700, color: p.onAccent)),
+                    Text('播放', style: Skin.ui(size: 15, weight: FontWeight.w700, color: p.onAccent)),
                   ],
                 ),
               ),
@@ -383,7 +383,7 @@ class _HueShadePickerState extends State<HueShadePicker> {
       children: [
         _bar(
           context,
-          label: 'Hue',
+          label: '色相',
           value: _hue.clamp(0.0, 359.9),
           max: 359.9,
           colours: [for (var h = 0.0; h <= 360; h += 30) _at(h, shown, shownTone)],
@@ -399,7 +399,7 @@ class _HueShadePickerState extends State<HueShadePicker> {
         const SizedBox(height: Gap.s),
         _bar(
           context,
-          label: 'Shade',
+          label: '明暗',
           value: tone,
           max: 100,
           colours: [for (var t = 0.0; t <= 100; t += 10) _at(_hue, _chroma, t)],

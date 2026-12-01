@@ -221,7 +221,7 @@ class _StatsScreenState extends State<StatsScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              ScreenTopBar(title: 'Stats', onBack: () => Navigator.of(context).maybePop()),
+              ScreenTopBar(title: '统计', onBack: () => Navigator.of(context).maybePop()),
               Expanded(child: list),
             ],
           ),

@@ -552,8 +552,8 @@ class _NeuralVoicesScreenState extends State<NeuralVoicesScreen> {
           },
           itemBuilder: (_) => const [
             PopupMenuItem(value: 'test', child: Text('测试速度')),
-            PopupMenuItem(value: 'licence', child: Text('Licence')),
-            PopupMenuItem(value: 'remove', child: Text('Remove')),
+            PopupMenuItem(value: 'licence', child: Text('许可')),
+            PopupMenuItem(value: 'remove', child: Text('移除')),
           ],
         ),
       ];

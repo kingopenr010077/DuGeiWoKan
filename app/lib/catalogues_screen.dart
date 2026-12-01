@@ -356,7 +356,7 @@ class _CataloguesScreenState extends State<CataloguesScreen> {
                           ),
                           if (own.isNotEmpty) ...[
                             const SizedBox(height: Gap.l),
-                            const Eyebrow('Yours'),
+                            const Eyebrow('你的'),
                             const SizedBox(height: Gap.s),
                             for (final c in own)
                               _tile(
@@ -367,8 +367,8 @@ class _CataloguesScreenState extends State<CataloguesScreen> {
                                   tooltip: '更多',
                                   onSelected: (v) => v == 'edit' ? _edit(c) : _remove(c),
                                   itemBuilder: (_) => const [
-                                    PopupMenuItem(value: 'edit', child: Text('Change')),
-                                    PopupMenuItem(value: 'remove', child: Text('Remove')),
+                                    PopupMenuItem(value: 'edit', child: Text('更改')),
+                                    PopupMenuItem(value: 'remove', child: Text('移除')),
                                   ],
                                 ),
                               ),
@@ -390,7 +390,7 @@ class _CataloguesScreenState extends State<CataloguesScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              ScreenTopBar(title: 'Catalogues', onBack: () => Navigator.of(context).maybePop()),
+              ScreenTopBar(title: '书源目录', onBack: () => Navigator.of(context).maybePop()),
               Expanded(child: list),
             ],
           ),

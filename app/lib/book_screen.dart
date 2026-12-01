@@ -739,7 +739,7 @@ class _BookScreenState extends State<BookScreen> with WhenShown<BookScreen> {
               child: OutlinedButton.icon(
                 onPressed: _layout == null ? null : () => _read(play: false),
                 icon: const Icon(Icons.menu_book_rounded, size: 20),
-                label: const Text('Read'),
+                label: const Text('阅读'),
               ),
             ),
           ],
@@ -899,7 +899,7 @@ class _BookScreenState extends State<BookScreen> with WhenShown<BookScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Eyebrow('Scanned pages'),
+                          const Eyebrow('扫描页'),
                           const SizedBox(height: 2),
                           Text(
                             line,
@@ -962,7 +962,7 @@ class _BookScreenState extends State<BookScreen> with WhenShown<BookScreen> {
                   ],
                 ),
               ),
-              Text('Change', style: Skin.ui(size: 14, weight: FontWeight.w700, color: Skin.accentInkOf(context))),
+              Text('更改', style: Skin.ui(size: 14, weight: FontWeight.w700, color: Skin.accentInkOf(context))),
             ],
           ),
         ),
@@ -988,7 +988,7 @@ class _BookScreenState extends State<BookScreen> with WhenShown<BookScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Eyebrow('Chapters'),
+                      const Eyebrow('章节'),
                       const SizedBox(height: 2),
                       Text(
                         _splitting ? 'Splitting the book…' : textChaptersLabel(_entry.textChapters),
@@ -999,7 +999,7 @@ class _BookScreenState extends State<BookScreen> with WhenShown<BookScreen> {
                     ],
                   ),
                 ),
-                Text('Change', style: Skin.ui(size: 14, weight: FontWeight.w700, color: Skin.accentInkOf(context))),
+                Text('更改', style: Skin.ui(size: 14, weight: FontWeight.w700, color: Skin.accentInkOf(context))),
               ],
             ),
           ),
@@ -1076,7 +1076,7 @@ class _BookScreenState extends State<BookScreen> with WhenShown<BookScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Eyebrow('Characters'),
+                    const Eyebrow('角色'),
                     const SizedBox(height: 2),
                     Text(
                       summary ?? '$n ${n == 1 ? 'speaks' : 'speak'}, all in the dialogue voice',
@@ -1087,7 +1087,7 @@ class _BookScreenState extends State<BookScreen> with WhenShown<BookScreen> {
                   ],
                 ),
               ),
-              Text('Change', style: Skin.ui(size: 14, weight: FontWeight.w700, color: Skin.accentInkOf(context))),
+              Text('更改', style: Skin.ui(size: 14, weight: FontWeight.w700, color: Skin.accentInkOf(context))),
             ],
           ),
         ),

@@ -49,7 +49,7 @@ BookCast castFor(ListeningPrefs prefs, String bookId, List<Character> people) {
 }
 
 /// What [c] is called in lists: "the storyteller" for a book told as "I".
-String characterName(Character c) => c.isI ? 'I, the storyteller' : c.name;
+String characterName(Character c) => c.isI ? '“我”，讲述者' : c.name;
 
 /// "Elizabeth and Mr. Darcy have voices of their own", for the book's page;
 /// null when nobody has.
@@ -57,15 +57,15 @@ String? castSummary(BookCast? cast) {
   if (cast == null) return null;
   final named = [
     for (final c in cast.people)
-      if (cast.voices.containsKey(c.name)) c.isI ? 'the storyteller' : c.name,
+      if (cast.voices.containsKey(c.name)) c.isI ? '讲述者' : c.name,
   ];
   if (named.isEmpty) return null;
   final who = switch (named.length) {
     1 => named.single,
-    2 => '${named[0]} and ${named[1]}',
-    _ => '${named[0]}, ${named[1]} and ${named.length - 2} more',
+    2 => '${named[0]}和${named[1]}',
+    _ => '${named[0]}、${named[1]}等 ${named.length - 2} 位',
   };
-  final line = named.length == 1 ? '$who has a voice of their own' : '$who have voices of their own';
+  final line = named.length == 1 ? '$who用自己的音色说话' : '$who都用各自的音色说话';
   return '${line[0].toUpperCase()}${line.substring(1)}';
 }
 
@@ -137,13 +137,13 @@ class _CastSheetState extends State<_CastSheet> {
       await widget.beforeHear?.call();
       await speakSample(
         voiceName: name,
-        text: c.sample.isEmpty ? 'This is how ${c.isI ? 'the storyteller' : c.name} will sound.' : c.sample,
+        text: c.sample.isEmpty ? '${c.isI ? '讲述者' : c.name}的声音听起来是这样。' : c.sample,
         settings: _prefs.settingsFor(name, book: widget.bookId),
         engineId: _prefs.engineId ?? _catalog.engineId,
       );
     } on Object catch (e) {
       debugPrint('Voice sample failed: $e');
-      if (mounted) showSnack(context, 'That voice could not play a sample. Try another.');
+      if (mounted) showSnack(context, '这个音色无法试听。换一个试试。');
     } finally {
       if (mounted) setState(() => _hearing = null);
     }
@@ -152,9 +152,9 @@ class _CastSheetState extends State<_CastSheet> {
   /// What [voice] is called here.
   String _voiceName(String? voice) {
     if (voice == null) return '对白语音';
-    if (voice == BookCast.narrator) return "Narrator's voice";
+    if (voice == BookCast.narrator) return '旁白音色';
     final v = _catalog.byName(voice);
-    return v == null ? 'A voice no longer on this phone' : _catalog.friendlyName(v);
+    return v == null ? '这个音色已不在本机' : _catalog.friendlyName(v);
   }
 
   @override
@@ -168,14 +168,14 @@ class _CastSheetState extends State<_CastSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SheetHeader('Characters', subtitle: widget.title),
+          SheetHeader('角色', subtitle: widget.title),
           Padding(
             padding: const EdgeInsets.fromLTRB(Gap.xl, 0, Gap.xl, Gap.m),
             child: Text(
               people.isEmpty
-                  ? 'No one is named in this book\'s speech tags, so its dialogue stays in one voice.'
-                  : 'Experimental: who speaks is found from the book\'s speech tags ("said Elizabeth"). Give '
-                      'anyone a voice of their own; a line it cannot place is read in the dialogue voice.',
+                  ? '本书的语音标记中没有点名任何人，因此对白只用一种音色。'
+                  : '实验性功能：根据书中的语音标记（如“said Elizabeth”）判断谁在说话。可以给'
+                      '任何人单独的音色；无法判断归属的行用对白音色朗读。',
               style: faint,
             ),
           ),
@@ -198,8 +198,8 @@ class _CastSheetState extends State<_CastSheet> {
     final chosen = _cast.voices[c.name];
     final waiting = chosen != null && !heard.containsKey(i);
     final busy = _hearing == c.name;
-    final lines = '${c.lines} ${c.lines == 1 ? 'line' : 'lines'}';
-    final also = c.also.isEmpty ? '' : ' · ${c.also.join(', ')}';
+    final lines = '${c.lines} ${c.lines == 1 ? '行' : '行'}';
+    final also = c.also.isEmpty ? '' : ' · ${c.also.join('、')}';
     return InkWell(
       onTap: () => _pick(c),
       child: Padding(
@@ -217,7 +217,7 @@ class _CastSheetState extends State<_CastSheet> {
                     style: Skin.ui(size: 16, weight: FontWeight.w600, color: Skin.inkOn(context)),
                   ),
                   Text(
-                    waiting ? '$lines · ${_voiceName(chosen)}, not now: ${_refusal(c, chosen)}' : '$lines · ${_voiceName(chosen)}',
+                    waiting ? '$lines · ${_voiceName(chosen)}，暂不可用：${_refusal(c, chosen)}' : '$lines · ${_voiceName(chosen)}',
                     style: Skin.ui(
                       size: 13,
                       weight: FontWeight.w400,
@@ -229,7 +229,7 @@ class _CastSheetState extends State<_CastSheet> {
             ),
             if (chosen != null)
               IconButton(
-                tooltip: 'Hear ${c.isI ? 'the storyteller' : c.name}',
+                tooltip: '试听 ${c.isI ? '讲述者' : c.name}',
                 onPressed: busy ? null : () => _hear(c, chosen),
                 icon: busy
                     ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
@@ -251,7 +251,7 @@ class _CastSheetState extends State<_CastSheet> {
                 dialogue: widget.listen.dialogueVoice,
                 slots: NeuralEngine.instance.slots,
               ) ??
-              'the voice is not on this phone')
+              '这个音色不在本机')
           .toLowerCase();
 
   Future<void> _pick(Character c) async {
@@ -312,20 +312,20 @@ class _VoiceFor extends StatelessWidget {
               icon: chosen == null ? Icons.radio_button_checked_rounded : Icons.forum_outlined,
               label: '对白语音',
               detail: dialogueName == null
-                  ? 'As the rest of the dialogue: the narrator\'s voice'
-                  : 'As the rest of the dialogue: ${catalog.friendlyName(dialogueName)}',
+                  ? '与其余对白相同：旁白音色'
+                  : '与其余对白相同：${catalog.friendlyName(dialogueName)}',
               onTap: () => Navigator.pop(context, ''),
             ),
             SheetAction(
               icon: chosen == BookCast.narrator ? Icons.radio_button_checked_rounded : Icons.person_outline_rounded,
-              label: 'Narrator',
-              detail: 'Read in the narrator\'s own voice',
+              label: '旁白',
+              detail: '用旁白自己的音色朗读',
               onTap: () => Navigator.pop(context, BookCast.narrator),
             ),
             if (voices.isNotEmpty)
               const Padding(
                 padding: EdgeInsets.fromLTRB(Gap.xl, Gap.l, Gap.xl, Gap.xs),
-                child: Eyebrow('Voices'),
+                child: Eyebrow('音色'),
               ),
             for (final v in voices)
               _voiceRow(
@@ -353,7 +353,7 @@ class _VoiceFor extends StatelessWidget {
     final off = refusal != null && !selected;
     final ink = off ? Skin.inkFaintOn(context) : Skin.inkOn(context);
     return InkWell(
-      onTap: off ? () => showSnack(context, '$refusal.') : () => Navigator.pop(context, v.name),
+      onTap: off ? () => showSnack(context, '$refusal。') : () => Navigator.pop(context, v.name),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(Gap.xl, Gap.s, Gap.m, Gap.s),
         child: Row(
@@ -370,14 +370,14 @@ class _VoiceFor extends StatelessWidget {
                 children: [
                   Text(catalog.friendlyName(v), style: Skin.ui(size: 16, weight: FontWeight.w600, color: ink)),
                   Text(
-                    off ? refusal : (isNeural(v.name) ? '${v.languageLabel} · natural' : v.languageLabel),
+                    off ? refusal : (isNeural(v.name) ? '${v.languageLabel} · 自然音色' : v.languageLabel),
                     style: Skin.ui(size: 13, weight: FontWeight.w400, color: Skin.inkFaintOn(context)),
                   ),
                 ],
               ),
             ),
             IconButton(
-              tooltip: 'Hear ${catalog.friendlyName(v)}',
+              tooltip: '试听 ${catalog.friendlyName(v)}',
               onPressed: () => onHear(v.name),
               icon: Icon(Icons.play_circle_outline_rounded, color: Skin.accentInkOf(context), size: 28),
             ),

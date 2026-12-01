@@ -92,7 +92,7 @@ class ReaderTopBar extends StatelessWidget {
 
   Widget _bar(BuildContext context, bool roomy) {
     final book = layout.book;
-    final contents = RoundButton(icon: Icons.toc_rounded, tooltip: 'Contents', onTap: onContents);
+    final contents = RoundButton(icon: Icons.toc_rounded, tooltip: '目录', onTap: onContents);
     return Padding(
       padding: const EdgeInsets.fromLTRB(10, 6, 10, 4),
       child: Row(
@@ -106,7 +106,7 @@ class ReaderTopBar extends StatelessWidget {
           Expanded(
             child: Semantics(
               button: true,
-              label: 'Contents',
+              label: '目录',
               child: GestureDetector(
                 key: const ValueKey('contents'),
                 behavior: HitTestBehavior.opaque,

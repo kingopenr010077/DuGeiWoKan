@@ -245,7 +245,7 @@ class ProblemReportSheet extends StatelessWidget {
                       child: OutlinedButton.icon(
                         onPressed: () => unawaited(_copy(context)),
                         icon: const Icon(Icons.copy_rounded, size: 18),
-                        label: const Text('Copy'),
+                        label: const Text('复制'),
                       ),
                     ),
                     const SizedBox(width: Gap.m),

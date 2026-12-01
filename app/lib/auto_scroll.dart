@@ -126,7 +126,7 @@ class AutoScrollPill extends StatelessWidget {
               );
           return Semantics(
             container: true,
-            label: 'Auto-scroll',
+            label: '自动滚动',
             child: Material(
               color: Skin.darkOn(context),
               shape: const StadiumBorder(),

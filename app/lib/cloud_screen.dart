@@ -117,8 +117,8 @@ class _CloudVoicesScreenState extends State<CloudVoicesScreen> {
         content: const Text("Its voices leave the voice list, and a book read in one goes back to the phone's voice. "
             'Sentences kept on the phone stay until you clear them.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Keep')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Remove')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('保留')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('移除')),
         ],
       ),
     );
@@ -201,7 +201,7 @@ class _CloudVoicesScreenState extends State<CloudVoicesScreen> {
                               style: Skin.label(context, size: 15),
                             ),
                           ),
-                          TextButton(onPressed: _forgetKey, child: const Text('Remove')),
+                          TextButton(onPressed: _forgetKey, child: const Text('移除')),
                         ],
                       )
                     else ...[
@@ -253,7 +253,7 @@ class _CloudVoicesScreenState extends State<CloudVoicesScreen> {
                             TextButton.icon(
                               onPressed: _busy ? null : () => unawaited(_refreshVoices()),
                               icon: const Icon(Icons.refresh_rounded, size: 18),
-                              label: const Text('Refresh'),
+                              label: const Text('刷新'),
                             ),
                         ],
                       ),
@@ -270,7 +270,7 @@ class _CloudVoicesScreenState extends State<CloudVoicesScreen> {
                         const SizedBox(height: Gap.s),
                       ],
                       if (ours.length > 8) ...[
-                        SearchField(hint: 'Find a voice', onChanged: (v) => setState(() => _query = v)),
+                        SearchField(hint: '查找音色', onChanged: (v) => setState(() => _query = v)),
                         const SizedBox(height: Gap.m),
                       ],
                       if (s == CloudService.openai)
@@ -299,7 +299,7 @@ class _CloudVoicesScreenState extends State<CloudVoicesScreen> {
                               await _cloud.clearKept();
                               await _loadKept();
                             },
-                            child: const Text('Clear'),
+                            child: const Text('清除'),
                           ),
                         ],
                       ),

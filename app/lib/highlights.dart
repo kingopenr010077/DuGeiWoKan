@@ -264,7 +264,7 @@ Future<bool> showQuoteActions(BuildContext context, Mark mark, {String? cover, S
                 ),
                 SheetAction(
                   icon: Icons.edit_note_rounded,
-                  label: shown.note == null ? 'Add a note' : 'Change the note',
+                  label: shown.note == null ? '添加笔记' : '修改笔记',
                   onTap: () => Navigator.pop(ctx, 'note'),
                 ),
                 SheetAction(
@@ -295,7 +295,7 @@ Future<bool> showQuoteActions(BuildContext context, Mark mark, {String? cover, S
     case 'remove':
       await store.remove(shown.id);
       if (context.mounted) {
-        showSnack(context, 'Quote removed.', actionLabel: 'Undo', onAction: () => unawaited(store.restore(shown)));
+        showSnack(context, '引用已移除。', actionLabel: '撤销', onAction: () => unawaited(store.restore(shown)));
       }
   }
   return false;

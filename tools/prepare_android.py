@@ -517,8 +517,10 @@ IFLY_ASSETS = """
 
 android {
     sourceSets.getByName("main") {
+        // Paths are taken from the app module, not the daemon's working
+        // directory (where File("src/main/...") pointed at nothing).
         val ifly = (System.getenv("TV_ABIS") ?: "arm64-v8a").contains("arm64")
-        if (ifly && File("src/main/assets-ifly").isDirectory) {
+        if (ifly) {
             assets.srcDir("src/main/assets-ifly")
         }
     }

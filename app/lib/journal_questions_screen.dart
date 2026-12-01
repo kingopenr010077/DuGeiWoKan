@@ -118,7 +118,7 @@ class _JournalQuestionsScreenState extends State<JournalQuestionsScreen> {
                             ),
                             onTap: () => unawaited(_edit(at: i)),
                             trailing: IconButton(
-                              tooltip: 'Remove',
+                              tooltip: '移除',
                               icon: Icon(Icons.delete_outline_rounded, color: Skin.inkFaintOn(context)),
                               onPressed: () => _remove(i),
                             ),
@@ -212,7 +212,7 @@ class _QuestionSheetState extends State<_QuestionSheet> {
                           ? () => Navigator.of(context)
                               .pop(JournalQuestion(_text.text.trim(), picks: _tap ? _pickList : const []))
                           : null,
-                      child: const Text('Keep'),
+                      child: const Text('保留'),
                     ),
                   ],
                 ),

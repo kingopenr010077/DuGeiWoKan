@@ -801,7 +801,7 @@ class Palette {
 
   static const forest = Palette(
     id: 'forest',
-    label: 'Forest',
+    label: '森林',
     day: [Color(0xFFBFD8C6), Color(0xFFA9CBB6), Color(0xFFEBE0CE), Color(0xFFE7D3BF)],
     night: [Color(0xFF16241C), Color(0xFF1F3128), Color(0xFF33291F), Color(0xFF3D2E1F)],
     accent: Color(0xFFE07B39),
@@ -814,7 +814,7 @@ class Palette {
 
   static const lavender = Palette(
     id: 'lavender',
-    label: 'Lavender',
+    label: '薰衣草',
     day: [Color(0xFFDCD3F2), Color(0xFFCFC3EC), Color(0xFFEDE3F0), Color(0xFFEAD7E4)],
     night: [Color(0xFF1C1830), Color(0xFF28213F), Color(0xFF35263F), Color(0xFF3D2A40)],
     accent: Color(0xFFB48CF2),
@@ -828,7 +828,7 @@ class Palette {
 
   static const ocean = Palette(
     id: 'ocean',
-    label: 'Ocean',
+    label: '海洋',
     day: [Color(0xFFC9DFE6), Color(0xFFB5D3DE), Color(0xFFE3E4DA), Color(0xFFE6D8C8)],
     night: [Color(0xFF0E1D25), Color(0xFF15303C), Color(0xFF1C2B33), Color(0xFF25303A)],
     accent: Color(0xFFE8805E),
@@ -843,7 +843,7 @@ class Palette {
   /// True black for OLED screens: the pixels are off.
   static const black = Palette(
     id: 'black',
-    label: 'Black',
+    label: '黑色',
     day: [Color(0xFF000000), Color(0xFF000000), Color(0xFF050505), Color(0xFF0A0A0A)],
     night: [Color(0xFF000000), Color(0xFF000000), Color(0xFF050505), Color(0xFF0A0A0A)],
     accent: Color(0xFFE07B39),
@@ -861,7 +861,7 @@ class Palette {
   /// and dark enough for the dark label on a button to read at 4.5:1.
   static final paper = readable(const Palette(
     id: 'paper',
-    label: 'Paper',
+    label: '纸张',
     day: [Color(0xFFF3EBDD), Color(0xFFEFE4D1), Color(0xFFF2E7D5), Color(0xFFEADBC3)],
     night: [Color(0xFF231D16), Color(0xFF2A231A), Color(0xFF2F261C), Color(0xFF352A1E)],
     accent: Color(0xFFC47C40),
@@ -881,7 +881,7 @@ class Palette {
   /// Designer: oxblood leather and brass.
   static final library = readable(const Palette(
     id: 'library',
-    label: 'Library',
+    label: '书库',
     day: [Color(0xFFE9DCCB), Color(0xFFE2CFB8), Color(0xFFEEE3D2), Color(0xFFE6D2BC)],
     night: [Color(0xFF21140F), Color(0xFF2D1A14), Color(0xFF33241A), Color(0xFF3B2A1C)],
     accent: Color(0xFFD4A24A),
@@ -896,7 +896,7 @@ class Palette {
   /// Designer: green tea and clay.
   static final matcha = readable(const Palette(
     id: 'matcha',
-    label: 'Matcha',
+    label: '抹茶',
     day: [Color(0xFFD9E3C8), Color(0xFFCBD9B4), Color(0xFFEEEADB), Color(0xFFE6DFC9)],
     night: [Color(0xFF161D12), Color(0xFF1F2A19), Color(0xFF2A2A1C), Color(0xFF30301F)],
     accent: Color(0xFFD98F55),
@@ -911,7 +911,7 @@ class Palette {
   /// Designer: faded rose and plum ink.
   static final rosewater = readable(const Palette(
     id: 'rosewater',
-    label: 'Rosewater',
+    label: '玫瑰水',
     day: [Color(0xFFF0DCDA), Color(0xFFE9CCCB), Color(0xFFF3E6E0), Color(0xFFEDD9D2)],
     night: [Color(0xFF24171A), Color(0xFF2F1D22), Color(0xFF33232A), Color(0xFF3A2630)],
     accent: Color(0xFFE08A98),
@@ -926,7 +926,7 @@ class Palette {
   /// Designer: blue-grey stone and copper.
   static final slate = readable(const Palette(
     id: 'slate',
-    label: 'Slate',
+    label: '石板',
     day: [Color(0xFFD5DAE0), Color(0xFFC6CDD6), Color(0xFFE6E4E0), Color(0xFFDED9D2)],
     night: [Color(0xFF15191F), Color(0xFF1D232B), Color(0xFF242930), Color(0xFF2A2F36)],
     accent: Color(0xFFD8925A),
@@ -941,7 +941,7 @@ class Palette {
   /// Designer: desert sand and terracotta.
   static final dune = readable(const Palette(
     id: 'dune',
-    label: 'Dune',
+    label: '沙丘',
     day: [Color(0xFFEBDDC4), Color(0xFFE3D0B0), Color(0xFFF1E6D3), Color(0xFFE9D6BA)],
     night: [Color(0xFF221A12), Color(0xFF2E2318), Color(0xFF372A1C), Color(0xFF3E2F1F)],
     accent: Color(0xFFE08A5E),
@@ -971,7 +971,7 @@ class Palette {
   /// Designer: aubergine and apricot.
   static final plum = readable(const Palette(
     id: 'plum',
-    label: 'Plum',
+    label: '梅子',
     day: [Color(0xFFE3D6E3), Color(0xFFD9C6D8), Color(0xFFEEE4EA), Color(0xFFE8D9E2)],
     night: [Color(0xFF1E1420), Color(0xFF2A1B2C), Color(0xFF311F32), Color(0xFF382338)],
     accent: Color(0xFFE89A6A),
@@ -986,7 +986,7 @@ class Palette {
   /// Designer: autumn leaves and cinnamon.
   static final maple = readable(const Palette(
     id: 'maple',
-    label: 'Maple',
+    label: '枫叶',
     day: [Color(0xFFF0D9C2), Color(0xFFE8C9A8), Color(0xFFF2E5D5), Color(0xFFECD5BC)],
     night: [Color(0xFF24150D), Color(0xFF321D11), Color(0xFF3A2414), Color(0xFF432A17)],
     accent: Color(0xFFE07A4A),
@@ -1018,7 +1018,7 @@ class Palette {
   /// dark only, its type fitted by [readable] like the rest.
   static final dungeon = readable(const Palette(
     id: 'scene-dungeon',
-    label: 'Dungeon',
+    label: '地牢',
     day: [Color(0xFF130E0B), Color(0xFF17110D), Color(0xFF140E0A), Color(0xFF0C0806)],
     night: [Color(0xFF130E0B), Color(0xFF17110D), Color(0xFF140E0A), Color(0xFF0C0806)],
     accent: Color(0xFFE8782A),
@@ -1187,7 +1187,7 @@ class Palette {
   /// Botanical: Redouté's rose on watercolour paper, dusty rose and gold.
   static final botanical = readable(const Palette(
     id: 'scene-botanical',
-    label: 'Botanical',
+    label: '植物',
     day: [Color(0xFFFAF4EA), Color(0xFFF5EBDD), Color(0xFFF8F0E5), Color(0xFFF1E5D6)],
     night: [Color(0xFFFAF4EA), Color(0xFFF5EBDD), Color(0xFFF8F0E5), Color(0xFFF1E5D6)],
     accent: Color(0xFFB85068),
@@ -1208,7 +1208,7 @@ class Palette {
   /// Ukiyo-e: the Red Fuji on washi, sumi ink and a vermilion seal.
   static final ukiyoe = readable(const Palette(
     id: 'scene-ukiyoe',
-    label: 'Ukiyo-e',
+    label: '浮世绘',
     day: [Color(0xFFF3ECDB), Color(0xFFECE3CE), Color(0xFFF1E9D7), Color(0xFFE6DCC5)],
     night: [Color(0xFFF3ECDB), Color(0xFFECE3CE), Color(0xFFF1E9D7), Color(0xFFE6DCC5)],
     accent: Color(0xFFC8442E),
@@ -1251,7 +1251,7 @@ class Palette {
   /// night on charcoal, following light and dark like the plain themes.
   static final topo = readable(const Palette(
     id: 'scene-topo',
-    label: 'Topography',
+    label: '地形',
     day: [Color(0xFFF4F1E9), Color(0xFFEFEBE1), Color(0xFFF2EFE6), Color(0xFFE9E4D8)],
     night: [Color(0xFF17191C), Color(0xFF141619), Color(0xFF16181B), Color(0xFF101214)],
     accent: Color(0xFFE8603C),

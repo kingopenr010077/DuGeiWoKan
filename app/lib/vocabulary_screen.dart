@@ -56,7 +56,7 @@ class _VocabularyScreenState extends State<VocabularyScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              ScreenTopBar(title: 'Vocabulary', onBack: () => Navigator.of(context).maybePop()),
+              ScreenTopBar(title: '生词本', onBack: () => Navigator.of(context).maybePop()),
               if (all.isEmpty)
                 const Expanded(
                   child: Center(
@@ -87,7 +87,7 @@ class _VocabularyScreenState extends State<VocabularyScreen> {
                       ),
                       const SizedBox(height: Gap.m),
                       if (all.length > 8) ...[
-                        SearchField(hint: 'Find a word', onChanged: (v) => setState(() => _query = v)),
+                        SearchField(hint: '查找单词', onChanged: (v) => setState(() => _query = v)),
                         const SizedBox(height: Gap.m),
                       ],
                       if (shown.isEmpty)
@@ -141,7 +141,7 @@ class _VocabularyScreenState extends State<VocabularyScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Review', style: Skin.label(context, size: 16, color: Skin.inkOn(context))),
+                  Text('复习', style: Skin.label(context, size: 16, color: Skin.inkOn(context))),
                   const SizedBox(height: Gap.xs),
                   Text(line, style: Skin.meta(context, size: 12.5)),
                 ],
@@ -182,7 +182,7 @@ class _VocabularyScreenState extends State<VocabularyScreen> {
                   children: [
                     Expanded(child: Text(w.word, style: Skin.title(context, size: 18, weight: FontWeight.w600))),
                     if (w.dueAt(DateTime.now().toUtc()))
-                      Text('DUE', style: Skin.meta(context, size: 9.5).copyWith(color: Skin.accentInkOf(context))),
+                      Text('待复习', style: Skin.meta(context, size: 9.5).copyWith(color: Skin.accentInkOf(context))),
                   ],
                 ),
                 if (sub.isNotEmpty) ...[
@@ -530,7 +530,7 @@ class _VocabularyReviewState extends State<VocabularyReview> {
           ),
           const SizedBox(height: Gap.l),
           if (!_shown)
-            FilledButton(onPressed: () => setState(() => _shown = true), child: const Text('Show'))
+            FilledButton(onPressed: () => setState(() => _shown = true), child: const Text('显示'))
           else
             Row(
               children: [

@@ -301,7 +301,7 @@ class _RulesScreenState extends State<RulesScreen> {
           TextButton.icon(
             onPressed: !shareable || _busy ? null : _share,
             icon: const Icon(Icons.ios_share_rounded, size: 18),
-            label: const Text('Share'),
+            label: const Text('分享'),
           ),
           TextButton.icon(
             onPressed: _busy ? null : _takeIn,
@@ -523,7 +523,7 @@ class _RulesScreenState extends State<RulesScreen> {
                 ],
               ),
             ),
-            IconButton(tooltip: 'Remove', icon: const Icon(Icons.delete_outline_rounded), onPressed: onDelete),
+            IconButton(tooltip: '移除', icon: const Icon(Icons.delete_outline_rounded), onPressed: onDelete),
           ],
         ),
       );
@@ -734,7 +734,7 @@ class _ShareSheetState extends State<_ShareSheet> {
               if (widget.lists.length > 1) ...[
                 const Padding(
                   padding: EdgeInsets.fromLTRB(Gap.xl, 0, Gap.xl, Gap.s),
-                  child: Eyebrow('Which words'),
+                  child: Eyebrow('哪些词'),
                 ),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: Gap.xl),
@@ -920,7 +920,7 @@ class _TakeInSheetState extends State<_TakeInSheet> {
             ),
             const Padding(
               padding: EdgeInsets.fromLTRB(Gap.xl, 0, Gap.xl, Gap.s),
-              child: Eyebrow('For'),
+              child: Eyebrow('适用'),
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: Gap.xl),
@@ -1011,7 +1011,7 @@ class _BookPickerState extends State<_BookPicker> {
           const SheetHeader('Books it is for', subtitle: '例如丛书的各卷'),
           Padding(
             padding: const EdgeInsets.fromLTRB(Gap.xl, 0, Gap.xl, Gap.s),
-            child: SearchField(hint: 'Find a book', onChanged: (v) => setState(() => _query = v)),
+            child: SearchField(hint: '查找书籍', onChanged: (v) => setState(() => _query = v)),
           ),
           Expanded(
             child: ListView(

@@ -511,7 +511,7 @@ List<({String text, List<SaidChange> changes})> presetExample(SkipPreset preset)
   ];
   final book = Book(
     id: 'example',
-    metadata: const BookMetadata(title: 'Example'),
+    metadata: const BookMetadata(title: '示例'),
     sections: [Section(id: 's0', index: 0, title: blocks.first.text, blocks: blocks)],
     toc: const [],
     source: SourceKind.unknown,

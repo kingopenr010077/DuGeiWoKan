@@ -233,7 +233,7 @@ class _SourcesScreenState extends State<SourcesScreen> {
             children: [
               Row(
                 children: [
-                  Expanded(child: ScreenTopBar(title: 'Sources', onBack: () => Navigator.of(context).maybePop())),
+                  Expanded(child: ScreenTopBar(title: '来源', onBack: () => Navigator.of(context).maybePop())),
                   if (_repos.isNotEmpty)
                     RoundButton(
                       icon: Icons.refresh_rounded,
@@ -330,7 +330,7 @@ class _SourcesScreenState extends State<SourcesScreen> {
                           key: const ValueKey('find a source'),
                           padding: const EdgeInsets.fromLTRB(Gap.page, 0, Gap.page, Gap.s),
                           child: SearchField(
-                            hint: 'Find a source',
+                            hint: '查找来源',
                             controller: _search,
                             onChanged: (v) => setState(() => _query = v),
                             onClear: _query.isEmpty
@@ -416,7 +416,7 @@ class _SourcesScreenState extends State<SourcesScreen> {
           if (update != null)
             TextButton(
               onPressed: _busy.contains(p.id) || _updating != null ? null : () => _update([update]),
-              child: const Text('Update'),
+              child: const Text('更新'),
             ),
           PopupMenuButton<String>(
             tooltip: 'Options for ${p.name}',
@@ -428,7 +428,7 @@ class _SourcesScreenState extends State<SourcesScreen> {
             itemBuilder: (_) => const [
               PopupMenuItem(value: 'signin', child: Text('登录其网站')),
               PopupMenuItem(value: 'cookies', child: Text('清除其 Cookie')),
-              PopupMenuItem(value: 'remove', child: Text('Uninstall')),
+              PopupMenuItem(value: 'remove', child: Text('卸载')),
             ],
           ),
         ],
@@ -442,6 +442,6 @@ class _SourcesScreenState extends State<SourcesScreen> {
         subtitle: Text(Uri.tryParse(p.site)?.host ?? p.site, maxLines: 1, overflow: TextOverflow.ellipsis),
         trailing: _busy.contains(p.id)
             ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2.5))
-            : FilledButton.tonal(onPressed: () => _install(p), child: const Text('Install')),
+            : FilledButton.tonal(onPressed: () => _install(p), child: const Text('安装')),
       );
 }

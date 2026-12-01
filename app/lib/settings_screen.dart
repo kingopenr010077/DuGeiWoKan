@@ -411,7 +411,7 @@ class _SettingsScreenState extends State<SettingsScreen> with SingleTickerProvid
                     Padding(
                       padding: const EdgeInsets.fromLTRB(Gap.xs, Gap.xs, Gap.xs, 0),
                       child: SearchField(
-                        hint: 'Find a setting',
+                        hint: '查找设置',
                         controller: _findText,
                         onChanged: _onFind,
                         onClear: _find.isEmpty ? null : _clearFind,
@@ -428,7 +428,7 @@ class _SettingsScreenState extends State<SettingsScreen> with SingleTickerProvid
                     else
                       const SizedBox.shrink(),
                     _Group(
-                      title: 'Appearance',
+                      title: '外观',
                       children: [
                         const SectionTitle('Theme'),
                         const SizedBox(height: Gap.m),
@@ -483,7 +483,7 @@ class _SettingsScreenState extends State<SettingsScreen> with SingleTickerProvid
                           ),
                         const SizedBox(height: Gap.l),
                         SwitchRow(
-                          title: 'Animations',
+                          title: '动画',
                           subtitle: !_prefs.animations
                               ? 'Off: everything changes at once and the scenes stand still'
                               : WidgetsBinding.instance.platformDispatcher.accessibilityFeatures.disableAnimations
@@ -534,13 +534,13 @@ class _SettingsScreenState extends State<SettingsScreen> with SingleTickerProvid
                       ],
                     ),
                     _Group(
-                      title: 'Reading',
+                      title: '阅读',
                       children: [
                         ReadingControls(prefs: _prefs, showTheme: false, onChanged: _rebuild),
                       ],
                     ),
                     _Group(
-                      title: 'Journal',
+                      title: '随笔',
                       children: [
                         _Link(
                           icon: Icons.edit_note_rounded,
@@ -568,7 +568,7 @@ class _SettingsScreenState extends State<SettingsScreen> with SingleTickerProvid
                       ],
                     ),
                     _Group(
-                      title: 'Listening',
+                      title: '收听',
                       children: [
                         const SectionTitle('Speed'),
                         const SizedBox(height: Gap.m),
@@ -646,7 +646,7 @@ class _SettingsScreenState extends State<SettingsScreen> with SingleTickerProvid
                           ),
                         _Link(
                           icon: Icons.record_voice_over_outlined,
-                          title: 'Voices',
+                          title: '音色',
                           subtitle: '每本书在自己的页面选择语音。'
                               'Install more voices in the phone’s speech settings.',
                           onTap: () => _svc.openTtsSettings(),
@@ -654,11 +654,11 @@ class _SettingsScreenState extends State<SettingsScreen> with SingleTickerProvid
                       ],
                     ),
                     _Group(
-                      title: 'Library',
+                      title: '书库',
                       children: [
                         _Link(
                           icon: Icons.extension_outlined,
-                          title: 'Sources',
+                          title: '来源',
                           subtitle: '网络小说的来源：添加书源列表、安装网站',
                           onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
                             builder: (_) => SourcesScreen(store: SourceEngine.instance.store),
@@ -735,7 +735,7 @@ class _SettingsScreenState extends State<SettingsScreen> with SingleTickerProvid
                         const SizedBox(height: Gap.s),
                         _Link(
                           icon: Icons.sync_rounded,
-                          title: 'Sync',
+                          title: '同步',
                           subtitle: BookSync.on
                               ? 'On: places, quotes and reading time'
                               : 'Off. Keep places and quotes the same on your phones, or with KOReader',
@@ -811,7 +811,7 @@ class _SettingsScreenState extends State<SettingsScreen> with SingleTickerProvid
                         const SizedBox(height: Gap.l),
                         _Link(
                           icon: Icons.folder_copy_outlined,
-                          title: 'Categories',
+                          title: '分类',
                           subtitle: idx?.categories.map((c) => c.name).join(', '),
                           onTap: () async {
                             await Navigator.of(context).push(MaterialPageRoute<void>(
@@ -867,7 +867,7 @@ class _SettingsScreenState extends State<SettingsScreen> with SingleTickerProvid
                       ],
                     ),
                     _Group(
-                      title: 'About',
+                      title: '关于',
                       children: [
                         SwitchRow(
                           title: '告知新版本',
@@ -1200,7 +1200,7 @@ class _DesignerSheet extends StatelessWidget {
                 // Scenes first: a place drawn behind every screen.
                 const Padding(
                   padding: EdgeInsets.only(left: Gap.xs, bottom: Gap.s),
-                  child: Eyebrow('Scenes'),
+                  child: Eyebrow('场景'),
                 ),
                 for (var row = 0; row * 2 < Palette.scenes.length; row++) ...[
                   if (row > 0) const SizedBox(height: Gap.l),
@@ -1220,7 +1220,7 @@ class _DesignerSheet extends StatelessWidget {
                 ],
                 const Padding(
                   padding: EdgeInsets.fromLTRB(Gap.xs, Gap.xl, 0, Gap.s),
-                  child: Eyebrow('Colours'),
+                  child: Eyebrow('颜色'),
                 ),
                 for (var row = 0; row * 2 < themes.length; row++) ...[
                   if (row > 0) const SizedBox(height: Gap.l),
@@ -1769,7 +1769,7 @@ class _AboutScreenState extends State<AboutScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                ScreenTopBar(title: 'About', onBack: () => Navigator.of(context).maybePop()),
+                ScreenTopBar(title: '关于', onBack: () => Navigator.of(context).maybePop()),
                 Expanded(
                   child: ListView(
                     padding: const EdgeInsets.fromLTRB(Gap.page, Gap.l, Gap.page, Gap.xxl),

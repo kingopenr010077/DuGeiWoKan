@@ -134,7 +134,7 @@ class _NoteLogSheetState extends State<NoteLogSheet> {
                           child: OutlinedButton.icon(
                             onPressed: events.isEmpty || _busy ? null : () => unawaited(_clear()),
                             icon: const Icon(Icons.delete_outline_rounded, size: 18),
-                            label: const Text('Clear'),
+                            label: const Text('清除'),
                           ),
                         ),
                         const SizedBox(width: Gap.m),
@@ -142,7 +142,7 @@ class _NoteLogSheetState extends State<NoteLogSheet> {
                           child: FilledButton.icon(
                             onPressed: events.isEmpty || _busy ? null : () => unawaited(_share()),
                             icon: const Icon(Icons.ios_share_rounded, size: 18),
-                            label: const Text('Share'),
+                            label: const Text('分享'),
                           ),
                         ),
                       ],

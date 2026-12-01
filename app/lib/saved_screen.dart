@@ -182,7 +182,7 @@ class _SavedScreenState extends State<SavedScreen> {
             children: [
               Row(
                 children: [
-                  Expanded(child: ScreenTopBar(title: 'Saved', onBack: () => Navigator.of(context).maybePop())),
+                  Expanded(child: ScreenTopBar(title: '已保存', onBack: () => Navigator.of(context).maybePop())),
                   if (quotes > 0)
                     Padding(
                       padding: const EdgeInsets.only(right: Gap.s),
@@ -314,7 +314,7 @@ class _SavedScreenState extends State<SavedScreen> {
                   style: Skin.ui(size: 14, weight: FontWeight.w500, color: Skin.inkSoftOn(context)),
                 ),
               ),
-              TextButton(onPressed: () => unawaited(_clearGone(gone)), child: const Text('Clear')),
+              TextButton(onPressed: () => unawaited(_clearGone(gone)), child: const Text('清除')),
             ],
           ),
         ),
@@ -420,13 +420,13 @@ class _SavedScreenState extends State<SavedScreen> {
                           ),
                         if (m.kind == MarkKind.quote)
                           IconButton(
-                            tooltip: 'Share',
+                            tooltip: '分享',
                             icon: Icon(Icons.ios_share_rounded, size: 20, color: Skin.accentInkOf(context)),
                             onPressed: () => showQuoteShare(context, m, cover: book?.shownCover, author: book?.authorLine),
                           ),
                         // Swiping away works too, but nothing on screen says so.
                         IconButton(
-                          tooltip: 'Remove',
+                          tooltip: '移除',
                           icon: Icon(Icons.delete_outline_rounded, size: 20, color: Skin.inkFaintOn(context)),
                           onPressed: () => unawaited(_delete(m)),
                         ),

@@ -44,7 +44,7 @@ Future<QuoteChoice?> showQuoteSheet(BuildContext context, {required ReadingLayou
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     IconButton.outlined(
-                      tooltip: 'One sentence fewer $label',
+                      tooltip: '少取一句（$label）',
                       onPressed: less,
                       icon: const Icon(Icons.remove_rounded, size: 18),
                     ),
@@ -53,7 +53,7 @@ Future<QuoteChoice?> showQuoteSheet(BuildContext context, {required ReadingLayou
                       child: Text(label, style: Skin.ui(size: 13.5, weight: FontWeight.w600, color: Skin.inkSoftOn(ctx))),
                     ),
                     IconButton.outlined(
-                      tooltip: 'One sentence more $label',
+                      tooltip: '多取一句（$label）',
                       onPressed: more,
                       icon: const Icon(Icons.add_rounded, size: 18),
                     ),
@@ -90,12 +90,12 @@ Future<QuoteChoice?> showQuoteSheet(BuildContext context, {required ReadingLayou
                       runSpacing: Gap.s,
                       children: [
                         step(
-                          'before',
+                          '前文',
                           less: first < unit ? () => setState(() => first++) : null,
                           more: first > chapterFirst && count < _most ? () => setState(() => first--) : null,
                         ),
                         step(
-                          'after',
+                          '后文',
                           less: end > unit + 1 ? () => setState(() => end--) : null,
                           more: end < chapterEnd && count < _most ? () => setState(() => end++) : null,
                         ),
@@ -113,7 +113,7 @@ Future<QuoteChoice?> showQuoteSheet(BuildContext context, {required ReadingLayou
                     const SizedBox(height: Gap.s),
                     FilledButton(
                       onPressed: () => Navigator.pop(ctx, QuoteChoice(first, count, note.text)),
-                      child: Text(count == 1 ? '保存' : 'Save $count sentences'),
+                      child: Text(count == 1 ? '保存' : '保存 $count 句'),
                     ),
                   ],
                 ),
@@ -134,7 +134,7 @@ Future<String?> askNote(BuildContext context, {String initial = ''}) async {
     context: context,
     animationStyle: sheetMotion(context),
     builder: (ctx) => AlertDialog(
-      title: Text(initial.isEmpty ? 'Add a note' : 'Your note'),
+      title: Text(initial.isEmpty ? '添加笔记' : '你的笔记'),
       content: TextField(
         controller: controller,
         autofocus: true,
@@ -146,7 +146,7 @@ Future<String?> askNote(BuildContext context, {String initial = ''}) async {
         decoration: const InputDecoration(hintText: '为什么是这一行？'),
       ),
       actions: [
-        if (initial.isNotEmpty) TextButton(onPressed: () => Navigator.pop(ctx, ''), child: const Text('Remove')),
+        if (initial.isNotEmpty) TextButton(onPressed: () => Navigator.pop(ctx, ''), child: const Text('移除')),
         TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('取消')),
         TextButton(onPressed: () => Navigator.pop(ctx, controller.text), child: const Text('保存')),
       ],

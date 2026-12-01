@@ -461,7 +461,7 @@ class _NotebookPage extends StatelessWidget {
                         style: TextButton.styleFrom(foregroundColor: ink.pen, padding: EdgeInsets.zero),
                         onPressed: onWrite,
                         icon: const Icon(Icons.edit_outlined, size: 18),
-                        label: Text('Write', style: handwriting(20, ink.pen, weight: FontWeight.w700)),
+                        label: Text('写', style: handwriting(20, ink.pen, weight: FontWeight.w700)),
                       ),
                     ),
                 ],

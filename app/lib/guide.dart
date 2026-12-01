@@ -140,7 +140,7 @@ class _GuideScreenState extends State<GuideScreen> {
                       const ExcludeSemantics(child: BrandMark(size: 32)),
                       const SizedBox(width: Gap.m),
                       Expanded(child: Text(widget.heading, style: Skin.title(context, size: 20))),
-                      TextButton(onPressed: _close, child: const Text('Skip')),
+                      TextButton(onPressed: _close, child: const Text('跳过')),
                     ],
                   ),
                 ),

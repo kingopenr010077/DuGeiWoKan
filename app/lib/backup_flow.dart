@@ -46,7 +46,7 @@ Future<void> runBackup(BuildContext context, LibraryStore store) async {
           const SheetHeader('备份书库', subtitle: '一个包含书籍和阅读位置的文件'),
           SheetAction(
             icon: Icons.inventory_2_outlined,
-            label: 'Everything',
+            label: '全部',
             detail: [
               if (all >= 0) 'About ${sizeLabel(all)}',
               'Books, places, categories, sources, settings, AI book memories and downloaded chapters',

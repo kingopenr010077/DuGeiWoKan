@@ -262,7 +262,7 @@ class SourceProblemLine extends StatelessWidget {
             onPressed: () async {
               if (await updateSource(context, update)) onRetry();
             },
-            child: const Text('Update'),
+            child: const Text('更新'),
           ),
         ],
       );

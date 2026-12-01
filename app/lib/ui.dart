@@ -601,7 +601,7 @@ class SearchField extends StatelessWidget {
           suffixIcon: onClear == null
               ? null
               : IconButton(
-                  tooltip: 'Clear',
+                  tooltip: '清除',
                   icon: const Icon(Icons.close_rounded, size: 20),
                   onPressed: onClear,
                 ),
@@ -1513,7 +1513,7 @@ class ScreenTopBar extends StatelessWidget {
       child: Row(
         children: [
           menu != null
-              ? RoundButton(icon: Icons.menu_rounded, tooltip: 'Menu', onTap: menu)
+              ? RoundButton(icon: Icons.menu_rounded, tooltip: '菜单', onTap: menu)
               : RoundButton(icon: Icons.arrow_back_rounded, tooltip: '返回', onTap: onBack),
           const SizedBox(width: Gap.m),
           Expanded(

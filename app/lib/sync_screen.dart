@@ -168,7 +168,7 @@ class _SyncScreenState extends State<SyncScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                ScreenTopBar(title: 'Sync', onBack: () => Navigator.of(context).maybePop()),
+                ScreenTopBar(title: '同步', onBack: () => Navigator.of(context).maybePop()),
                 Expanded(
                   child: ListView(
                     padding: EdgeInsets.fromLTRB(

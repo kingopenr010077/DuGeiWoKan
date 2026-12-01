@@ -326,7 +326,7 @@ Future<T?> _withProgress<T>(BuildContext context, String first, Future<T> Functi
     builder: (ctx) => PopScope(
       canPop: false,
       child: AlertDialog(
-        title: const Text('Importing'),
+        title: const Text('正在导入'),
         content: Row(
           children: [
             const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5)),

@@ -294,7 +294,7 @@ class _InterviewSheetState extends State<InterviewSheet> {
             Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
-                TextButton(onPressed: _problem == null ? _skip : null, child: const Text('Skip')),
+                TextButton(onPressed: _problem == null ? _skip : null, child: const Text('跳过')),
                 const SizedBox(width: Gap.s),
                 FilledButton(onPressed: _finish, child: const Text('完成')),
               ],

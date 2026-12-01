@@ -375,6 +375,10 @@ jobs:
           flutter build apk --release --no-pub --target-platform android-arm64 --dart-define=TV_STORE=$TV_STORE --dart-define=TV_TEST=$TV_TEST
           # Each APK holds one CPU's native code, compressed.
           unzip -l build/app/outputs/flutter-apk/app-release.apk | grep -E "lib/" | awk '{print $4}' | cut -d/ -f2 | sort -u
+          # The 讯飞 offline voices only work when their resources are inside
+          # the 64-bit APK: libmsc.so alone says nothing (assets-ifly, 122 MB).
+          unzip -l build/app/outputs/flutter-apk/app-release.apk | grep -q pureXtts_common.jet \
+            || { echo "::error::the 讯飞 voice resources are missing from the 64-bit APK"; exit 1; }
           ls -la build/app/outputs/flutter-apk/app-release.apk
 
       # The Play build: one app bundle with both CPUs' code; Play makes each

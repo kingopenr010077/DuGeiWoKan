@@ -182,7 +182,7 @@ class _RemoveDialogState extends State<_RemoveDialog> {
       ),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('取消')),
-        TextButton(onPressed: () => Navigator.pop(context, _alsoMemory), child: const Text('Remove')),
+        TextButton(onPressed: () => Navigator.pop(context, _alsoMemory), child: const Text('移除')),
       ],
     );
   }
