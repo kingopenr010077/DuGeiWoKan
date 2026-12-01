@@ -262,6 +262,9 @@ object ReadingCore {
 
     /** Reading's calls: true when [call] was one of them (and is answered). */
     fun handle(call: MethodCall, result: MethodChannel.Result): Boolean {
+        // The 讯飞 offline voices (IflyTts.kt): their own calls, and their
+        // cancelling, answered beside the phone's own speech engine.
+        if (IflyTts.handle(call, result, if (::app.isInitialized) app else null)) return true
         when (call.method) {
             "listEngines" -> listEngines(result)
             "listVoices" -> listVoices(call.argument<String>("engineId"), result)
@@ -274,6 +277,7 @@ object ReadingCore {
                     if (ttsReady) tts?.stop()
                 } catch (_: Exception) {
                 }
+                IflyTts.cancel()
                 result.success(null)
             }
             "playerEnqueue" -> {

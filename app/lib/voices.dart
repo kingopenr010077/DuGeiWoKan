@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import 'cloud_voices.dart';
 import 'eleven_labs.dart';
+import 'ifly_offline.dart';
 import 'neural_voices.dart';
 import 'speech_service.dart';
 
@@ -95,6 +96,7 @@ class VoiceCatalog extends ChangeNotifier {
       // Natural voices are listed from their catalog: read it first, so a
       // book's natural voice is there when the list says it has loaded.
       await NeuralVoices.instance.ready;
+      await IflyOffline.instance.load();
       engines = await _svc.engines();
       engineId ??= engines.isNotEmpty ? engines.first['name'] : null;
       await _loadVoices();
@@ -133,6 +135,9 @@ class VoiceCatalog extends ChangeNotifier {
         ...voices,
         for (final v in NeuralVoices.instance.readableVoices)
           VoiceInfo(name: v.voiceName, locale: v.locale, quality: 500, networkRequired: false, installed: true),
+        // The 讯飞 offline voices this build carries (ifly_offline.dart).
+        for (final v in IflyOffline.instance.voices)
+          VoiceInfo(name: v.voiceName, locale: 'zh-CN', quality: 500, networkRequired: false, installed: true),
       ];
 
   /// A natural voice was downloaded or removed.
@@ -162,6 +167,10 @@ class VoiceCatalog extends ChangeNotifier {
           quality: 500,
           networkRequired: true,
           installed: true);
+    }
+    final ifly = iflyVoiceFor(name);
+    if (ifly != null) {
+      return VoiceInfo(name: ifly.voiceName, locale: 'zh-CN', quality: 500, networkRequired: false, installed: true);
     }
     final cloud = CloudVoices.instance.byVoiceName(name);
     if (cloud != null) {
@@ -346,6 +355,8 @@ class VoiceCatalog extends ChangeNotifier {
   /// the engine's default stays "Default voice", and an engine that already
   /// names its voices keeps those names.
   String friendlyName(VoiceInfo v) {
+    final ifly = iflyVoiceFor(v.name);
+    if (ifly != null) return '${ifly.label} · 讯飞离线';
     final natural = neuralVoiceFor(v.name);
     if (natural != null) return naturalName(natural);
     final eleven = ElevenLabs.instance.byVoiceName(v.name);

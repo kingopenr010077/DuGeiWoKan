@@ -1741,7 +1741,6 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
       case 'read':
         await _reader.goTo(unit, play: true);
       case 'aichat':
-        final store = widget.store;
         if (store != null) {
           await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => AiChatScreen(store: store)));
         }

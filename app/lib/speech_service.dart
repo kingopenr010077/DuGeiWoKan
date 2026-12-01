@@ -13,6 +13,7 @@ import 'eleven_labs.dart';
 import 'neural_voices.dart';
 import 'reading_rules.dart' show Respelled;
 import 'scheduler.dart';
+import 'ifly_offline.dart';
 
 /// The phone a problem report names: Android's version and API level, and
 /// its maker and model (see [SpeechService.deviceInfo]).
@@ -146,6 +147,16 @@ class SpeechService {
           outDir: synthTempDir().path,
         );
       }
+      // A 讯飞 offline voice: made in the app, with no network (ifly_offline.dart).
+      final ifly = iflyVoiceFor(voiceName);
+      if (ifly != null) {
+        return await IflyOffline.instance.synthesise(
+          voice: ifly,
+          text: text,
+          speed: rate,
+          outDir: synthTempDir().path,
+        );
+      }
       // A natural voice is made here, not by the phone's speech engine.
       final natural = neuralVoiceFor(voiceName);
       if (natural != null) {
@@ -178,10 +189,32 @@ class SpeechService {
   Future<void> cancelSynthesis() {
     _cancels++;
     NeuralEngine.instance.cancel();
+    unawaited(_quiet('iflyCancel'));
     return _quiet('cancelSynthesis');
   }
 
   Future<String?> outputDir() => _channel.invokeMethod<String>('outputDir');
+
+  /// The 讯飞 offline voices this install carries: empty in the 32-bit APK,
+  /// which has neither libmsc.so nor the .jet resources (IflyTts.kt).
+  Future<List<Map<String, Object?>>> iflyVoices() async {
+    final raw = await _channel.invokeListMethod<Map<Object?, Object?>>('iflyVoices') ?? const [];
+    return [for (final m in raw) m.cast<String, Object?>()];
+  }
+
+  /// One sentence with a 讯飞 offline voice, as a WAV path.
+  Future<Map<String, Object?>?> iflySynthesise({
+    required String text,
+    required String vcn,
+    required double speed,
+    required String out,
+  }) =>
+      _channel.invokeMapMethod<String, Object?>('iflySynthesise', {
+        'text': text,
+        'vcn': vcn,
+        'speed': speed,
+        'out': out,
+      });
 
   // ---------------------------------------------------------------- player
 

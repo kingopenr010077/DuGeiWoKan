@@ -509,6 +509,22 @@ def patch_manifest(path: Path, label: str = APP_LABEL, play: bool = False) -> st
 # post-quantum data: PdfBox-Android brings the whole provider, whose SIKE and
 # Picnic tables (org/bouncycastle/pqc/, 4.1 MB of Java resources, a seventh of
 # the APK) no PDF uses. R8 shrinks code, not Java resources like these.
+# The 讯飞 offline voices' resources (ifly assets, 122 MB of .jet) travel
+# only in the 64-bit APK: the engine (libmsc.so) is arm64-v8a, and a 32-bit
+# phone can neither load it nor use a byte of the resources. CI names the
+# CPU in TV_ABIS for each build.
+IFLY_ASSETS = """
+
+android {
+    sourceSets.getByName("main") {
+        val ifly = (System.getenv("TV_ABIS") ?: "arm64-v8a").contains("arm64")
+        if (ifly && File("src/main/assets-ifly").isDirectory) {
+            assets.srcDir("src/main/assets-ifly")
+        }
+    }
+}
+"""
+
 PACKAGING = """
 
 android {
@@ -575,6 +591,10 @@ def patch_gradle(path: Path, signing: bool, app_id: str = APPLICATION_ID, play: 
         # CPUs in the APK (checked in a CI build).
         text = text.rstrip() + PACKAGING
         notes.append("one CPU per APK, compressed native libraries, no BouncyCastle PQC data")
+
+    if "assets-ifly" not in text and path.suffix == ".kts":
+        text = text.rstrip() + IFLY_ASSETS
+        notes.append("讯飞 offline voice resources in the 64-bit APK only")
 
     if PDFBOX not in text:
         if path.suffix == ".kts":
