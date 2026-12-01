@@ -1,0 +1,159 @@
+name: tomevoice_spike
+description: >-
+  TomeVoice reader. Opens EPUB, PDF, DjVu, DOCX, MOBI/AZW3, ODT, FB2, RTF,
+  HTML, Markdown and text, and reads them aloud with the owned audio pipeline.
+  See docs/README.md.
+publish_to: none
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.5.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  tomevoice_audio:
+    path: ../packages/tomevoice_audio
+  tomevoice_document:
+    path: ../packages/tomevoice_document
+  # Jump to any paragraph of a 17,000-item book without building the ones in
+  # between. BSD-3-Clause (Google), GPL-3.0 compatible.
+  scrollable_positioned_list: ^0.3.8
+  # Material's colour science (quantizer, scoring, HCT), for a book's accent
+  # from its cover. Already part of Flutter, so "any" takes the version the
+  # SDK pins. Apache-2.0.
+  material_color_utilities: any
+  # Natural voices made on the phone (Piper models through sherpa-onnx).
+  # Apache-2.0. Pinned: 2.0 drops the eSpeak data Piper voices rely on
+  # (docs/10, recheck triggers).
+  sherpa_onnx: 1.13.8
+  # Unpacking downloaded voices (tar.bz2). MIT.
+  archive: ^4.0.7
+  # OPDS catalogues (Atom) and their OpenSearch descriptions. MIT. Already
+  # what the documents package reads EPUBs with.
+  xml: ^6.5.0
+  # MD5: KOReader sync's document ids and keys, and the Digest sign-in the
+  # catalogue tests check. BSD-3-Clause (Dart team). Already in the
+  # documents package.
+  crypto: ^3.0.5
+  # SQLite (with full-text search), for each book's memory: the word index,
+  # the chapter notes and the graph. Public domain; FFI, so it works in
+  # background isolates too.
+  sqlite3: ^3.9.1
+  # QuickJS, to run LNReader source plugins (web novels). MIT, as is the
+  # QuickJS it vendors. Pinned by commit: a single-maintainer git package,
+  # the one Mangayomi uses. Builds through Flutter's native-assets hook.
+  flutter_qjs:
+    git:
+      url: https://github.com/kodjodevf/flutter_qjs.git
+      ref: b64d2e3a8b2bf3b32ab4c3acef34a11636d5b87f
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    # Only the licence texts: listing the folder would ship every font twice.
+    - assets/fonts/OFL-BodoniModa.txt
+    - assets/fonts/OFL-Figtree.txt
+    - assets/fonts/OFL-Newsreader.txt
+    - assets/fonts/OFL-Literata.txt
+    - assets/fonts/OFL-Doto.txt
+    - assets/fonts/OFL-Caveat.txt
+    - assets/fonts/OFL-PirataOne.txt
+    - assets/fonts/OFL-UncialAntiqua.txt
+    - assets/fonts/OFL-Almendra.txt
+    - assets/fonts/OFL-Cinzel.txt
+    - assets/fonts/OFL-CormorantGaramond.txt
+    - assets/fonts/OFL-MarcellusSC.txt
+    - assets/fonts/OFL-IMFellEnglish.txt
+    # The libraries LNReader source plugins use, and TomeVoice's host for
+    # them (tools/lnreader_libs builds the first).
+    - assets/js/lnreader_libs.js
+    - assets/js/lnreader_shim.js
+    # Web novels: loaded only by the sources that ask for it (protobufjs for
+    # fetchProto, @noble/ciphers for @libs/aes).
+    - assets/js/lnreader_extra.js
+    - assets/licenses/third_party.txt
+    # The book a new install starts with (public domain; see starter.dart).
+    - assets/starter/pride-and-prejudice.epub
+    # The scenes' painted backdrops (tools/scene_art.py; credits in
+    # assets/licenses/third_party.txt).
+    - assets/scenes/forest.webp
+    - assets/scenes/dungeon.webp
+    - assets/scenes/silverWitch.webp
+    - assets/scenes/solar.webp
+    - assets/scenes/blackRose.webp
+    - assets/scenes/silverDragon.webp
+    - assets/scenes/oldTome.webp
+    - assets/scenes/morris.webp
+    - assets/scenes/botanical.webp
+    - assets/scenes/ukiyoe.webp
+    # The natural voices on offer, by language, with each one's licence
+    # (tools/voice_catalog.py makes it; see neural_voices.dart).
+    - assets/voices/catalog.json
+
+  # Bundled, not fetched at runtime: the app is offline-first, and a reading
+  # app whose type disappears without a network is not offline-first.
+  # All four families are SIL Open Font License 1.1, which is GPL-3.0
+  # compatible; licence texts ship alongside them in assets/fonts/ and are
+  # listed on the About screen. Each is one variable file; weights and
+  # optical sizes are chosen with font variations (see theme.dart).
+  fonts:
+    # Titles, the wordmark and chapter openings.
+    - family: BodoniModa
+      fonts:
+        - asset: assets/fonts/BodoniModa-Variable.ttf
+        - asset: assets/fonts/BodoniModa-Italic-Variable.ttf
+          style: italic
+    # Everything you tap and read as interface.
+    - family: Figtree
+      fonts:
+        - asset: assets/fonts/Figtree-Variable.ttf
+    # The page: Newsreader by default, Literata as the alternative.
+    - family: Newsreader
+      fonts:
+        - asset: assets/fonts/Newsreader-Variable.ttf
+    - family: Literata
+      fonts:
+        - asset: assets/fonts/Literata-Variable.ttf
+    # Dot-matrix numbers on the home-screen widgets (drawn natively from
+    # flutter_assets).
+    - family: Doto
+      fonts:
+        - asset: assets/fonts/Doto-Variable.ttf
+    # Handwriting: notes on the notebook's pages (Saved as a notebook).
+    - family: Caveat
+      fonts:
+        - asset: assets/fonts/Caveat-Variable.ttf
+    # The scene themes' lettering for screen names (theme.dart Skin.heading):
+    # the dungeon's and the enchanted forest's.
+    - family: PirataOne
+      fonts:
+        - asset: assets/fonts/PirataOne-Regular.ttf
+    - family: UncialAntiqua
+      fonts:
+        - asset: assets/fonts/UncialAntiqua-Regular.ttf
+    # The Silver witch's grimoire hand (left whole: its name is reserved)
+    # and Space · solar's inscription capitals (cut to one weight and the
+    # Latin letters).
+    - family: Almendra
+      fonts:
+        - asset: assets/fonts/Almendra-Regular.ttf
+    - family: Cinzel
+      fonts:
+        - asset: assets/fonts/Cinzel-SemiBold.ttf
+    - family: CormorantGaramond
+      fonts:
+        - asset: assets/fonts/CormorantGaramond-SemiBold.ttf
+          weight: 600
+    - family: MarcellusSC
+      fonts:
+        - asset: assets/fonts/MarcellusSC-Regular.ttf
+    - family: IMFellEnglish
+      fonts:
+        - asset: assets/fonts/IMFellEnglish-Regular.ttf

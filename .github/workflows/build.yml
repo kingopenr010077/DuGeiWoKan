@@ -1,0 +1,801 @@
+name: build
+
+# Builds cost minutes, so only the pushes that matter build: main, pull
+# requests, and a manual "Run workflow" (gh workflow run build.yml --ref <branch>)
+# for a feature branch. Docs-only changes never build an APK.
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["docs/**", "**/*.md", "mobile-qa/**", "spike-runs/**"]
+  pull_request:
+    # mobile-qa/ counts here: the emulator job runs its flows.
+    paths-ignore: ["docs/**", "**/*.md", "spike-runs/**"]
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Attach the APK to this (draft) release and publish it, e.g. v0.4.0"
+        required: false
+        default: ""
+      variant:
+        description: 'test: only a 64-bit APK of the separate test app (app.tomevoice.test, "TomeVoice Test"), never released. play: the Google Play app bundle (.aab), never released here. play-test: the Play build as the test app, to try on a phone. check: analyze and tests only, no APK'
+        type: choice
+        options: [release, test, play, play-test, check]
+        default: release
+      relock:
+        description: "Only re-resolve the pubspec.lock files with the pinned SDKs and upload them (builds nothing)"
+        type: boolean
+        required: false
+        default: false
+      emulator:
+        description: "Run the emulator tests too (they always run for a pull request and for a release)"
+        type: boolean
+        required: false
+        default: false
+
+# Read-only unless a job says otherwise. Only "Attach to the release" writes.
+permissions:
+  contents: read
+
+# A newer push to the same ref makes the older build pointless. Each kind
+# of run keeps its own lane: a release run started right after a merge used
+# to cancel the merge's own build, leaving main's commit (and the README's
+# badge) marked failed. A test-app build is a kind of its own.
+concurrency:
+  group: build-${{ github.ref }}-${{ github.event_name }}-${{ inputs.variant || 'release' }}
+  cancel-in-progress: true
+
+env:
+  # One toolchain for every job, never whatever stable is that day: a new
+  # Flutter could change the APK under an unchanged commit. Flutter 3.47.8
+  # ships Dart 3.13.7, so the Dart-only job and the app agree. To move: change
+  # both, run with relock, and commit the pubspec.lock files it uploads.
+  FLUTTER_VERSION: "3.47.8"
+  DART_VERSION: "3.13.7"
+  # The certificate of the 读给我看 release key (apksigner's SHA-256 digest,
+  # the same as v1.2.2's). An APK signed with any other key will not install
+  # over the last one, and the reader would lose their library to an
+  # uninstall: a release run refuses it.
+  TV_CERT_SHA256: 0dff4f8c49bd9b005d4b5c64097f80cd72d1f05b14f46ffdaf8c2f6541f3bbdd
+
+jobs:
+  # The gate that matters day to day. Runs in seconds, needs no Android
+  # toolchain, and covers everything intellectually risky in the project.
+  dart-core:
+    name: Dart core (pipeline + tests)
+    if: github.event_name != 'workflow_dispatch' || !inputs.relock
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # Every action is pinned to a commit; the comment says which release.
+      - &checkout
+        name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - &setup-dart
+        name: Set up Dart
+        uses: dart-lang/setup-dart@6afc89df92d6eb3834022f73cd65adc8cdfcb92d # v1.8.1
+        with:
+          sdk: ${{ env.DART_VERSION }}
+
+      # --enforce-lockfile: the committed pubspec.lock is the resolution. It
+      # fails rather than pick other versions, and checks every download
+      # against the hash in the lockfile.
+      - name: Resolve audio
+        working-directory: packages/tomevoice_audio
+        run: dart pub get --enforce-lockfile
+
+      - name: Analyze audio
+        working-directory: packages/tomevoice_audio
+        run: dart analyze --fatal-infos
+
+      - name: Test audio
+        working-directory: packages/tomevoice_audio
+        run: dart test --reporter expanded
+
+      - name: Resolve document
+        working-directory: packages/tomevoice_document
+        run: dart pub get --enforce-lockfile
+
+      - name: Analyze document
+        working-directory: packages/tomevoice_document
+        run: dart analyze --fatal-infos
+
+      - name: Test document
+        working-directory: packages/tomevoice_document
+        run: dart test --reporter expanded
+
+      - name: Resolve tools
+        working-directory: tools
+        run: dart pub get --enforce-lockfile
+
+      - name: Analyze tools
+        working-directory: tools
+        run: dart analyze --fatal-infos
+
+      # Exercises the offline verifier end to end without a device: build a
+      # synthetic run, then check it. Guards the measurement instrument itself —
+      # if `measure.dart` regresses, every result it later certifies is worthless.
+      - name: Verifier round-trip
+        working-directory: tools
+        run: |
+          set -e
+          for spec in "120 1.0" "120 2.0" "250 1.0" "0 1.0"; do
+            set -- $spec
+            gap=$1; speed=$2
+            echo "::group::gap=${gap}ms speed=${speed}x"
+            dart run bin/make_fixture.dart "/tmp/fixture-${gap}-${speed}" "$gap" "$speed"
+            dart run bin/measure.dart "/tmp/fixture-${gap}-${speed}"
+            echo "::endgroup::"
+          done
+
+  # Runs beside the tests (app-tests, dart-core), not after them, so a test
+  # APK is ready in about half the time. An APK can therefore exist from a run
+  # whose tests failed: the run is red, and nothing from it is ever released.
+  # Nothing here can publish: the release job (and the Play bundle job) need
+  # dart-core, app-tests and this job all green. The 32-bit APK, which only
+  # a release uses, is built in a leg of its own beside the 64-bit one.
+  android-apk:
+    name: Android release APK${{ matrix.abi == 'arm' && ' (32-bit)' || '' }}
+    if: github.event_name != 'workflow_dispatch' || (!inputs.relock && inputs.variant != 'check')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        abi: ${{ fromJSON((inputs.variant == 'release' || inputs.variant == '') && '["arm64", "arm"]' || '["arm64"]') }}
+    env:
+      # variant=test builds the separate test app (tools/prepare_android.py):
+      # it installs beside TomeVoice with an empty library of its own, so a
+      # risky build never touches the reader's books. Signed with the same key,
+      # so each test build installs over the last. Empty for every other run,
+      # which builds the real app.
+      TV_APP_ID: ${{ (inputs.variant == 'test' || inputs.variant == 'play-test') && 'com.dugeiwokan.reader.test' || '' }}
+      TV_APP_LABEL: ${{ (inputs.variant == 'test' || inputs.variant == 'play-test') && '读给我看 测试版' || '' }}
+      # variant=play builds the Google Play app bundle: no web novels, no
+      # self-updater, no battery exemption request, only open voices (the
+      # app's playBuild; tools/prepare_android.py's PLAY_FORBIDDEN).
+      TV_STORE: ${{ (inputs.variant == 'play' || inputs.variant == 'play-test') && 'play' || '' }}
+      # The test app only (never released): its sources may reach a site on
+      # the PC (a test site, through adb reverse), lists over plain http.
+      TV_TEST: ${{ (inputs.variant == 'test' || inputs.variant == 'play-test') && '1' || '' }}
+    steps:
+      - *checkout
+
+      - &setup-java
+        name: Set up Java
+        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - &setup-flutter
+        name: Set up Flutter
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      # Gradle, AGP and PdfBox downloads dominate a cold Android build. The
+      # cache also holds Gradle's build cache (prepare_android.py turns it on):
+      # Kotlin, dex and R8 results for an unchanged Android side. Saved when
+      # the key is new, so the key follows the Android sources too.
+      - name: Cache Gradle
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('app/pubspec.lock', 'tools/prepare_android.py', 'app/android_overlay/**', 'app/android_overlay_play/**') }}
+          restore-keys: gradle-${{ runner.os }}-
+
+      - &show-toolchain
+        name: Show toolchain
+        run: flutter --version
+
+      # There is no committed android/ directory: the developer has no local
+      # Flutter install (docs/10 ADR-016), so the platform scaffolding is
+      # generated here and our sources are laid back over it. This also means
+      # the project self-heals across Flutter template changes.
+      - &scaffold
+        name: Generate Android scaffolding
+        working-directory: app
+        run: |
+          cp -r lib /tmp/tv_lib
+          cp -r test /tmp/tv_test
+          cp pubspec.yaml /tmp/tv_pubspec.yaml
+          # flutter create also writes a pubspec.lock of its own (the SDK's
+          # pins only), over ours: keep ours aside.
+          if [ -f pubspec.lock ]; then cp pubspec.lock /tmp/tv_pubspec.lock; fi
+          # The lint set is committed (app/analysis_options.yaml, the pinned
+          # Flutter's own template), so an editor sees the same lints as CI.
+          # Moved aside so flutter create writes its template, which is then
+          # compared: a new Flutter with a different template is warned about.
+          mv analysis_options.yaml /tmp/tv_analysis_options.yaml
+          # --no-pub: the only resolution is the locked one further down.
+          flutter create --no-pub --platforms=android --project-name tomevoice_spike --org app.tomevoice .
+          if ! cmp -s analysis_options.yaml /tmp/tv_analysis_options.yaml; then
+            diff -u /tmp/tv_analysis_options.yaml analysis_options.yaml || true
+            echo "::warning file=app/analysis_options.yaml::flutter create's analysis_options.yaml differs from the committed one (kept)"
+          fi
+          cp /tmp/tv_analysis_options.yaml analysis_options.yaml
+          # flutter create writes lib/main.dart and pubspec.yaml, and also a
+          # stub test/widget_test.dart referencing a MyApp class this project
+          # does not have. All three are ours; restore all three.
+          rm -rf lib test
+          cp -r /tmp/tv_lib lib
+          cp -r /tmp/tv_test test
+          cp /tmp/tv_pubspec.yaml pubspec.yaml
+          if [ -f /tmp/tv_pubspec.lock ]; then cp /tmp/tv_pubspec.lock pubspec.lock; fi
+          # Our sources and lockfile, exactly as committed.
+          changed=$(git status --porcelain --untracked-files=no -- lib test pubspec.yaml pubspec.lock analysis_options.yaml)
+          if [ -n "$changed" ]; then echo "$changed"; echo "::error::flutter create changed our files"; exit 1; fi
+
+      # A stable key means each build installs over the last one. Without the
+      # secret (a pull request from a fork) the APK is signed with a throwaway
+      # key and needs an uninstall (which wipes the library) before it will
+      # install. Here only the key's path is named, for prepare_android.py;
+      # the key is written just before the two builds and deleted after them.
+      - name: Name the signing key
+        env:
+          HAS_KEY: ${{ secrets.TV_KEYSTORE_B64 != '' }}
+        run: |
+          if [ "$HAS_KEY" = true ]; then
+            echo "TV_KEYSTORE=$RUNNER_TEMP/tomevoice.p12" >> "$GITHUB_ENV"
+          else
+            echo "::warning::TV_KEYSTORE_B64 is not set; the APK will need an uninstall to install."
+          fi
+
+      - &overlay
+        name: Apply our Android sources
+        working-directory: app
+        run: |
+          cp -r android_overlay/. android/
+          python3 ../tools/prepare_android.py .
+
+      - &verify-overlay
+        name: Verify the overlay landed
+        working-directory: app
+        run: |
+          set -e
+          K=android/app/src/main/kotlin/app/tomevoice/tomevoice_spike
+          M=android/app/src/main/AndroidManifest.xml
+          for f in MainActivity OpenActivity ReadingCore PcmPlayer ReadAloudService PdfText PdfPages ShareProvider LibraryBackup Widgets WidgetConfigActivity; do test -f "$K/$f.kt"; done
+          grep -q "PlayerWidget" "$M"
+          # Open with and Share land on OpenActivity, never on MainActivity
+          # itself (a second copy of the app inside the file manager's task).
+          grep -q 'android:name=".OpenActivity"' "$M"
+          grep -q "tomevoice/tts" "$K/MainActivity.kt"
+          grep -q "tomevoice/tts" "$K/ReadingCore.kt"
+          grep -q "TTS_SERVICE" "$M"
+          grep -q "ReadAloudService" "$M"
+          grep -q "ShareProvider" "$M"
+          grep -q 'foregroundServiceType="mediaPlayback"' "$M"
+          # The resume card and Android Auto reach the books through the
+          # media browser; Auto lists only apps that say they are media apps.
+          grep -q "android.media.browse.MediaBrowserService" "$M"
+          grep -q "com.google.android.gms.car.application" "$M"
+          test -f android/app/src/main/res/xml/automotive_app_desc.xml
+          # Settings > Listening's one-tap question about battery saving (not
+          # in the Play build, which may not ask it); the backup rules that
+          # keep the keys out of Android's backup.
+          if [ "${TV_STORE:-}" = play ]; then
+            if grep -qE "REQUEST_IGNORE_BATTERY_OPTIMIZATIONS|REQUEST_INSTALL_PACKAGES" "$M"; then
+              echo "::error::the Play manifest asks for a permission Play forbids"; exit 1
+            fi
+            # Play's in-app updates over the GitHub build's stand-in.
+            grep -q "AppUpdateManagerFactory" "$K/PlayUpdates.kt"
+          else
+            grep -q "REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" "$M"
+            ! grep -q "AppUpdateManagerFactory" "$K/PlayUpdates.kt"
+          fi
+          grep -q 'android:dataExtractionRules="@xml/data_extraction_rules"' "$M"
+          test -f android/app/src/main/res/xml/data_extraction_rules.xml
+          # TomeVoice, or the test app when TV_APP_ID / TV_APP_LABEL say so.
+          grep -qF "android:label=\"${TV_APP_LABEL:-读给我看}\"" "$M"
+          # The secret shelf's fingerprint, face or PIN prompt.
+          grep -q "USE_BIOMETRIC" "$M"
+          # Look up and Translate: those apps are invisible without it.
+          grep -q "android.intent.action.PROCESS_TEXT" "$M"
+          # Speaking into the journal: the microphone, and the phone's
+          # speech recogniser made visible to SpeechRecognizer.
+          grep -q "android.permission.RECORD_AUDIO" "$M"
+          grep -q "android.speech.RecognitionService" "$M"
+          test -f "$K/Dictation.kt"
+          grep -q "pdfbox-android" android/app/build.gradle.kts
+          # OCR for scanned PDFs: Tesseract4Android and its service.
+          grep -q "tesseract4android" android/app/build.gradle.kts
+          grep -q 'foregroundServiceType="dataSync"' "$M"
+          # Long jobs (downloads, memories) kept going in the background.
+          grep -q 'android:name=".KeepAliveService"' "$M"
+          test -f "$K/KeepAlive.kt"
+          # Saving as MP3: the encoder (jump3r) and the save's service.
+          grep -q "de.sciss:jump3r" android/app/build.gradle.kts
+          grep -q "AudioExportService" "$M"
+          test -f "$K/AudioExport.kt"
+          # ...without BouncyCastle's post-quantum tables (4.1 MB).
+          grep -q 'excludes += "org/bouncycastle/pqc/' android/app/build.gradle.kts
+          test -f android/app/proguard-rules.pro
+          test -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+          grep -E "minSdk|targetSdk" android/app/build.gradle.kts
+          grep -qF "applicationId = \"${TV_APP_ID:-com.dugeiwokan.reader}\"" android/app/build.gradle.kts
+
+      # Every package exactly as app/pubspec.lock pins it, each checked
+      # against its hash; flutter_qjs (a git package) at its locked commit.
+      # The commands after this one do not resolve again (--no-pub).
+      - &resolve-app
+        name: Resolve dependencies (locked)
+        working-directory: app
+        run: |
+          if ! flutter pub get --enforce-lockfile; then
+            echo "::error file=app/pubspec.lock::app/pubspec.lock does not match app/pubspec.yaml. Re-resolve with Flutter $FLUTTER_VERSION (gh workflow run build.yml --ref <branch> -f relock=true) and commit the lockfiles it uploads."
+            exit 1
+          fi
+
+      # Which NDKs the runner image has (Flutter's own is downloaded when it
+      # is not one of them).
+      - name: Show the NDKs
+        run: ls "$ANDROID_HOME/ndk" || true
+
+      # The key exists on disk only from here until "Delete the signing key".
+      - name: Write the signing key
+        if: env.TV_KEYSTORE != ''
+        env:
+          TV_KEYSTORE_B64: ${{ secrets.TV_KEYSTORE_B64 }}
+        run: |
+          umask 077
+          printf '%s' "$TV_KEYSTORE_B64" | base64 -d > "$TV_KEYSTORE"
+
+      # Release, not debug: a debug build runs Dart unoptimised (JIT with
+      # asserts) and was several times slower at everything the user touches.
+      # Two APKs, one per CPU kind, built separately rather than with
+      # --split-per-abi, which renumbers version codes: the 64-bit one is
+      # what nearly every phone takes; the 32-bit one is for older and
+      # Android Go phones. The test app is 64-bit only. Each is the matrix
+      # leg of its own (abi), so the two build side by side.
+      - name: Build release APK (32-bit phones)
+        if: matrix.abi == 'arm'
+        working-directory: app
+        env:
+          TV_KEYSTORE_PASSWORD: ${{ secrets.TV_KEYSTORE_PASSWORD }}
+          TV_ABIS: armeabi-v7a
+        run: |
+          flutter build apk --release --no-pub --target-platform android-arm
+          cp build/app/outputs/flutter-apk/app-release.apk "$RUNNER_TEMP/app-release-32bit.apk"
+
+      - name: Build release APK
+        if: matrix.abi == 'arm64' && inputs.variant != 'play'
+        working-directory: app
+        env:
+          TV_KEYSTORE_PASSWORD: ${{ secrets.TV_KEYSTORE_PASSWORD }}
+          TV_ABIS: arm64-v8a
+        run: |
+          flutter build apk --release --no-pub --target-platform android-arm64 --dart-define=TV_STORE=$TV_STORE --dart-define=TV_TEST=$TV_TEST
+          # Each APK holds one CPU's native code, compressed.
+          unzip -l build/app/outputs/flutter-apk/app-release.apk | grep -E "lib/" | awk '{print $4}' | cut -d/ -f2 | sort -u
+          ls -la build/app/outputs/flutter-apk/app-release.apk
+
+      # The Play build: one app bundle with both CPUs' code; Play makes each
+      # phone's APK from it. Signed with the TomeVoice key as the upload key.
+      # (The widget tests that check what it leaves out run in app-tests.)
+      - name: Build the Play app bundle
+        if: inputs.variant == 'play'
+        working-directory: app
+        env:
+          TV_KEYSTORE_PASSWORD: ${{ secrets.TV_KEYSTORE_PASSWORD }}
+        run: |
+          flutter build appbundle --release --no-pub --dart-define=TV_STORE=play
+          ls -la build/app/outputs/bundle/release/app-release.aab
+
+      - name: Delete the signing key
+        if: always()
+        run: |
+          if [ -n "${TV_KEYSTORE:-}" ]; then rm -f "$TV_KEYSTORE"; fi
+
+      # Each APK's app id, size (with the latest release's for comparison),
+      # no BouncyCastle post-quantum data left in it, and the key it is signed
+      # with: the TomeVoice key, or a release run stops here.
+      - name: Check the APKs
+        working-directory: app
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          tools="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -n 1)"
+          echo "Latest release, for comparison:"
+          gh release view --repo "$GITHUB_REPOSITORY" --json tagName,assets --jq '.tagName as $t | .assets[] | [$t, .name, (.size | tostring), "bytes"] | join(" ")' || true
+          for apk in build/app/outputs/flutter-apk/app-release.apk "$RUNNER_TEMP/app-release-32bit.apk"; do
+            [ -f "$apk" ] || continue
+            name=$(basename "$apk")
+            id=$("$tools/aapt2" dump badging "$apk" | awk -F"'" '/^package: name=/ { print $2 }')
+            size=$(stat -c %s "$apk")
+            pqc=$(unzip -l "$apk" | grep -c "org/bouncycastle/pqc/" || true)
+            signed=$("$tools/apksigner" verify --print-certs "$apk" 2>&1 || true)
+            cert=$(printf '%s\n' "$signed" | grep -oE "certificate SHA-256 digest: [0-9a-f]{64}" | head -n 1 | cut -d' ' -f4 || true)
+            # Not verified, or a format this did not expect: show what it said.
+            if [ -z "$cert" ]; then printf '%s\n' "$signed"; fi
+            echo "$name: $id, $size bytes, $pqc entries under org/bouncycastle/pqc/, signer certificate SHA-256 ${cert:-unknown}"
+            if [ "$id" != "${TV_APP_ID:-com.dugeiwokan.reader}" ]; then
+              echo "::error::$name is $id, not ${TV_APP_ID:-com.dugeiwokan.reader}"
+              exit 1
+            fi
+            if [ "$pqc" != 0 ]; then
+              echo "::error::$name still carries org/bouncycastle/pqc/"
+              exit 1
+            fi
+            # 64-bit libraries aligned for 16 KB pages: OCR's must be (a
+            # failure here stops the run); any other is warned about.
+            echo "::group::$name native libraries"
+            python3 ../tools/check_16kb.py "$apk" --require libtesseract.so libleptonica.so libjpeg.so libpngx.so
+            echo "::endgroup::"
+            if [ "$cert" != "$TV_CERT_SHA256" ]; then
+              if [ -n "$RELEASE_TAG" ]; then
+                echo "::error::$name is not signed with the 读给我看 key (${cert:-no certificate found}). Not releasing it: it would not install over the last version."
+                exit 1
+              fi
+              echo "::warning::$name is not signed with the 读给我看 key (${cert:-no certificate found})."
+            fi
+          done
+
+      # Nothing Play forbids in the merged manifest, and every 64-bit library
+      # aligned for 16 KB pages (Play refuses updates without it from
+      # 1 February 2027).
+      - name: Check the Play app bundle
+        if: inputs.variant == 'play'
+        working-directory: app
+        run: |
+          set -euo pipefail
+          merged=$(find build/app/intermediates -path '*release*' -name AndroidManifest.xml | grep -i merged | head -n 1)
+          echo "merged manifest: $merged"
+          grep -o 'android.permission.[A-Z_]*' "$merged" | sort -u
+          for p in REQUEST_INSTALL_PACKAGES REQUEST_IGNORE_BATTERY_OPTIMIZATIONS; do
+            if grep -q "android.permission.$p" "$merged"; then echo "::error::the Play build still asks for $p"; exit 1; fi
+          done
+          grep -o 'android:foregroundServiceType="[a-zA-Z|]*"' "$merged" | sort | uniq -c
+          python3 ../tools/check_16kb.py build/app/outputs/bundle/release/app-release.aab
+
+      # Not the bundle to hand to Play yet: the tests may still be running or
+      # red. The play-bundle job passes it on as tomevoice-play-aab only when
+      # everything is green.
+      - name: Upload the Play app bundle (unchecked)
+        if: inputs.variant == 'play'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tomevoice-play-aab-unchecked
+          path: app/build/app/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 1
+
+      # R8's own reports (what it kept and why, what it removed, every rule
+      # in force, rules it found missing) and the size of each DEX: what
+      # narrowing the keep rules is measured against.
+      - name: R8 reports and DEX sizes
+        if: inputs.variant == 'play' || inputs.variant == 'test'
+        working-directory: app
+        run: |
+          ls -la build/app/outputs/mapping/release/ || true
+          for f in build/app/outputs/bundle/release/app-release.aab build/app/outputs/flutter-apk/*.apk; do
+            [ -f "$f" ] && { echo "$f"; unzip -l "$f" | grep -E '\.dex$' || true; }
+          done
+          for f in seeds usage configuration missing_rules; do
+            [ -f "build/app/outputs/mapping/release/$f.txt" ] && echo "$f.txt: $(wc -l < build/app/outputs/mapping/release/$f.txt) lines"
+          done
+          echo "kept classes (seeds): $(grep -vc '^ ' build/app/outputs/mapping/release/seeds.txt 2>/dev/null || echo ?)"
+          true
+
+      - name: Upload the R8 reports
+        if: inputs.variant == 'play' || inputs.variant == 'test'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tomevoice-${{ inputs.variant }}-r8-reports
+          path: app/build/app/outputs/mapping/release/
+          if-no-files-found: warn
+
+      - name: Upload the 32-bit APK
+        if: matrix.abi == 'arm'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dugeiwokan-apk-32bit
+          path: ${{ runner.temp }}/app-release-32bit.apk
+          if-no-files-found: error
+
+      - name: Upload the APK
+        if: matrix.abi == 'arm64' && (inputs.variant == 'release' || inputs.variant == '')
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dugeiwokan-apk
+          path: app/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+
+      # Named for what it is: adb install -r 读给我看-test.apk.
+      - name: Name the test APK
+        if: inputs.variant == 'test' || inputs.variant == 'play-test'
+        run: cp app/build/app/outputs/flutter-apk/app-release.apk "$RUNNER_TEMP/读给我看-test.apk"
+
+      - name: Upload the test APK
+        if: inputs.variant == 'test' || inputs.variant == 'play-test'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tomevoice-test-apk
+          path: ${{ runner.temp }}/读给我看-test.apk
+          if-no-files-found: error
+
+  # The app's analyze and widget tests, in three shards side by side (the cost
+  # is one compile per test file, in series, so shards help where
+  # --concurrency does not). Beside the APK build, not before it. Every
+  # variant runs them, check runs only them (and dart-core).
+  app-tests:
+    name: App analyze and tests (${{ matrix.shard }}/3)
+    if: github.event_name != 'workflow_dispatch' || !inputs.relock
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      # Every failing test reported, not only the first shard's.
+      fail-fast: false
+      # (Expressions have no arithmetic: flutter's 0-based index beside it.)
+      matrix:
+        include:
+          - { shard: 1, index: 0 }
+          - { shard: 2, index: 1 }
+          - { shard: 3, index: 2 }
+    steps:
+      - *checkout
+      - *setup-java
+      - *setup-flutter
+      - *show-toolchain
+      - *scaffold
+      - *overlay
+      - *resolve-app
+
+      - name: Analyze
+        if: matrix.shard == 1
+        working-directory: app
+        run: flutter analyze --no-pub
+
+      - name: Widget tests
+        working-directory: app
+        run: flutter test --no-pub --total-shards 3 --shard-index ${{ matrix.index }}
+
+      # The widget tests that check what the Play build leaves out.
+      - name: Play build tests
+        if: matrix.shard == 1 && (inputs.variant == 'play' || inputs.variant == 'play-test')
+        working-directory: app
+        run: flutter test --no-pub --dart-define=TV_STORE=play test/play_build_test.dart
+
+  # The bundle to upload to Play, only from a run whose every check is green:
+  # the build job's copy is passed on once dart-core and app-tests are too.
+  play-bundle:
+    name: Play app bundle (all checks green)
+    needs: [dart-core, app-tests, android-apk]
+    if: github.event_name == 'workflow_dispatch' && inputs.variant == 'play'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Download the checked bundle
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tomevoice-play-aab-unchecked
+          path: aab
+
+      - name: Upload the Play app bundle
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tomevoice-play-aab
+          path: aab/app-release.aab
+          if-no-files-found: error
+
+  # Releasing from CI: uploads from a home connection can stall. The only job
+  # that can write to the repository, and it runs no build: it takes the APKs
+  # the build job checked, renames them and publishes the tag's draft release,
+  # and only when the core, the app's tests and both APK legs are all green.
+  release:
+    name: Attach to the release
+    needs: [dart-core, app-tests, android-apk]
+    if: github.event_name == 'workflow_dispatch' && inputs.release_tag != '' && inputs.variant == 'release'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - name: Download the APK
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dugeiwokan-apk
+          path: apk
+
+      - name: Download the 32-bit APK
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dugeiwokan-apk-32bit
+          path: apk-32bit
+
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.release_tag }}
+        run: |
+          apk="TomeVoice-${TAG#v}.apk"
+          old="TomeVoice-${TAG#v}-32bit.apk"
+          cp apk/app-release.apk "$apk"
+          cp apk-32bit/app-release-32bit.apk "$old"
+          gh release upload "$TAG" "$apk" "$old" --clobber --repo "$GITHUB_REPOSITORY"
+          gh release edit "$TAG" --draft=false --latest --repo "$GITHUB_REPOSITORY"
+
+  # The emulator tests' APK: built exactly as the release one (same pinned
+  # Flutter, scaffolding, overlay and lockfile) but for an x86_64 emulator,
+  # and signed with the throwaway debug key. It never leaves CI and this job
+  # never sees a secret. They take most of a run's time, so they run when a
+  # release is near: for a pull request, a release run, or a manual run that
+  # asks (emulator). Not on pushes to main nor test-app builds, and nothing
+  # waits for it.
+  emulator-apk:
+    name: Emulator APK (x86_64)
+    if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && !inputs.relock && inputs.variant == 'release' && (inputs.release_tag != '' || inputs.emulator))
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - *checkout
+      - *setup-java
+      - *setup-flutter
+
+      # The APK build's Gradle cache, read but never saved again here: a
+      # second 1.3 GB copy per key kept the repository over its 10 GB of
+      # caches (11.6 GB on 23 Nov), so GitHub had to evict others.
+      - name: Restore the Gradle cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('app/pubspec.lock', 'tools/prepare_android.py', 'app/android_overlay/**', 'app/android_overlay_play/**') }}
+          restore-keys: gradle-${{ runner.os }}-
+
+      - *show-toolchain
+      - *scaffold
+      - *overlay
+      - *verify-overlay
+      - *resolve-app
+
+      - name: Build release APK (x86_64 emulator)
+        working-directory: app
+        env:
+          TV_ABIS: x86_64
+        run: |
+          flutter build apk --release --no-pub --target-platform android-x64
+          unzip -l build/app/outputs/flutter-apk/app-release.apk | grep -E "lib/" | awk '{print $4}' | cut -d/ -f2 | sort -u
+          ls -la build/app/outputs/flutter-apk/app-release.apk
+
+      - name: Upload the emulator APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tomevoice-emulator-apk
+          path: app/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 7
+
+  # The app on Android 14 and Android 16 emulators: the Maestro flows in
+  # mobile-qa/flows/, then the Back test (mobile-qa/ci/emulator-tests.sh;
+  # docs/13 §13.11). A failure here fails the run but blocks no APK: the
+  # release build and the release job do not depend on it.
+  emulator-test:
+    name: Emulator API ${{ matrix.api-level }}
+    needs: emulator-apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      # Each Android version reports on its own; one failing must not
+      # cancel the other.
+      fail-fast: false
+      matrix:
+        api-level: [34, 36]
+    steps:
+      - *checkout
+
+      - name: Download the emulator APK
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tomevoice-emulator-apk
+          path: ${{ runner.temp }}/apk
+
+      # Maestro runs on the JVM.
+      - *setup-java
+
+      # A pinned release, checked against its published SHA-256, rather than
+      # the install script from a URL.
+      - name: Install Maestro
+        env:
+          MAESTRO_VERSION: "2.12.0"
+          MAESTRO_SHA256: a6044a84542f522f434c5dc3d609e60c7446d423f3ed1b2ae513f5c48663ec5e
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/maestro.zip" "https://github.com/mobile-dev-inc/maestro/releases/download/cli-$MAESTRO_VERSION/maestro.zip"
+          echo "$MAESTRO_SHA256  $RUNNER_TEMP/maestro.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
+
+      # Hardware acceleration for the emulator (the runner action's README).
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Flows and the Back test on API ${{ matrix.api-level }}
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        env:
+          MAESTRO_CLI_NO_ANALYTICS: "1"
+          MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: "true"
+        with:
+          api-level: ${{ matrix.api-level }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          cores: 3
+          ram-size: 4096M
+          disk-size: 6G
+          emulator-boot-timeout: 900
+          script: bash mobile-qa/ci/emulator-tests.sh "$RUNNER_TEMP/apk/app-release.apk" "$RUNNER_TEMP/results"
+
+      - name: Upload the results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: emulator-results-api-${{ matrix.api-level }}
+          path: ${{ runner.temp }}/results
+          if-no-files-found: warn
+          retention-days: 14
+
+  # gh workflow run build.yml --ref <branch> -f relock=true, after changing a
+  # pubspec.yaml or the pinned SDKs: resolves all four packages with the
+  # pinned Dart and Flutter (the app after the same scaffolding and overlay as
+  # its build) and uploads their pubspec.lock files. Commit them from the
+  # repository root: gh run download <run-id> -n pubspec-locks
+  relock:
+    name: Re-resolve the lockfiles
+    if: github.event_name == 'workflow_dispatch' && inputs.relock
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - *checkout
+      - *setup-dart
+
+      - name: Resolve the Dart packages
+        run: |
+          set -e
+          for dir in packages/tomevoice_audio packages/tomevoice_document tools; do
+            echo "::group::$dir"
+            (cd "$dir" && dart pub get)
+            echo "::endgroup::"
+          done
+
+      - *setup-flutter
+      - *show-toolchain
+      - *scaffold
+      - *overlay
+
+      - name: Resolve the app
+        working-directory: app
+        run: flutter pub get
+
+      - name: Show the lockfiles
+        run: |
+          git status --short -- '*pubspec.lock'
+          git diff --stat -- '*pubspec.lock'
+          for f in packages/tomevoice_audio/pubspec.lock packages/tomevoice_document/pubspec.lock tools/pubspec.lock app/pubspec.lock; do
+            echo "::group::$f"
+            cat "$f"
+            echo "::endgroup::"
+          done
+
+      - name: Upload the lockfiles
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pubspec-locks
+          path: |
+            packages/tomevoice_audio/pubspec.lock
+            packages/tomevoice_document/pubspec.lock
+            tools/pubspec.lock
+            app/pubspec.lock
+          if-no-files-found: error

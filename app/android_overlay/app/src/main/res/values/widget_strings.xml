@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_face">你正在读的书</string>
+    <string name="widget_play">播放或暂停</string>
+    <string name="widget_prev">上一章</string>
+    <string name="widget_next">下一章</string>
+    <string name="widget_player_small">正在朗读：封面、书名与播放</string>
+    <string name="widget_player_stamp">正在朗读（邮票样式）</string>
+    <string name="widget_player_wide">正在朗读：封面、章节、进度与播放</string>
+    <string name="widget_streak_small">你的连续阅读与本周</string>
+    <string name="widget_streak_wide">你的连续阅读与十八周</string>
+</resources>

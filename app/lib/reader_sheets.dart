@@ -1,0 +1,271 @@
+import 'package:flutter/foundation.dart' show ValueListenable;
+import 'package:flutter/material.dart';
+import 'package:tomevoice_document/tomevoice_document.dart';
+
+import 'ai/talk/phrase.dart';
+import 'ai/talk/phrase_highlight.dart';
+import 'book_tint.dart';
+import 'marks.dart';
+import 'theme.dart';
+import 'ui.dart';
+
+// The reader's sheets: what can be done with a sentence held, and the
+// book's bookmarks. What each choice does is the reader's.
+
+/// Press and hold on a sentence: what can be done with it. The choice made
+/// ('read', 'quote', 'share', 'bookmark', 'copy', 'lookup', 'translate',
+/// 'say' or 'skip'), or null; Save as audio is [onSaveAsAudio]'s, once the
+/// sheet has gone. [word] is the word under the finger ('' for none);
+/// [web], a web novel's sentence (a line like it can be left out, and its
+/// chapter is saved as audio, not the whole book). With [ai] (the AI has a
+/// key, the book may be sent), also 'explain'. 'who' is offered for a word
+/// that names someone or something ([namesSomething]: [around] are the
+/// sentences near it): the book's memory first ([memory]: it has one), then
+/// the AI or the web. The sheet opens at once; [known] turns true if the
+/// memory turns out to know the word as a name, and the row is added then.
+Future<String?> showSentenceActions(
+  BuildContext context, {
+  required String sentence,
+  required String word,
+  required bool web,
+  required VoidCallback onSaveAsAudio,
+  bool ai = false,
+  bool memory = false,
+  bool aiChat = false,
+  Iterable<String> around = const [],
+  ValueListenable<bool>? known,
+}) {
+  final guess = guessPhrase(sentence, word);
+  final looks = word.isNotEmpty && namesSomething(guess, around: around);
+  // Or a name the memory knows, though it looks like none ("the guild").
+  bool who(bool known) => looks || (known && word.isNotEmpty && namesSomething(guess, known: true));
+  final knows = known ?? const AlwaysStoppedAnimation(false);
+  Widget whoRow(BuildContext ctx) => SheetAction(
+        icon: Icons.person_search_rounded,
+        label: 'Who or what is "${guess.text}"?',
+        detail: switch ((memory, ai)) {
+          (true, true) => "From the book's memory, or ask the AI",
+          (true, false) => "From the book's memory, or search the web",
+          (false, true) => 'Ask the AI, or search the web',
+          (false, false) => 'Search the web for it',
+        },
+        onTap: () => Navigator.pop(ctx, 'who'),
+      );
+  return showModalBottomSheet<String>(
+    context: context,
+    sheetAnimationStyle: sheetMotion(context),
+    useSafeArea: true,
+    isScrollControlled: true,
+    builder: (ctx) => carryTint(
+      context,
+      SafeArea(
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // The sentence, with the name a "Who or what" would look up
+              // lit in it ("Six Finger", not "Finger").
+              Padding(
+                padding: const EdgeInsets.fromLTRB(Gap.xl, 0, Gap.xl, Gap.m),
+                child: ValueListenableBuilder<bool>(
+                  valueListenable: knows,
+                  builder: (context, k, _) => PhraseInSentence(span: guess, lit: who(k)),
+                ),
+              ),
+              // Known to the memory only once the sheet is up: first, so the
+              // sheet grows above its rows and none moves under a finger.
+              if (!looks)
+                ValueListenableBuilder<bool>(
+                  valueListenable: knows,
+                  builder: (context, k, _) => _ComesInAbove(shown: who(k), child: whoRow(ctx)),
+                ),
+              SheetAction(icon: Icons.play_arrow_rounded, label: '从这里读', onTap: () => Navigator.pop(ctx, 'read')),
+              if (aiChat)
+                SheetAction(
+                  icon: Icons.forum_outlined,
+                  label: '和 AI 聊这本书',
+                  detail: '打开 AI 聊天，带上这本书',
+                  onTap: () => Navigator.pop(ctx, 'aichat'),
+                ),
+              if (ai)
+                SheetAction(
+                  icon: Icons.auto_awesome_rounded,
+                  label: '解释这个',
+                  detail: 'What it means here, from what the AI remembers of the book',
+                  onTap: () => Navigator.pop(ctx, 'explain'),
+                ),
+              if (looks) whoRow(ctx),
+              SheetAction(icon: Icons.format_quote_rounded, label: '保存为引用', onTap: () => Navigator.pop(ctx, 'quote')),
+              SheetAction(
+                icon: Icons.ios_share_rounded,
+                label: '作为图片分享',
+                onTap: () => Navigator.pop(ctx, 'share'),
+              ),
+              SheetAction(icon: Icons.bookmark_add_outlined, label: '在此添加书签', onTap: () => Navigator.pop(ctx, 'bookmark')),
+              SheetAction(icon: Icons.copy_rounded, label: 'Copy', onTap: () => Navigator.pop(ctx, 'copy')),
+              SheetAction(
+                icon: Icons.save_alt_rounded,
+                label: '保存为音频…',
+                detail: web ? 'This chapter, as you hear it' : 'This chapter or the whole book, as you hear it',
+                onTap: () {
+                  Navigator.pop(ctx);
+                  onSaveAsAudio();
+                },
+              ),
+              if (word.isNotEmpty)
+                SheetAction(
+                  icon: Icons.menu_book_outlined,
+                  label: 'Look up "$word"',
+                  detail: 'In your dictionary app, and kept in Vocabulary to learn',
+                  onTap: () => Navigator.pop(ctx, 'lookup'),
+                ),
+              if (word.isNotEmpty)
+                SheetAction(
+                  icon: Icons.spellcheck_rounded,
+                  label: 'Keep "$word" to learn',
+                  detail: 'In Vocabulary, with this sentence, for review',
+                  onTap: () => Navigator.pop(ctx, 'vocab'),
+                ),
+              SheetAction(
+                icon: Icons.translate_rounded,
+                label: 'Translate',
+                detail: 'This sentence, in your translate app',
+                onTap: () => Navigator.pop(ctx, 'translate'),
+              ),
+              if (word.isNotEmpty)
+                SheetAction(
+                  icon: Icons.record_voice_over_outlined,
+                  label: 'Fix how "$word" is said',
+                  onTap: () => Navigator.pop(ctx, 'say'),
+                ),
+              if (web)
+                SheetAction(
+                  icon: Icons.visibility_off_outlined,
+                  label: "Don't read lines like this",
+                  detail: 'Site notices, credits, links: left out from now on',
+                  onTap: () => Navigator.pop(ctx, 'skip'),
+                ),
+              const SizedBox(height: Gap.s),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// [child], shown once [shown] turns true, above rows already up, which
+/// stay where they are: the sheet, held at the foot of the screen, grows up
+/// by it; what it cannot grow (at the screen's height, where it scrolls) is
+/// scrolled past, so the rows keep still and [child] waits above them.
+class _ComesInAbove extends StatefulWidget {
+  const _ComesInAbove({required this.shown, required this.child});
+
+  final bool shown;
+  final Widget child;
+
+  @override
+  State<_ComesInAbove> createState() => _ComesInAboveState();
+}
+
+class _ComesInAboveState extends State<_ComesInAbove> {
+  @override
+  void didUpdateWidget(_ComesInAbove old) {
+    super.didUpdateWidget(old);
+    if (old.shown || !widget.shown) return;
+    final at = Scrollable.maybeOf(context)?.position;
+    if (at == null || !at.hasContentDimensions) return;
+    final before = at.maxScrollExtent;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !at.hasContentDimensions) return;
+      final grew = at.maxScrollExtent - before;
+      if (grew > 0) at.jumpTo(at.pixels + grew);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.shown ? widget.child : const SizedBox.shrink();
+}
+
+/// Every bookmark in a book, in the order of the book: a tap goes there
+/// ([onOpen], once the sheet has gone), the bin takes one off ([onRemove]).
+/// [marks] are read again as bookmarks are added or taken off.
+Future<void> showBookmarks(
+  BuildContext context, {
+  required ReadingLayout layout,
+  required List<Mark> Function() marks,
+  required ValueChanged<int> onOpen,
+  required ValueChanged<Mark> onRemove,
+}) =>
+    showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      sheetAnimationStyle: sheetMotion(context),
+      builder: (ctx) => carryTint(
+        context,
+        ValueListenableBuilder<int>(
+          valueListenable: MarkStore.instance.changes,
+          builder: (ctx, _, __) {
+            final kept = [
+              for (final m in marks()) (m: m, u: unitOfMark(layout, m)),
+            ]..sort((a, b) => a.u.compareTo(b.u));
+            return ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(ctx).height * 0.75),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SheetHeader('Bookmarks', subtitle: kept.isEmpty ? null : '${kept.length} in this book'),
+                  if (kept.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(Gap.xl, 0, Gap.xl, Gap.xxl),
+                      child: Text(
+                        '暂无。点击页面顶部的书签即可保存想回到的位置。'
+                        'Where you stopped reading is kept on its own.',
+                        style: Skin.label(ctx, size: 14),
+                      ),
+                    )
+                  else
+                    Flexible(
+                      child: ListView(
+                        shrinkWrap: true,
+                        padding: const EdgeInsets.only(bottom: Gap.xl),
+                        children: [
+                          for (final x in kept)
+                            ListTile(
+                              key: ValueKey(x.m.id),
+                              leading: Icon(Icons.bookmark_rounded, color: Skin.accentInkOf(ctx)),
+                              title: Text(
+                                (x.m.chapter ?? layout.chapterTitle(layout.chapterOfUnit(x.u))).toUpperCase(),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: Skin.meta(ctx, size: 10.5),
+                              ),
+                              subtitle: Text(
+                                x.m.text,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: Skin.page(ctx, size: 15, height: 1.35).copyWith(color: Skin.inkOn(ctx)),
+                              ),
+                              trailing: IconButton(
+                                tooltip: '移除书签',
+                                icon: Icon(Icons.delete_outline_rounded, color: Skin.inkSoftOn(ctx)),
+                                onPressed: () => onRemove(x.m),
+                              ),
+                              onTap: () {
+                                Navigator.pop(ctx);
+                                onOpen(x.u);
+                              },
+                            ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            );
+          },
+        ),
+      ),
+    );

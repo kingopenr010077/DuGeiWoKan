@@ -1,0 +1,141 @@
+TomeVoice runs web-novel source plugins with the following software.
+
+QuickJS - Copyright (c) 2017-2026 Fabrice Bellard, Copyright (c) 2017-2026 Charlie Gordon (MIT)
+flutter_qjs - Copyright (c) 2024 Moustapha Kodjo Amadou (MIT)
+cheerio 1.0.0-rc.12 - Copyright (c) 2022 The Cheerio contributors (MIT)
+parse5, parse5-htmlparser2-tree-adapter - Copyright (c) 2013-2019 Ivan Nikulin and other contributors (MIT)
+dayjs - Copyright (c) 2018-present iamkun (MIT)
+core-js - Copyright (c) 2014-2024 Denis Pushkarev (MIT)
+lnreader-plugins and LNReader (plugin host conventions, isUrlAbsolute) - Copyright (c) 2021 Rajarshee Chatterjee (MIT)
+htmlparser2, domhandler, domutils, dom-serializer, entities, css-select, css-what, nth-check - Copyright (c) Felix Boehm (BSD-2-Clause)
+boolbase - Copyright (c) 2014 Felix Boehm (ISC)
+Loaded only for the sources that ask for them (lnreader_extra.js):
+protobufjs 8.7.1 - Copyright (c) 2016 Daniel Wirtz (BSD-3-Clause; the BSD 2-Clause terms below, and the
+  names of the copyright holder and contributors may not be used to endorse or promote products derived
+  from it without specific prior written permission)
+long 5.3.2 - Copyright 2009 The Closure Library Authors, Copyright 2020 Daniel Wirtz (Apache-2.0,
+  https://www.apache.org/licenses/LICENSE-2.0)
+@noble/ciphers 2.2.0 - Copyright (c) 2023 Paul Miller (MIT)
+
+The MIT License
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies
+of the Software, and to permit persons to whom the Software is furnished to do
+so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+The BSD 2-Clause License
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+ISC License: Permission to use, copy, modify, and/or distribute this software
+for any purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+--------------------------------------------------------------------------------
+Pride and Prejudice (the book a new install starts with)
+Jane Austen, 1813; cover by Hugh Thomson, 1894. Public domain.
+The eBook is Project Gutenberg's #1342, unchanged, distributed free of charge
+under the Project Gutenberg License included in the book itself
+(https://www.gutenberg.org/policy/license.html).
+
+
+------------------------------------------------------------------------
+sherpa-onnx (natural voices), Apache License 2.0
+https://github.com/k2-fsa/sherpa-onnx
+Includes ONNX Runtime (MIT) and eSpeak NG data (GPL-3.0-or-later).
+
+Piper voices (downloaded on request, not part of the app)
+https://github.com/rhasspy/piper
+Each voice keeps the licence of the recordings it was trained on, given
+in the MODEL_CARD that comes with it in voices/<name>/ on the phone, and
+shown beside it in Settings > Listening > Natural voices.
+
+Kokoro-82M (downloaded on request, not part of the app), Apache License 2.0
+https://huggingface.co/hexgrad/Kokoro-82M
+
+Kitten TTS nano 0.8 (downloaded on request, not part of the app),
+Apache License 2.0
+https://huggingface.co/KittenML/kitten-tts-nano-0.8-fp32
+
+------------------------------------------------------------------------
+Tesseract4Android (reading scanned pages, OCR), Apache License 2.0
+https://github.com/adaptech-cz/Tesseract4Android
+Includes Tesseract OCR 5.5.1 (Apache License 2.0), Leptonica 1.85.0
+(BSD-style licence), libpng 1.6.48 (libpng licence) and libjpeg 9f.
+This software is based in part on the work of the Independent JPEG Group.
+
+Tesseract language data (downloaded on request, not part of the app)
+https://github.com/tesseract-ocr/tessdata_fast, Apache License 2.0
+Kept in ocr/tessdata on the phone.
+
+------------------------------------------------------------------------
+jump3r 1.0.5 (saving as MP3), GNU Lesser General Public License 2.1 or later
+https://codeberg.org/sciss/jump3r (Maven Central: de.sciss:jump3r)
+A Java port of the LAME MP3 encoder 3.98.4 (https://lame.sourceforge.io).
+LAME: Copyright (c) 1999-2011 Mark Taylor, Takehiro Tominaga, Robert
+Hegemann, Gabriel Bouvigne, Alexander Leidinger and the LAME developers.
+The Java port: Ken Händel, Vadym Vikulin and Hanns Holger Rutz.
+This library is free software; you can redistribute it and/or modify it
+under the terms of the GNU Lesser General Public License as published by
+the Free Software Foundation; either version 2.1 of the License, or (at
+your option) any later version. It is distributed in the hope that it will
+be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. TomeVoice, under the
+GNU GPL 3.0, uses it as the LGPL allows; its source, and TomeVoice's, are
+public. The licence: https://www.gnu.org/licenses/old-licenses/lgpl-2.1.txt
+
+------------------------------------------------------------------------
+Scene art (the scene themes' backdrops), each cropped and colour-graded
+for TomeVoice (tools/scene_art.py):
+- Enchanted forest: Asher B. Durand, "In the Woods" (1855). The
+  Metropolitan Museum of Art, Open Access: public domain (CC0 1.0).
+  https://www.metmuseum.org/art/collection/search/10790
+- Dungeon: "The Dungeon at Castillo de San Cristobal" by Eric Pancer
+  (vxla), https://www.flickr.com/photos/vxla/5299369390/ , licensed under
+  CC BY 2.0 (https://creativecommons.org/licenses/by/2.0/).
+- Silver witch: John Atkinson Grimshaw, "A Moonlit Lane" (1874). Public
+  domain.
+- Space, solar: NASA/SDO/AIA, a prominence eruption (2013). Public domain.
+- Black rose, Silver dragon and Old tome: made for TomeVoice with ChatGPT
+  image generation (OpenAI), cropped and colour-graded; their originals
+  are in tools/scene_sources.
+- Morris garden: William Morris (Morris & Co.), "Willow Bough" wallpaper
+  (1887). The Metropolitan Museum of Art, Open Access: public domain
+  (CC0 1.0). Graded paler for a light theme.
+- Botanical: Pierre-Joseph Redoute, "Rosa centifolia foliacea", from Les
+  Roses (1817-1824). Public domain. Placed on paper, twice.
+- Ukiyo-e: Katsushika Hokusai, "Fine Wind, Clear Morning" (Red Fuji), from
+  Thirty-six Views of Mount Fuji (c. 1830-1832). Public domain.
+- Marble and gold: drawn in code; no artwork.
