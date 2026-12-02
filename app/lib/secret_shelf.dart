@@ -232,8 +232,8 @@ class _SecretSheetState extends State<_SecretSheet> {
             Padding(
               padding: const EdgeInsets.fromLTRB(Gap.xl, 0, Gap.xl, Gap.m),
               child: Text(
-                '私密书架中的书需通过指纹、面容或手机密码才能显示，且仅在'
-                '在离开 读给我看 前保持打开。锁定期间，它们不会出现在书架、搜索、'
+                '私密书架中的书需通过指纹、面容或手机密码才能显示，且只在'
+                '离开 读给我看 之前保持打开。锁定期间，它们不会出现在书架、搜索、'
                 '历史、收藏、统计、更新和小组件里，锁屏播放器只显示“读给我看”。',
                 style: body,
               ),
