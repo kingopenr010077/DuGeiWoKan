@@ -168,7 +168,7 @@ class OpdsFormatException implements Exception {
 class OpdsAuthException implements Exception {
   const OpdsAuthException();
   @override
-  String toString() => 'This catalogue asks for a user name and password.';
+  String toString() => '这个目录需要用户名和密码。';
 }
 
 const _imageRels = {'http://opds-spec.org/image', 'http://opds-spec.org/cover', 'x-stanza-cover-image'};
@@ -187,13 +187,13 @@ OpdsFeed parseOpdsFeed(String text, Uri url) {
   try {
     doc = XmlDocument.parse(text.startsWith(_bom) ? text.substring(1) : text);
   } on XmlException {
-    throw const OpdsFormatException('This catalogue sent something 读给我看 cannot read.');
+    throw const OpdsFormatException('这个目录发来的内容 读给我看 读不懂。');
   }
   final root = doc.rootElement;
   if (root.name.local != 'feed') {
     throw OpdsFormatException(root.name.local == 'html'
-        ? 'That address is a web page, not a catalogue. Catalogues usually end in /opds.'
-        : 'That address is not an OPDS catalogue.');
+        ? '这个地址是一个网页，不是书库目录。目录地址通常以 /opds 结尾。'
+        : '这个地址不是 OPDS 书库目录。');
   }
   Uri? next, search;
   String? template;
@@ -441,7 +441,7 @@ class OpdsClient {
     final out = BytesBuilder(copy: false);
     await for (final chunk in res.timeout(_timeout)) {
       out.add(chunk);
-      if (out.length > limit) throw const OpdsFormatException('That answer is too large.');
+      if (out.length > limit) throw const OpdsFormatException('返回的内容太大了。');
     }
     return (bytes: out.takeBytes(), type: res.headers.contentType?.mimeType ?? '', url: _final(url, res));
   }
@@ -478,7 +478,7 @@ class OpdsClient {
       final f = await fetch(description, accept: 'application/opensearchdescription+xml, application/xml;q=0.9, */*;q=0.5');
       template = parseOpenSearch(utf8.decode(f.bytes, allowMalformed: true), f.url);
     }
-    if (template == null) throw const OpdsFormatException('This catalogue cannot be searched.');
+    if (template == null) throw const OpdsFormatException('这个目录无法搜索。');
     return this.feed(searchUrl(template, query));
   }
 
@@ -506,7 +506,7 @@ class OpdsClient {
       await sink.close();
     }
     if (total >= 0 && done < total) {
-      throw const HttpException('The download stopped part way. Try again.');
+      throw const HttpException('下载中途断了。请再试一次。');
     }
     return (name: _dispositionName(res.headers.value('content-disposition')), type: res.headers.contentType?.mimeType ?? '');
   }

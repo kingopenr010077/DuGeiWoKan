@@ -213,7 +213,7 @@ class _LibraryScreenState extends State<LibraryScreen> with WhenShown<LibraryScr
           defaultCategory: 'reading',
         ),
       );
-      _snack('Could not open the library: $e');
+      _snack('打不开书库：$e');
     }
   }
 
@@ -230,7 +230,7 @@ class _LibraryScreenState extends State<LibraryScreen> with WhenShown<LibraryScr
     try {
       await BackgroundReading.startFrom(_store, e);
     } on Object catch (err) {
-      _snack('Could not start reading: $err');
+      _snack('没法开始朗读：$err');
     }
   }
 
@@ -259,7 +259,7 @@ class _LibraryScreenState extends State<LibraryScreen> with WhenShown<LibraryScr
       Navigator.of(context).popUntil((r) => r.isFirst);
       unawaited(_readShared(share.text, subject: share.subject));
     } else if (e['type'] == 'openFailed') {
-      _snack('Could not open that file: ${e['message']}');
+      _snack('打不开这个文件：${e['message']}');
     }
   }
 
@@ -268,7 +268,7 @@ class _LibraryScreenState extends State<LibraryScreen> with WhenShown<LibraryScr
   /// shown as an opened file is, on its shelf and with its page open.
   Future<void> _readShared(String text, {String? subject}) async {
     final link = sharedLink(tidyShared(text));
-    final job = _Importing(shareName(text), note: link == null ? null : 'Fetching the page…');
+    final job = _Importing(shareName(text), note: link == null ? null : '正在获取页面…');
     setState(() => _importing = job);
     // A web novel's link, on the site of a source the reader has: its page
     // there, to add or read, not the one page as an article.
@@ -302,7 +302,7 @@ class _LibraryScreenState extends State<LibraryScreen> with WhenShown<LibraryScr
     } on UnsupportedDocumentException catch (e) {
       problem = e.message;
     } on Object catch (e) {
-      problem = 'Could not read that: $e';
+      problem = '读不出来：$e';
     }
     if (!mounted) return;
     if (identical(_importing, job)) setState(() => _importing = null);
@@ -360,19 +360,19 @@ class _LibraryScreenState extends State<LibraryScreen> with WhenShown<LibraryScr
             SheetAction(
               icon: Icons.folder_open_rounded,
               label: '本机上的书',
-              detail: 'EPUB, PDF, Word, Kindle and text files',
+              detail: 'EPUB、PDF、Word、Kindle 和文本文件',
               onTap: () => Navigator.pop(ctx, 'files'),
             ),
             SheetAction(
               icon: Icons.move_to_inbox_outlined,
               label: '来自 Kindle、Play Books、Kobo…',
-              detail: 'What other apps and shops let out, and how; highlights too',
+              detail: '其他应用和商店能导出的书，以及高亮',
               onTap: () => Navigator.pop(ctx, 'import'),
             ),
             SheetAction(
               icon: Icons.content_paste_rounded,
               label: '粘贴链接或文字',
-              detail: 'A web article, or any words you copied',
+              detail: '网页文章，或你复制的文字',
               onTap: () => Navigator.pop(ctx, 'paste'),
             ),
             const SizedBox(height: Gap.s),
@@ -399,9 +399,9 @@ class _LibraryScreenState extends State<LibraryScreen> with WhenShown<LibraryScr
     final ok = await confirm(
       context,
       title: '粘贴你复制的内容？',
-      body: '读给我看 will read your clipboard once. A link to a web page becomes an article; '
-          'any other text becomes a book.',
-      action: 'Paste',
+      body: '读给我看 会读取一次剪贴板。网页链接会变成一篇文章；'
+          '其他文字会变成一本书。',
+      action: '粘贴',
     );
     if (!ok || !mounted) return;
     String text;
@@ -412,7 +412,7 @@ class _LibraryScreenState extends State<LibraryScreen> with WhenShown<LibraryScr
     }
     if (!mounted) return;
     if (text.trim().isEmpty) {
-      _snack('Nothing to paste. Copy a link or some text first.');
+      _snack('没有可粘贴的内容。请先复制链接或文字。');
       return;
     }
     await _readShared(text);
@@ -522,7 +522,7 @@ class _LibraryScreenState extends State<LibraryScreen> with WhenShown<LibraryScr
                 : 'Most pages of “${one.title}” are pictures: only its pages with text read aloud. OCR can read the rest.',
         long: true,
         lift: 84,
-        actionLabel: one != null ? 'Read with OCR' : null,
+        actionLabel: one != null ? '用文字识别读取' : null,
         onAction: one == null ? null : () => unawaited(_offerOcrFor(one)),
       );
     }
@@ -623,13 +623,13 @@ class _LibraryScreenState extends State<LibraryScreen> with WhenShown<LibraryScr
 
   Future<void> _moveSelected() async {
     final n = _selected.length;
-    final target = await pickCategory(context, _store, title: 'Move $n ${n == 1 ? 'book' : 'books'} to');
+    final target = await pickCategory(context, _store, title: '把 $n 本书移到');
     if (target == null) return;
     await _store.moveBooks({..._selected}, target);
     if (!mounted) return;
-    final name = _index?.categories.where((c) => c.id == target).firstOrNull?.name ?? 'the category';
+    final name = _index?.categories.where((c) => c.id == target).firstOrNull?.name ?? '这个分类';
     _clearSelection();
-    _snack('Moved to $name.');
+    _snack('已移到 $name。');
   }
 
   Future<void> _tagSelected() async {
@@ -641,12 +641,12 @@ class _LibraryScreenState extends State<LibraryScreen> with WhenShown<LibraryScr
     final n = _selected.length;
     final ok = await confirm(
       context,
-      title: 'Remove $n ${n == 1 ? 'book' : 'books'}?',
+      title: '移除 $n 本书？',
       body:
-          'They are deleted from 读给我看, with their reading places, any downloaded chapters and any '
-          'book memory. Your journal and the quotes you saved stay (not for books on a secret shelf). '
-          'The original files on your phone are not touched.',
-      action: 'Remove',
+          '它们会从 读给我看 中删除，连同阅读位置、已下载章节和书内记忆。'
+          '你的随笔和保存的摘录会留下（私密书架上的书除外）。'
+          '手机上的原始文件不受影响。',
+      action: '移除',
     );
     if (!ok) return;
     for (final id in {..._selected}) {
@@ -688,7 +688,7 @@ class _LibraryScreenState extends State<LibraryScreen> with WhenShown<LibraryScr
               SheetAction(
                 icon: Icons.play_arrow_rounded,
                 label: '朗读',
-                detail: e.progress > 0 ? 'From where you left off' : 'From the beginning',
+                detail: e.progress > 0 ? '从上次读到的位置' : '从头开始',
                 onTap: () => Navigator.pop(ctx, 'play'),
               ),
               SheetAction(
@@ -712,7 +712,7 @@ class _LibraryScreenState extends State<LibraryScreen> with WhenShown<LibraryScr
               SheetAction(
                 icon: Icons.checklist_rounded,
                 label: '选择',
-                detail: 'Pick several books to move or remove',
+                detail: '选几本书一起移动或移除',
                 onTap: () => Navigator.pop(ctx, 'select'),
               ),
               SheetAction(
@@ -813,7 +813,7 @@ class _LibraryScreenState extends State<LibraryScreen> with WhenShown<LibraryScr
     if (!mounted) return;
     final groups = duplicateGroups(idx.entries);
     if (groups.isEmpty) {
-      _snack('No two books look alike.');
+      _snack('没有发现两本相似的书。');
       return;
     }
     await showDuplicates(context, _store, [for (final g in groups) (g, whyAlike(g))]);
@@ -991,7 +991,7 @@ class _LibraryScreenState extends State<LibraryScreen> with WhenShown<LibraryScr
                             key: const ValueKey('search'),
                             padding: const EdgeInsets.fromLTRB(Gap.page, 0, Gap.page, Gap.s),
                             child: SearchField(
-                              hint: 'Search your books',
+                              hint: '搜索你的书',
                               controller: _searchController,
                               autofocus: true,
                               onChanged: (v) => setState(() => _query = v),
@@ -1360,8 +1360,8 @@ class _LibraryScreenState extends State<LibraryScreen> with WhenShown<LibraryScr
         icon: Icons.auto_stories_outlined,
         title: '你的书架是空的',
         body:
-            'Add any book you own. 读给我看 opens it, finds the chapters '
-            'and reads it to you, screen on or off.',
+            '把你自己拥有的书加进来。读给我看 会打开它、找出章节，'
+            '然后读给你听，亮屏熄屏都行。',
         action: FilledButton.icon(
           onPressed: _addMenu,
           icon: const Icon(Icons.add_rounded),
@@ -1406,7 +1406,7 @@ class _LibraryScreenState extends State<LibraryScreen> with WhenShown<LibraryScr
   Widget _emptyCategory(BuildContext context, String name, {bool filtered = false}) => ListView(
     padding: const EdgeInsets.fromLTRB(Gap.page, Gap.xxl, Gap.page, 0),
     children: [
-      Text(filtered ? 'Nothing on $name to show' : 'Nothing in $name yet',
+      Text(filtered ? '“$name”里没有符合条件的内容' : '“$name”里还没有书',
           textAlign: TextAlign.center, style: Skin.title(context, size: 20)),
       const SizedBox(height: Gap.s),
       if (filtered)
@@ -1442,7 +1442,7 @@ class _LibraryScreenState extends State<LibraryScreen> with WhenShown<LibraryScr
           Text(job.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: Skin.title(context, size: 17)),
           const SizedBox(height: Gap.xs),
           Eyebrow(
-            job.note ?? (frac == null ? 'Opening and finding chapters…' : 'Reading page $done of $total…'),
+            job.note ?? (frac == null ? '正在打开并查找章节…' : '正在读取第 $done 页，共 $total 页…'),
           ),
           const SizedBox(height: 10),
           ClipRRect(
@@ -1795,7 +1795,7 @@ class _ContinueDockState extends State<ContinueDock> {
                     [
                       if (e.where != null && e.where!.toLowerCase() != e.title.toLowerCase()) e.where!,
                       percentLabel(e.progress),
-                      if (left.isNotEmpty) '$left left',
+                      if (left.isNotEmpty) '还剩 $left',
                     ].join(' · ').toUpperCase(),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -1817,7 +1817,7 @@ class _ContinueDockState extends State<ContinueDock> {
                 return ValueListenableBuilder<bool>(
                   valueListenable: live?.playingNow ?? _notPlaying,
                   builder: (context, playing, _) => Tooltip(
-                    message: live == null ? 'Continue reading aloud' : (playing ? 'Pause' : 'Play'),
+                    message: live == null ? '继续朗读' : (playing ? '暂停' : '播放'),
                     child: Material(
                       color: Skin.accentOf(context),
                       shape: const CircleBorder(),

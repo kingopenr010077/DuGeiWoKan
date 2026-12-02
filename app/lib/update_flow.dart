@@ -83,7 +83,7 @@ Future<void> offerUpdate(BuildContext context, AppUpdate update, {Directory? roo
     builder: (ctx) => PopScope(
       canPop: false,
       child: AlertDialog(
-        title: Text('Downloading ${update.version}'),
+        title: Text('正在下载 ${update.version}'),
         actions: [
           TextButton(
             onPressed: () {
@@ -101,7 +101,7 @@ Future<void> offerUpdate(BuildContext context, AppUpdate update, {Directory? roo
             children: [
               LinearProgressIndicator(value: v, color: Skin.accentMarkOf(context)),
               const SizedBox(height: Gap.m),
-              Text(v == null ? 'Starting…' : '${(v * 100).round()}%'),
+              Text(v == null ? '正在开始…' : '${(v * 100).round()}%'),
             ],
           ),
         ),
@@ -113,14 +113,14 @@ Future<void> offerUpdate(BuildContext context, AppUpdate update, {Directory? roo
   try {
     file = await _download(apk, '读给我看-${update.version}.apk', progress, stop.future);
   } on Object {
-    failed = cancelled ? null : 'The download did not finish. Check the internet connection and try again.';
+    failed = cancelled ? null : '下载没有完成。请检查网络后重试。';
   }
   nav.pop();
   progress.dispose();
   if (!context.mounted) return;
   if (file == null) {
     if (cancelled) return;
-    showSnack(context, failed ?? 'The download did not finish.', long: true);
+    showSnack(context, failed ?? '下载没有完成。', long: true);
     return;
   }
   await _install(context, file);
@@ -141,8 +141,8 @@ Future<void> _install(BuildContext context, String path) async {
     builder: (ctx) => AlertDialog(
       title: const Text('Android 的一个步骤'),
       content: const Text(
-        'Android opened a setting: turn on "Allow from this source" for 读给我看, '
-        'come back, and tap Install.',
+        'Android 打开了一个设置页：请为 读给我看 打开“允许来自此来源的应用”，'
+        '然后返回这里，点“安装”。',
       ),
       actions: [
         TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('稍后')),
@@ -171,7 +171,7 @@ Future<void> sweepUpdateDownloads() async {
 /// [stop] completes, or after 30 seconds with nothing arriving.
 Future<String> _download(String url, String name, ValueNotifier<double?> progress, Future<void> stop) async {
   final dir = await _svc.shareDir();
-  if (dir == null) throw const FileSystemException('No room for the download');
+  if (dir == null) throw const FileSystemException('没有空间存放下载文件');
   final out = File('$dir/$name');
   final part = File('${out.path}.part');
   final client = HttpClient()..connectionTimeout = const Duration(seconds: 20);
@@ -193,7 +193,7 @@ Future<String> _download(String url, String name, ValueNotifier<double?> progres
     }
     await sink.close();
     sink = null;
-    if (total > 0 && got != total) throw const HttpException('The download was cut short');
+    if (total > 0 && got != total) throw const HttpException('下载中途中断了');
     await part.rename(out.path);
     return out.path;
   } finally {
@@ -231,8 +231,8 @@ Future<void> offerPlayUpdate(BuildContext context, PlayUpdateInfo info, {Directo
         children: [
           Text(
             'Google Play 上有新版 读给我看。'
-            '${size == null ? 'It downloads' : 'The $size MB download runs'} in the background while you read, '
-            'then a restart puts it in. Your library and settings stay as they are.',
+            '${size == null ? '新版本会在后台下载' : '$size MB 的更新会在后台下载'}，'
+            '你照常阅读，之后重启应用就会装上。你的书库和设置都保持不变。',
           ),
           if (root != null) ...[
             const SizedBox(height: Gap.s),
@@ -252,7 +252,7 @@ Future<void> offerPlayUpdate(BuildContext context, PlayUpdateInfo info, {Directo
   }
   if (choice != 'update' || !context.mounted) return;
   if (!await PlayUpdates.start() && context.mounted) {
-    showSnack(context, 'Google Play could not start the update. Try again from the Play Store.', long: true);
+    showSnack(context, 'Google Play 无法开始更新。请到 Play 商店里再试。', long: true);
   }
 }
 

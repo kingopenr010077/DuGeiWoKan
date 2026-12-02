@@ -87,13 +87,13 @@ class SecretShelf {
     if (open.value) {
       lock();
       unawaited(HapticFeedback.lightImpact());
-      showSnack(context, 'Secret shelf locked.');
+      showSnack(context, '私密书架已锁定。');
       return;
     }
     if (await unlock() == null && context.mounted) showSnack(context, cannotAsk);
   }
 
-  static const cannotAsk = 'Your phone could not ask for its lock. Is a screen lock set?';
+  static const cannotAsk = '手机无法调用锁屏验证。你设置过屏幕锁吗？';
 
   /// Whether book [id] may be shown: always, unless it is on a secret shelf
   /// that is shut, when the phone's lock is asked for first. (Its file
@@ -101,7 +101,7 @@ class SecretShelf {
   /// quotes with the shelf locked.)
   static Future<bool> mayShow(BuildContext context, LibraryStore store, String id) async {
     if (open.value || !store.isSecret(id)) return true;
-    final ok = await unlock(reason: 'Open a book on the secret shelf');
+    final ok = await unlock(reason: '打开私密书架上的一本书');
     if (ok == null && context.mounted) showSnack(context, cannotAsk);
     return ok == true;
   }
@@ -171,15 +171,15 @@ class _SecretSheetState extends State<_SecretSheet> {
 
   Future<void> _make() async {
     if (!await _ask('创建私密书架')) return;
-    await widget.store.addCategory('Secret', secret: true);
+    await widget.store.addCategory('私密', secret: true);
     await _load();
-    if (mounted) showSnack(context, 'Made "Secret". Move books to it from the shelf.');
+    if (mounted) showSnack(context, '已创建“私密”书架。可以在书架里把书移进去。');
   }
 
   /// Whole shelves, books and all, behind the lock: as many as are picked,
   /// so long as one stays ordinary.
   Future<void> _moveIn() async {
-    if (!await _ask('Move shelves into secret')) return;
+    if (!await _ask('将书架移入私密')) return;
     if (!mounted) return;
     final idx = _index;
     if (idx == null) return;
@@ -197,7 +197,7 @@ class _SecretSheetState extends State<_SecretSheet> {
     await _load();
     if (mounted) {
       final n = picked.length;
-      showSnack(context, n == 1 ? 'Moved 1 shelf into secret.' : 'Moved $n shelves into secret.');
+      showSnack(context, '已把 $n 个书架移入私密。');
     }
   }
 
@@ -205,7 +205,7 @@ class _SecretSheetState extends State<_SecretSheet> {
     final idx = _index;
     if (idx == null) return;
     if (secret && _ordinary.length <= 1) {
-      showSnack(context, 'One shelf has to stay ordinary.');
+      showSnack(context, '必须保留至少一个普通书架。');
       return;
     }
     await widget.store.saveCategories([for (final x in idx.categories) x.id == c.id ? x.withSecret(secret) : x]);
@@ -261,22 +261,22 @@ class _SecretSheetState extends State<_SecretSheet> {
                 SheetAction(
                   icon: Icons.add_moderator_outlined,
                   label: '创建私密书架',
-                  detail: 'A new, empty shelf to move books to',
+                  detail: '新建一个空书架，用来把书移进去',
                   onTap: _make,
                 ),
               if (_ordinary.length > 1)
                 SheetAction(
                   icon: Icons.drive_file_move_outline,
                   label: '将书架移入私密…',
-                  detail: 'Whole shelves, with their books',
+                  detail: '整个书架连同里面的书一起移入',
                   onTap: _moveIn,
                 ),
               if (open) ...[
                 for (final c in secret)
                   SheetAction(
                     icon: Icons.folder_open_outlined,
-                    label: 'Make "${c.name}" an ordinary shelf',
-                    logName: 'Make a shelf ordinary',
+                    label: '把“${c.name}”改为普通书架',
+                    logName: '把书架改为普通',
                     onTap: () => _setSecret(c, false),
                   ),
                 SheetAction(
@@ -335,7 +335,7 @@ class _ShelfPickerState extends State<_ShelfPicker> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const SheetHeader('Move shelves into secret', subtitle: '他们的书随之带走'),
+          const SheetHeader('将书架移入私密', subtitle: '其中的书也随之移入'),
           Flexible(
             child: ListView(
               shrinkWrap: true,
@@ -363,7 +363,7 @@ class _ShelfPickerState extends State<_ShelfPicker> {
             padding: const EdgeInsets.fromLTRB(Gap.xl, Gap.m, Gap.xl, Gap.m),
             child: FilledButton(
               onPressed: _picked.isEmpty || tooMany ? null : () => Navigator.pop(context, {..._picked}),
-              child: Text(_picked.length <= 1 ? 'Move to secret' : 'Move ${_picked.length} shelves to secret'),
+              child: Text('移入私密（${_picked.length}）'),
             ),
           ),
         ],
@@ -372,4 +372,4 @@ class _ShelfPickerState extends State<_ShelfPicker> {
   }
 }
 
-String _books(int n) => '$n ${n == 1 ? 'book' : 'books'}';
+String _books(int n) => '$n 本书';

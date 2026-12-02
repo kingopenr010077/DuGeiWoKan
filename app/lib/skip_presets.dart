@@ -11,27 +11,27 @@ import 'package:tomevoice_document/tomevoice_document.dart';
 enum SkipPreset {
   authorNotes(
     title: '作者注',
-    detail: 'A/N and Author’s note lines in web novels, and (A/N: …) in a sentence',
+    detail: '网络小说里的 A/N 和作者注行，以及句子中的（A/N: …）',
     example: ['A/N: Sorry this one is late, exams ate my week!', 'The gate of the Iron Keep opened at dawn.'],
   ),
   translatorNotes(
     title: '译者注',
-    detail: 'TL note, T/N and Translator’s note lines, and [TL: …] in a sentence',
+    detail: '译者注、T/N 行，以及句子中的 [TL: …]',
     example: ['“Senior Brother [TL: shixiong, an older disciple] is back!”', 'TL note: Qi is the inner energy cultivators refine.'],
   ),
   symbols(
     title: '符号与分隔符',
-    detail: 'Rows of symbols between scenes, runs of them in a line, and marks at a word’s edge',
+    detail: '场景之间成排的符号、一行中连串的符号，以及词边的记号',
     example: ['o0o0o0o', '~~~ Part Two ~~~', '“Senpai~,” she called. *Sigh.* *** Then she ran.'],
   ),
   chapterTitles(
     title: '章节标题朗读两遍',
-    detail: 'A title the text repeats under its chapter’s heading',
+    detail: '正文在章节标题下重复出现的一行标题',
     example: ['# Chapter 12: The Iron Keep', 'Chapter 12: The Iron Keep', 'The gate opened at dawn.'],
   ),
   links(
     title: '链接按网站名朗读',
-    detail: 'A web address said by its site, not letter by letter',
+    detail: '网址按网站名读出，而不是逐字拼读',
     example: ['Art by Mira: https://www.artstation.com/mira/gallery?id=42'],
     byDefault: true,
   );

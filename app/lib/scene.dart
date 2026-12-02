@@ -25,34 +25,34 @@ part 'scene_topo.dart';
 /// is drawn once at the screen's size into an image and that image is what
 /// every frame shows, so a list scrolls over it as over a plain colour.
 enum Scene {
-  forest('魔法森林', 'Vines, moss and fireflies'),
+  forest('魔法森林', '藤蔓、苔藓与萤火虫'),
   // Made of another scene (its [kin]: its panels, buttons and frames), in
   // colours of its own ([hue]), over a painting of its own.
-  silverWitch('银女巫', 'Moonlight, mist and silver', kin: Scene.forest, hue: 215, saturation: 0.32),
+  silverWitch('银女巫', '月光、薄雾与银辉', kin: Scene.forest, hue: 215, saturation: 0.32),
   // Its own panels (a hull's plates, cut at two corners), turned to gold.
-  solar('太空 · 太阳', 'The sun, gold and the dark', hue: 38, saturation: 1.1),
-  dungeon('Dungeon', 'Torchlit stone, rust and bones'),
+  solar('太空 · 太阳', '太阳、金色与暗夜', hue: 38, saturation: 1.1),
+  dungeon('地牢', '火炬照亮石头、铁锈与白骨'),
   // Drawn by hand, in chalk (scene_sketch.dart): no painting.
-  sketch('素描 · 粉笔', 'Hand-drawn chalk on a grainy slate'),
+  sketch('素描 · 粉笔', '粗糙石板上手绘的粉笔'),
   // The forest's vines and curls in moonlit silver, over a painting of
   // black roses at a cathedral window; dark-red petals fall.
-  blackRose('黑玫瑰', 'Moonlit roses, thorns and silver', kin: Scene.forest, hue: 228, saturation: 0.26),
+  blackRose('黑玫瑰', '月光玫瑰、荆棘与银', kin: Scene.forest, hue: 228, saturation: 0.26),
   // Silver jewellery on black velvet: an intricate silver dragon, polished
   // silver and sapphires for its controls; glints run over the silver.
-  silverDragon('银龙', 'Silver filigree, sapphires and velvet', kin: Scene.dungeon, hue: 220, saturation: 0.05),
+  silverDragon('银龙', '银丝细工、蓝宝石与天鹅绒', kin: Scene.dungeon, hue: 220, saturation: 0.05),
   // The forest's vines and curls turned to gilt tooling, over the worn
   // leather of an old book's cover; dust drifts in candlelight.
-  oldTome('古书', 'Worn leather, gilt and candlelight', kin: Scene.forest, hue: 36, saturation: 0.55),
+  oldTome('古书', '旧皮革、烫金与烛光', kin: Scene.forest, hue: 36, saturation: 0.55),
   // The light scenes (scene_light.dart): places by day, each of its own
   // light material.
-  morris('莫里斯花园', 'Willow boughs, printed linen and indigo'),
-  botanical('Botanical', 'Redouté roses, watercolour and gold'),
-  ukiyoe('Ukiyo-e', 'The Red Fuji, washi paper and seals'),
-  marble('大理石与金', 'Veined white marble and gold leaf'),
+  morris('莫里斯花园', '柳枝、印花亚麻与靛蓝'),
+  botanical('植物图谱', '雷杜德玫瑰、水彩与金箔'),
+  ukiyoe('浮世绘', '赤富士、和纸与印章'),
+  marble('大理石与金', '带纹理的白色大理石与金箔'),
   // Topography (scene_topo.dart): a survey map's contour lines, the one
   // scene with a day and a night; its palette carries both.
-  topoDay('Topography', 'Contour lines of a survey map, by day'),
-  topoNight('Topography', 'Contour lines of a survey map, by night');
+  topoDay('等高线', '白天样式的地形图等高线'),
+  topoNight('等高线', '夜间样式的地形图等高线');
 
   const Scene(this.label, this.note, {Scene? kin, this.hue, this.saturation = 1}) : _kin = kin;
 

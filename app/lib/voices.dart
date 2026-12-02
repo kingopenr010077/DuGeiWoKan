@@ -103,7 +103,7 @@ class VoiceCatalog extends ChangeNotifier {
     } on PlatformException catch (e) {
       error = e.message ?? e.code;
     } on MissingPluginException {
-      error = 'No speech engine';
+      error = '没有语音引擎';
     } finally {
       loaded = true;
       notifyListeners();
@@ -227,8 +227,8 @@ class VoiceCatalog extends ChangeNotifier {
     final v = byName(voiceName);
     if (v != null && readsLettersOf(v.language, language)) return null;
     final name = languageName(language);
-    return 'No $name voice in this speech engine. Choose one under Voice: another speech engine may have '
-        "one, or download $name in the phone's speech settings.";
+    return '这个语音引擎里没有$name音色。请在“音色”里另选一个：换个语音引擎可能有，'
+        '或者在手机的语音设置里下载$name。';
   }
 
   /// Whether a [voice] language voice can read a [language] book: its own
@@ -363,14 +363,14 @@ class VoiceCatalog extends ChangeNotifier {
     if (eleven != null) return '${eleven.name} · ElevenLabs';
     final cloud = CloudVoices.instance.byVoiceName(v.name);
     if (cloud != null) return '${cloud.name} · ${cloud.service.label}';
-    if (v.variant == 'Default') return 'Default voice';
+    if (v.variant == 'Default') return '默认音色';
     if (!RegExp(r'^[A-Z0-9]{2,5}$').hasMatch(v.variant)) return v.variant;
     final same = [
       for (final x in forLanguage(v.language))
         if (x.region == v.region && RegExp(r'^[A-Z0-9]{2,5}$').hasMatch(x.variant)) x,
     ];
     final i = same.indexWhere((x) => x.variant == v.variant);
-    return i < 0 ? v.variant : 'Voice ${i + 1}';
+    return i < 0 ? v.variant : '音色 ${i + 1}';
   }
 
   /// Languages that have at least one voice, by display name.
@@ -388,9 +388,9 @@ String naturalName(NeuralVoice v) {
   final pack = v.pack;
   if (pack != null) return '${v.name} · ${pack.name}';
   return switch (v.quality) {
-    'high' => '${v.name} · natural HD',
-    'low' || 'x_low' => '${v.name} · natural (low)',
-    _ => '${v.name} · natural',
+    'high' => '${v.name} · 自然 HD',
+    'low' || 'x_low' => '${v.name} · 自然（低）',
+    _ => '${v.name} · 自然',
   };
 }
 
@@ -399,51 +399,41 @@ String languageName(String code) => _languages[code] ?? code.toUpperCase();
 String regionLabel(String code) => _regions[code] ?? code;
 
 const _languages = {
-  'af': 'Afrikaans', 'am': 'Amharic', 'ar': 'Arabic', 'as': 'Assamese',
-  'be': 'Belarusian',
-  'bg': 'Bulgarian', 'bn': 'Bengali', 'bs': 'Bosnian', 'ca': 'Catalan',
-  'cs': 'Czech', 'cy': 'Welsh', 'da': 'Danish', 'de': 'German',
-  'el': 'Greek', 'en': 'English', 'es': 'Spanish', 'et': 'Estonian',
-  'eu': 'Basque', 'fa': 'Persian', 'fi': 'Finnish', 'fil': 'Filipino',
-  'fr': 'French', 'ga': 'Irish', 'gl': 'Galician', 'gu': 'Gujarati',
-  'he': 'Hebrew', 'hi': 'Hindi', 'hr': 'Croatian', 'hu': 'Hungarian',
-  'hy': 'Armenian', 'id': 'Indonesian', 'is': 'Icelandic', 'it': 'Italian',
-  'ja': 'Japanese', 'jv': 'Javanese', 'ka': 'Georgian', 'kk': 'Kazakh',
-  'km': 'Khmer', 'kn': 'Kannada', 'ko': 'Korean', 'la': 'Latin',
-  'lo': 'Lao', 'lt': 'Lithuanian', 'lv': 'Latvian', 'mk': 'Macedonian',
-  'ml': 'Malayalam', 'mn': 'Mongolian', 'mr': 'Marathi', 'ms': 'Malay',
-  'my': 'Burmese', 'nb': 'Norwegian', 'ne': 'Nepali', 'nl': 'Dutch',
-  'no': 'Norwegian', 'or': 'Odia', 'pa': 'Punjabi', 'pl': 'Polish',
-  'pt': 'Portuguese', 'ro': 'Romanian', 'ru': 'Russian', 'si': 'Sinhala',
-  'sk': 'Slovak', 'sl': 'Slovenian', 'sq': 'Albanian', 'sr': 'Serbian',
-  'su': 'Sundanese', 'sv': 'Swedish', 'sw': 'Swahili', 'ta': 'Tamil',
-  'te': 'Telugu', 'th': 'Thai', 'tl': 'Filipino', 'tr': 'Turkish',
-  'uk': 'Ukrainian', 'ur': 'Urdu', 'uz': 'Uzbek', 'vi': 'Vietnamese',
-  'yue': 'Cantonese', 'zh': 'Chinese', 'zu': 'Zulu',
-  'brx': 'Bodo', 'doi': 'Dogri', 'kok': 'Konkani', 'mai': 'Maithili',
-  'mni': 'Manipuri', 'sat': 'Santali', 'sd': 'Sindhi', 'ks': 'Kashmiri',
-  'sa': 'Sanskrit', 'ps': 'Pashto', 'so': 'Somali', 'ha': 'Hausa',
-  'yo': 'Yoruba', 'ig': 'Igbo', 'mt': 'Maltese', 'lb': 'Luxembourgish',
-  'gd': 'Scottish Gaelic', 'fy': 'Frisian', 'bo': 'Tibetan', 'ug': 'Uyghur',
-  'ku': 'Kurdish',
+  'af': '南非荷兰语', 'am': '阿姆哈拉语', 'ar': '阿拉伯语', 'as': '阿萨姆语', 'be': '白俄罗斯语',
+  'bg': '保加利亚语', 'bn': '孟加拉语', 'bs': '波斯尼亚语', 'ca': '加泰罗尼亚语', 'cs': '捷克语',
+  'cy': '威尔士语', 'da': '丹麦语', 'de': '德语', 'el': '希腊语', 'en': '英语',
+  'es': '西班牙语', 'et': '爱沙尼亚语', 'eu': '巴斯克语', 'fa': '波斯语', 'fi': '芬兰语',
+  'fil': '菲律宾语', 'fr': '法语', 'ga': '爱尔兰语', 'gl': '加利西亚语', 'gu': '古吉拉特语',
+  'he': '希伯来语', 'hi': '印地语', 'hr': '克罗地亚语', 'hu': '匈牙利语', 'hy': '亚美尼亚语',
+  'id': '印度尼西亚语', 'is': '冰岛语', 'it': '意大利语', 'ja': '日语', 'jv': '爪哇语',
+  'ka': '格鲁吉亚语', 'kk': '哈萨克语', 'km': '高棉语', 'kn': '卡纳达语', 'ko': '韩语',
+  'la': '拉丁语', 'lo': '老挝语', 'lt': '立陶宛语', 'lv': '拉脱维亚语', 'mk': '马其顿语',
+  'ml': '马拉雅拉姆语', 'mn': '蒙古语', 'mr': '马拉地语', 'ms': '马来语', 'my': '缅甸语',
+  'nb': '挪威语', 'ne': '尼泊尔语', 'nl': '荷兰语', 'no': '挪威语', 'or': '奥里亚语',
+  'pa': '旁遮普语', 'pl': '波兰语', 'pt': '葡萄牙语', 'ro': '罗马尼亚语', 'ru': '俄语',
+  'si': '僧伽罗语', 'sk': '斯洛伐克语', 'sl': '斯洛文尼亚语', 'sq': '阿尔巴尼亚语', 'sr': '塞尔维亚语',
+  'su': '巽他语', 'sv': '瑞典语', 'sw': '斯瓦希里语', 'ta': '泰米尔语', 'te': '泰卢固语',
+  'th': '泰语', 'tl': '菲律宾语', 'tr': '土耳其语', 'uk': '乌克兰语', 'ur': '乌尔都语',
+  'uz': '乌兹别克语', 'vi': '越南语', 'yue': '粤语', 'zh': '中文', 'zu': '祖鲁语',
+  'brx': '博多语', 'doi': '多格拉语', 'kok': '孔卡尼语', 'mai': '迈蒂利语', 'mni': '曼尼普尔语',
+  'sat': '桑塔利语', 'sd': '信德语', 'ks': '克什米尔语', 'sa': '梵语', 'ps': '普什图语',
+  'so': '索马里语', 'ha': '豪萨语', 'yo': '约鲁巴语', 'ig': '伊博语', 'mt': '马耳他语',
+  'lb': '卢森堡语', 'gd': '苏格兰盖尔语', 'fy': '弗里西语', 'bo': '藏语', 'ug': '维吾尔语',
+  'ku': '库尔德语',
 };
 
 const _regions = {
-  'US': 'US', 'GB': 'UK', 'AU': 'Australia', 'IN': 'India', 'CA': 'Canada',
-  'IE': 'Ireland', 'NZ': 'New Zealand', 'ZA': 'South Africa', 'NG': 'Nigeria',
-  'BD': 'Bangladesh', 'ES': 'Spain', 'MX': 'Mexico', 'FR': 'France',
-  'DE': 'Germany', 'BR': 'Brazil', 'PT': 'Portugal', 'CN': 'China',
-  'TW': 'Taiwan', 'HK': 'Hong Kong', 'JP': 'Japan', 'KR': 'Korea',
-  'RU': 'Russia', 'IT': 'Italy', 'NL': 'Netherlands', 'BE': 'Belgium',
-  'CH': 'Switzerland', 'AT': 'Austria', 'SG': 'Singapore', 'PH': 'Philippines',
-  'PK': 'Pakistan', 'NP': 'Nepal', 'LK': 'Sri Lanka', 'EG': 'Egypt',
-  'SA': 'Saudi Arabia', 'AE': 'UAE',
-  // Where the natural voices come from.
-  'AR': 'Argentina', 'JO': 'Jordan', 'CZ': 'Czechia', 'DK': 'Denmark',
-  'GR': 'Greece', 'IR': 'Iran', 'FI': 'Finland', 'HU': 'Hungary',
-  'IS': 'Iceland', 'GE': 'Georgia', 'KZ': 'Kazakhstan', 'TR': 'Turkey',
-  'LU': 'Luxembourg', 'LV': 'Latvia', 'NO': 'Norway', 'PL': 'Poland',
-  'RO': 'Romania', 'SK': 'Slovakia', 'SI': 'Slovenia', 'AL': 'Albania',
-  'RS': 'Serbia', 'SE': 'Sweden', 'CD': 'Congo', 'UA': 'Ukraine',
-  'VN': 'Vietnam', 'ID': 'Indonesia',
+  'US': '美国', 'GB': '英国', 'AU': '澳大利亚', 'IN': '印度', 'CA': '加拿大',
+  'IE': '爱尔兰', 'NZ': '新西兰', 'ZA': '南非', 'NG': '尼日利亚', 'BD': '孟加拉国',
+  'ES': '西班牙', 'MX': '墨西哥', 'FR': '法国', 'DE': '德国', 'BR': '巴西',
+  'PT': '葡萄牙', 'CN': '中国', 'TW': '台湾', 'HK': '香港', 'JP': '日本',
+  'KR': '韩国', 'RU': '俄罗斯', 'IT': '意大利', 'NL': '荷兰', 'BE': '比利时',
+  'CH': '瑞士', 'AT': '奥地利', 'SG': '新加坡', 'PH': '菲律宾', 'PK': '巴基斯坦',
+  'NP': '尼泊尔', 'LK': '斯里兰卡', 'EG': '埃及', 'SA': '沙特阿拉伯', 'AE': '阿联酋',
+  'AR': '阿根廷', 'JO': '约旦', 'CZ': '捷克', 'DK': '丹麦', 'GR': '希腊',
+  'IR': '伊朗', 'FI': '芬兰', 'HU': '匈牙利', 'IS': '冰岛', 'GE': '格鲁吉亚',
+  'KZ': '哈萨克斯坦', 'TR': '土耳其', 'LU': '卢森堡', 'LV': '拉脱维亚', 'NO': '挪威',
+  'PL': '波兰', 'RO': '罗马尼亚', 'SK': '斯洛伐克', 'SI': '斯洛文尼亚', 'AL': '阿尔巴尼亚',
+  'RS': '塞尔维亚', 'SE': '瑞典', 'CD': '刚果（金）', 'UA': '乌克兰', 'VN': '越南',
+  'ID': '印度尼西亚',
 };

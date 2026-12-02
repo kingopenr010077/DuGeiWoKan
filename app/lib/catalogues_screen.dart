@@ -213,7 +213,7 @@ Future<LibraryEntry> addFromCatalogue(
 }
 
 String _reason(Object e) => switch (e) {
-      OpdsAuthException() => 'This catalogue asks you to sign in.',
+      OpdsAuthException() => '这个目录需要登录。',
       OpdsFormatException(:final message) => message,
       EncryptedDocumentException(:final message) => message,
       UnsupportedDocumentException(:final message) => message,
@@ -260,10 +260,9 @@ class _CataloguesScreenState extends State<CataloguesScreen> {
       final email = await askText(
         context,
         title: '你的支持者圈邮箱',
-        message: 'Standard Ebooks 由志愿者运营，向会员提供整个目录的订阅源'
-            'of its Patrons Circle. Members sign in with the email address '
-            'they joined with; there is no password. Not a member? Its new releases, and Project Gutenberg, '
-            'are free to everyone.',
+        message: 'Standard Ebooks 由志愿者运营，向支持者圈的会员提供整个目录的订阅源。'
+            '会员用当初加入时的邮箱登录，没有密码。不是会员？它的新书和 Project Gutenberg '
+            '对所有人免费。',
         hint: 'name@example.com',
         action: '登录',
         email: true,
@@ -308,7 +307,7 @@ class _CataloguesScreenState extends State<CataloguesScreen> {
   }
 
   Future<void> _remove(Catalogue c) async {
-    if (!await confirm(context, title: 'Remove ${c.title}?', body: 'Books added from it stay in your library.', action: 'Remove')) {
+    if (!await confirm(context, title: '移除“${c.title}”？', body: '从它加入书架的书会留在你的书库里。', action: '移除')) {
       return;
     }
     await _catalogues.remove(c);
@@ -326,8 +325,8 @@ class _CataloguesScreenState extends State<CataloguesScreen> {
                             Gap.page, 0, Gap.page, Gap.xxl + MediaQuery.viewPaddingOf(context).bottom),
                         children: [
                           Text(
-                            '应用可浏览的电子书库（OPDS）。你添加的书会进入你的'
-                            'library like any other.',
+                            '应用可以浏览的电子书库（OPDS）。你加入的书会像其他书一样'
+                            '进入你的书库。',
                             style: Skin.ui(size: 14, weight: FontWeight.w400, color: Skin.inkSoftOn(context)),
                           ),
                           const SizedBox(height: Gap.l),
@@ -465,7 +464,7 @@ class _CatalogueForm extends StatefulWidget {
 
 class _CatalogueFormState extends State<_CatalogueForm> {
   late final _title = TextEditingController(
-      text: widget.existing?.title ?? (widget.calibre ? 'My Calibre library' : ''));
+      text: widget.existing?.title ?? (widget.calibre ? '我的 Calibre 书库' : ''));
   late final _url = TextEditingController(text: widget.existing?.url ?? '');
   late final _user = TextEditingController(text: widget.existing?.user ?? '');
   final _password = TextEditingController();
@@ -495,11 +494,11 @@ class _CatalogueFormState extends State<_CatalogueForm> {
       return;
     }
     var url = _url.text.trim();
-    if (url.isEmpty) return setState(() => _problem = 'Give the catalogue’s address.');
+    if (url.isEmpty) return setState(() => _problem = '请填写目录地址。');
     if (!url.contains('://')) url = 'http://$url';
     final uri = Uri.tryParse(url);
     if (uri == null || !(uri.isScheme('http') || uri.isScheme('https')) || uri.host.isEmpty) {
-      return setState(() => _problem = 'That is not a web address.');
+      return setState(() => _problem = '这不是一个网址。');
     }
     // Calibre's content server lists its books at /opds.
     if (widget.calibre && (uri.path.isEmpty || uri.path == '/')) url = uri.replace(path: '/opds').toString();
@@ -521,15 +520,15 @@ class _CatalogueFormState extends State<_CatalogueForm> {
         await client.feed(Uri.parse(url));
       } on OpdsFormatException {
         if (mounted) {
-          setState(() => _problem = 'This address is a web page, not a catalogue. A catalogue is a list of books made '
-              'for reading apps (OPDS), such as a Calibre library or Standard Ebooks; most sites have none.');
+          setState(() => _problem = '这个地址是一个网页，不是书库目录。目录是给阅读应用用的图书列表（OPDS），'
+              '例如 Calibre 书库或 Standard Ebooks；大多数网站并没有。');
         }
         return;
       } on OpdsAuthException {
         if (mounted) {
           setState(() => _problem = _user.text.trim().isEmpty
-              ? 'This catalogue asks to sign in: give its user name and password.'
-              : 'The catalogue did not take this user name and password.');
+              ? '这个目录需要登录：请填写用户名和密码。'
+              : '目录不接受这组用户名和密码。');
         }
         return;
       } on Object catch (e) {
@@ -572,9 +571,9 @@ class _CatalogueFormState extends State<_CatalogueForm> {
                 preset
                     ? '登录'
                     : widget.existing != null
-                        ? 'Change the catalogue'
+                        ? '更改书库目录'
                         : widget.calibre
-                            ? 'A Calibre library'
+                            ? 'Calibre 书库'
                             : '添加书库目录',
                 style: Skin.title(context, size: 22),
               ),
@@ -582,9 +581,9 @@ class _CatalogueFormState extends State<_CatalogueForm> {
                 const SizedBox(height: Gap.s),
                 Text(
                   widget.calibre
-                      ? 'In Calibre, turn on Connect/share > Start Content server, then give the address it shows '
-                          '(such as 192.168.1.20:8080), and a user name and password if you set one.'
-                      : 'The email address you joined the Patrons Circle with. There is no password.',
+                      ? '在 Calibre 里打开“连接/共享 > 启动内容服务器”，然后填写它显示的地址'
+                          '（例如 192.168.1.20:8080），设了用户名密码就一并填写。'
+                      : '你加入支持者圈时用的邮箱。没有密码。',
                   style: Skin.ui(size: 13.5, weight: FontWeight.w400, color: Skin.inkSoftOn(context))
                       .copyWith(height: 1.45),
                 ),
@@ -592,13 +591,13 @@ class _CatalogueFormState extends State<_CatalogueForm> {
               const SizedBox(height: Gap.xl),
               FormFields(children: [
                 if (!preset) ...[
-                  TextField(controller: _title, decoration: const InputDecoration(labelText: 'Name')),
+                  TextField(controller: _title, decoration: const InputDecoration(labelText: '名称')),
                   TextField(
                     controller: _url,
                     keyboardType: TextInputType.url,
                     autocorrect: false,
                     decoration: InputDecoration(
-                      labelText: 'Address',
+                      labelText: '地址',
                       hintText: widget.calibre ? '192.168.1.20:8080' : 'https://example.org/opds',
                       errorText: _problem,
                     ),
@@ -608,7 +607,7 @@ class _CatalogueFormState extends State<_CatalogueForm> {
                   controller: _user,
                   autocorrect: false,
                   keyboardType: _email ? TextInputType.emailAddress : TextInputType.text,
-                  decoration: InputDecoration(labelText: _email ? 'Email address' : 'User name (if it asks)'),
+                  decoration: InputDecoration(labelText: _email ? '邮箱' : '用户名（如果需要）'),
                 ),
                 if (!_email)
                   TextField(
@@ -617,9 +616,9 @@ class _CatalogueFormState extends State<_CatalogueForm> {
                     autocorrect: false,
                     enableSuggestions: false,
                     decoration: InputDecoration(
-                      labelText: 'Password (if it asks)',
+                      labelText: '密码（如果需要）',
                       suffixIcon: IconButton(
-                        tooltip: _passwordShown ? 'Hide the password' : 'Show the password',
+                        tooltip: _passwordShown ? '隐藏密码' : '显示密码',
                         icon: Icon(_passwordShown ? Icons.visibility_off_outlined : Icons.visibility_outlined),
                         onPressed: () => setState(() => _passwordShown = !_passwordShown),
                       ),
@@ -792,7 +791,7 @@ class _FeedScreenState extends State<FeedScreen> {
                             ? const EmptyState(
                                 icon: Icons.search_off_rounded,
                                 title: '这里什么都没有',
-                                body: 'This part of the catalogue is empty.',
+                                body: '目录的这部分是空的。',
                               )
                             : ListView.builder(
                                 padding: EdgeInsets.fromLTRB(
@@ -825,7 +824,7 @@ class _FeedScreenState extends State<FeedScreen> {
     final auth = error is OpdsAuthException;
     return EmptyState(
       icon: auth ? Icons.lock_outline_rounded : Icons.cloud_off_rounded,
-      title: auth ? 'Sign in to this catalogue' : 'Could not open the catalogue',
+      title: auth ? '登录这个目录' : '打不开这个目录',
       body: _reason(error),
       action: auth && signIn != null
           ? FilledButton(
@@ -1004,7 +1003,7 @@ class _OpdsBookScreenState extends State<OpdsBookScreen> {
       final shelf = _shelves.where((c) => c.id == _shelf).firstOrNull?.name;
       showSnack(
         context,
-        [shelf == null ? 'Added to your library.' : 'Added to $shelf.', ...notes].join(' '),
+        [shelf == null ? '已加入书库。' : '已加入“$shelf”。', ...notes].join(' '),
         long: notes.isNotEmpty,
         actionLabel: 'Read',
         onAction: () => unawaited(openBook(context, widget.store, added)),
@@ -1110,7 +1109,7 @@ class _OpdsBookScreenState extends State<OpdsBookScreen> {
                     ],
                     if (e.related.isNotEmpty) ...[
                       const SizedBox(height: Gap.xl),
-                      const SectionTitle('More like this', size: 17),
+                      const SectionTitle('相似的书', size: 17),
                       const SizedBox(height: Gap.s),
                       for (final r in e.related.take(8))
                         Align(
@@ -1149,10 +1148,10 @@ class _OpdsBookScreenState extends State<OpdsBookScreen> {
         const SizedBox(height: Gap.s),
         Text(
           progress == null
-              ? 'Adding to your library…'
+              ? '正在加入书库…'
               : total > 0
-                  ? 'Downloading: ${mb(done)} of ${mb(total)} MB'
-                  : 'Downloading: ${mb(done)} MB',
+                  ? '正在下载：${mb(done)} / ${mb(total)} MB'
+                  : '正在下载：${mb(done)} MB',
           style: Skin.ui(size: 13.5, weight: FontWeight.w500, color: Skin.inkSoftOn(context)),
         ),
       ],

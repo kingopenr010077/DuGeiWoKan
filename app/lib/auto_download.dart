@@ -12,9 +12,9 @@ import 'updates.dart';
 /// new chapters finds them. Off unless the reader turns it on for the novel;
 /// on Wi-Fi only, unless they say any network.
 enum AutoDownload {
-  off('Off', 'New chapters wait for you to download them'),
-  wifi('On Wi-Fi', 'Not on mobile data: those found then wait for Wi-Fi'),
-  any('On any network', 'Mobile data too');
+  off('关闭', '新章节等你手动下载'),
+  wifi('仅在 Wi-Fi 下', '不用移动数据：发现的新章节等到有 Wi-Fi 再下载'),
+  any('任何网络', '移动数据也下载');
 
   const AutoDownload(this.label, this.detail);
 

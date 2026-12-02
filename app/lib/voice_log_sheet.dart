@@ -26,23 +26,23 @@ Future<List<String>> voiceLogHeader() async {
   final device = await svc.deviceInfo();
   final engine = ListeningPrefs.loaded?.engineId;
   final d = await svc.phoneDetails(engine: engine);
-  final bits = d['is64'] == null ? '' : (d['is64'] == true ? '64-bit app' : '32-bit app');
+  final bits = d['is64'] == null ? '' : (d['is64'] == true ? '64 位应用' : '32 位应用');
   return [
-    'App: 读给我看 $version${bits.isEmpty ? '' : ' ($bits)'}',
+    '应用：读给我看 $version${bits.isEmpty ? '' : '（$bits）'}',
     if (device != null)
-      'Phone: ${deviceName(device)}, Android ${device.android}${device.sdk > 0 ? ' (API ${device.sdk})' : ''}',
+      '手机：${deviceName(device)}，Android ${device.android}${device.sdk > 0 ? '（API ${device.sdk}）' : ''}',
     [
-      if (d['memoryMb'] != null) 'memory ${d['memoryMb']} MB (${d['freeMb'] ?? '?'} MB free when shared)',
-      if (d['lowRam'] == true) 'a low-memory phone',
-      if (d['cores'] != null) '${d['cores']} cores',
+      if (d['memoryMb'] != null) '内存 ${d['memoryMb']} MB（分享时剩余 ${d['freeMb'] ?? '?'} MB）',
+      if (d['lowRam'] == true) '低内存手机',
+      if (d['cores'] != null) '${d['cores']} 核',
       if (d['abis'] != null) 'CPU ${d['abis']}',
-      if (d['powerSave'] == true) 'battery saver ON',
-    ].join(', '),
-    if (ListeningPrefs.loaded?.paletteId case final theme?) 'Theme: $theme',
+      if (d['powerSave'] == true) '省电模式已开启',
+    ].join('，'),
+    if (ListeningPrefs.loaded?.paletteId case final theme?) '主题：$theme',
     // What each natural voice's speed test measured on this phone (seconds
     // of speech made per second of work; below 1 it cannot keep up).
-    if (_speedTests() case final tests when tests.isNotEmpty) 'Natural voices tested: $tests',
-    'Speech engine: ${engine ?? "the phone's default"}${d['engineVersion'] is String && (d['engineVersion'] as String).isNotEmpty ? ' ${d['engineVersion']}' : ''}',
+    if (_speedTests() case final tests when tests.isNotEmpty) '已测自然语音：$tests',
+    '语音引擎：${engine ?? '手机默认'}${d['engineVersion'] is String && (d['engineVersion'] as String).isNotEmpty ? ' ${d['engineVersion']}' : ''}',
   ].where((l) => l.isNotEmpty).toList();
 }
 
@@ -67,12 +67,12 @@ class VoiceLogSheet extends StatelessWidget {
   Widget build(BuildContext context) => NoteLogSheet(
         log: VoiceLog.instance,
         title: '语音日志',
-        intro: 'For a voice that lags, stops or goes wrong. While it is on, 读给我看 notes how long '
-            'the voice takes to start, whether this phone keeps up at each speed, every gap and '
-            "every error, with this phone and voice. Never a book's words or title. Read as you "
-            'normally do, then share the file with whoever is helping. It does not slow reading down.',
-        switchTitle: 'Record a voice log',
-        onWords: 'On: noting what reading aloud does',
+        intro: '用于音色迟缓、中断或出错的情况。开启期间，读给我看 会记录音色启动需要多久、'
+            '这台手机在各个速度下跟不跟得上、每一次空档和错误，连同手机和音色的信息。'
+            '绝不记录书中的文字或书名。像平常一样阅读，然后把文件分享给帮你排查的人。'
+            '它不会让朗读变慢。',
+        switchTitle: '记录语音日志',
+        onWords: '开启：记录朗读过程',
         summary: voiceLogSummary,
         text: voiceLogText,
         header: voiceLogHeader,

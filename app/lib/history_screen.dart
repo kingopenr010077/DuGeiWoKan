@@ -124,7 +124,7 @@ class _HistoryScreenState extends State<HistoryScreen> with WhenShown<HistoryScr
                   child: EmptyState(
                     icon: Icons.history_rounded,
                     title: '尚未朗读',
-                    body: 'Books you open show up here, newest first, so you can pick one up again in a tap.',
+                    body: '你打开过的书会按时间倒序出现在这里，点一下就能继续读。',
                   ),
                 ),
               ),

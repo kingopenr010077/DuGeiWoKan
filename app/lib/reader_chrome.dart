@@ -188,7 +188,7 @@ class ReaderTopBar extends StatelessWidget {
             const SizedBox(width: 4),
             RoundButton(
               icon: realPages! ? Icons.notes_rounded : Icons.auto_stories_rounded,
-              tooltip: realPages! ? 'Show as text' : '显示原始页面',
+              tooltip: realPages! ? '按文字显示' : '显示原始页面',
               onTap: onRealPages,
             ),
           ] else ...[
@@ -198,7 +198,7 @@ class ReaderTopBar extends StatelessWidget {
               const SizedBox(width: 4),
               RoundButton(
                 icon: pages! ? Icons.view_day_outlined : Icons.auto_stories_outlined,
-                tooltip: pages! ? 'Show as a scroll' : 'Show as pages',
+                tooltip: pages! ? '按滚动显示' : '按页面显示',
                 onTap: onPages,
               ),
             ],
@@ -216,7 +216,7 @@ class ReaderTopBar extends StatelessWidget {
             builder: (context, marked, _) => RoundButton(
               icon: marked ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
               iconColor: marked ? Skin.accentInkOf(context) : null,
-              tooltip: marked ? '移除书签' : 'Bookmark this page',
+              tooltip: marked ? '移除书签' : '给这一页加书签',
               onTap: onBookmark,
               onLongPress: onBookmarks,
             ),

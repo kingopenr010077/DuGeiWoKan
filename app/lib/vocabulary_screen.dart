@@ -64,8 +64,8 @@ class _VocabularyScreenState extends State<VocabularyScreen> {
                       child: EmptyState(
                         icon: Icons.spellcheck_rounded,
                         title: '暂无文字',
-                        body: 'Hold a word while reading and pick Look up, or Keep to learn. '
-                            'It comes here with the sentence you met it in, to learn by review.',
+                        body: '阅读时长按一个词，选“查词”，或选“保留”来学习。'
+                            '它会连同你遇到它的那句话一起出现在这里，方便复习认记。',
                       ),
                     ),
                   ),
@@ -94,7 +94,7 @@ class _VocabularyScreenState extends State<VocabularyScreen> {
                         Padding(
                           padding: const EdgeInsets.symmetric(vertical: Gap.l),
                           child: Text(
-                            _show == _Show.learnt ? 'Words known five reviews running come here.' : '这里什么都没有。',
+                            _show == _Show.learnt ? '连续五次复习都认得的词会出现在这里。' : '这里什么都没有。',
                             style: Skin.meta(context, size: 13),
                           ),
                         ),
@@ -116,19 +116,19 @@ class _VocabularyScreenState extends State<VocabularyScreen> {
         );
     final String line;
     if (due > 0) {
-      line = due == 1 ? 'One word is due for review.' : '$due words are due for review.';
+      line = due == 1 ? '有 1 个词到了复习时间。' : '有 $due 个词到了复习时间。';
     } else if (next != null) {
       // Calendar days: a word due this time tomorrow is due tomorrow.
       final now = DateTime.now();
       final at = next.toLocal();
       final days = (DateTime(at.year, at.month, at.day).difference(DateTime(now.year, now.month, now.day)).inHours / 24).round();
       line = days <= 0
-          ? 'All reviewed. More are due later today.'
+          ? '都复习完了。今天晚些时候还会有词到期。'
           : days == 1
-              ? 'All reviewed. The next are due tomorrow.'
-              : 'All reviewed. The next are due in $days days.';
+              ? '都复习完了。下一批明天到期。'
+              : '都复习完了。下一批 $days 天后到期。';
     } else {
-      line = learning == 0 ? 'Every word here is learnt.' : 'All reviewed.';
+      line = learning == 0 ? '这里的词都学会了。' : '都复习完了。';
     }
     return Material(
       color: Skin.capsuleOn(context),
@@ -221,7 +221,7 @@ Future<void> sayWord(BuildContext context, VocabWord w) async {
       engineId: prefs.engineId ?? catalog.engineId,
     );
   } on Object {
-    if (context.mounted) showSnack(context, 'The voice could not say it just now.');
+    if (context.mounted) showSnack(context, '刚才音色没能读出来。');
   }
 }
 
@@ -244,7 +244,7 @@ Future<void> _openAt(BuildContext context, LibraryStore store, VocabWord w, Word
   final entry = (await store.list()).where((e) => e.id == s.bookId).firstOrNull;
   if (!context.mounted) return;
   if (entry == null) {
-    showSnack(context, 'That book is no longer in your library.');
+    showSnack(context, '这本书已不在你的书库里。');
     return;
   }
   await openBook(
@@ -323,7 +323,7 @@ class _WordSheetState extends State<_WordSheet> {
                 decoration: const InputDecoration(hintText: '用你的话解释它的意思'),
               ),
               const SizedBox(height: Gap.l),
-              const Eyebrow('Where you met it'),
+              const Eyebrow('你在哪里遇到它'),
               const SizedBox(height: Gap.s),
               for (final s in w.seen.reversed)
                 InkWell(
@@ -352,7 +352,7 @@ class _WordSheetState extends State<_WordSheet> {
                   OutlinedButton.icon(
                     onPressed: () async {
                       if (!await const SpeechService().lookUp(w.word) && context.mounted) {
-                        showSnack(context, 'No app on this phone looks words up. A dictionary app can.');
+                        showSnack(context, '这台手机上没有能查词的应用。装一个词典应用即可。');
                       }
                     },
                     icon: const Icon(Icons.menu_book_outlined, size: 18),
@@ -363,7 +363,7 @@ class _WordSheetState extends State<_WordSheet> {
                       if (mounted) setState(() {});
                     })),
                     icon: Icon(w.learnt ? Icons.replay_rounded : Icons.check_rounded, size: 18),
-                    label: Text(w.learnt ? 'Learn again' : 'I know it'),
+                    label: Text(w.learnt ? '重新学习' : '我认得'),
                   ),
                   TextButton.icon(
                     onPressed: () {
@@ -449,11 +449,12 @@ class _VocabularyReviewState extends State<VocabularyReview> {
         child: SingleChildScrollView(
           child: EmptyState(
             icon: Icons.check_circle_outline_rounded,
-            title: 'Reviewed',
+            title: '复习完毕',
             body: _cards.isEmpty
-                ? 'No words are due now.'
-                : '$_knew of ${_cards.length} known. '
-                    '${_again.isEmpty ? 'Each comes back later, further off the better you know it.' : '${_again.length == 1 ? 'The one' : 'The ${_again.length}'} not known come back tomorrow.'}',
+                ? '现在没有到期的词。'
+                
+                : '认出 $_knew / ${_cards.length} 个。'
+                    '${_again.isEmpty ? '每个词之后还会出现，你越熟，间隔越长。' : '没认出的 ${_again.length} 个词明天再来。'}',
             action: FilledButton(onPressed: () => Navigator.of(context).maybePop(), child: const Text('完成')),
           ),
         ),
@@ -514,7 +515,7 @@ class _VocabularyReviewState extends State<VocabularyReview> {
                                         TextButton.icon(
                                           onPressed: () => unawaited(showWordSheet(context, widget.store, w)),
                                           icon: const Icon(Icons.edit_outlined, size: 18),
-                                          label: Text(w.meaning.isEmpty ? 'Write its meaning' : '编辑'),
+                                          label: Text(w.meaning.isEmpty ? '写下它的意思' : '编辑'),
                                         ),
                                       ],
                                     ),

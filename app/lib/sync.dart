@@ -234,7 +234,7 @@ String _hash(String text) => md5.convert(utf8.encode(text)).toString();
 class SyncAuthException implements Exception {
   const SyncAuthException();
   @override
-  String toString() => 'The server did not take that user name and password.';
+  String toString() => '服务器不接受这组用户名和密码。';
 }
 
 /// Nothing was sent: the server's address is plain http:// on the internet
@@ -357,13 +357,13 @@ class WebDav {
             '<d:propfind xmlns:d="DAV:"><d:prop><d:getetag/><d:getlastmodified/></d:prop></d:propfind>',
         headers: {'Depth': '1', 'Content-Type': 'application/xml; charset=utf-8'});
     if (r.status == HttpStatus.notFound) return null;
-    if (r.status != 207) throw HttpException('The server answered HTTP ${r.status} to a listing.');
+    if (r.status != 207) throw HttpException('服务器对列表请求返回了 HTTP ${r.status}。');
     final out = <String, String?>{};
     final XmlDocument doc;
     try {
       doc = XmlDocument.parse(r.body);
     } on XmlException {
-      throw const HttpException('The server answered a listing with something unreadable.');
+      throw const HttpException('服务器返回的列表内容读不懂。');
     }
     for (final resp in doc.descendants.whereType<XmlElement>().where((e) => e.name.local == 'response')) {
       final href = resp.descendants.whereType<XmlElement>().where((e) => e.name.local == 'href').firstOrNull?.innerText;
@@ -610,8 +610,8 @@ class BookSync {
 
   static String _say(Object e) => switch (e) {
         SyncAuthException() || KosyncAuthException() => '$e',
-        SocketException() => 'Could not reach the server. Check the address and the network.',
-        TimeoutException() => 'The server took too long to answer.',
+        SocketException() => '连不上服务器。请检查地址和网络。',
+        TimeoutException() => '服务器响应太慢。',
         HttpException(:final message) => message,
         _ => '$e',
       };
@@ -739,7 +739,7 @@ Future<({int sent, int taken})> syncWebDav(
     final theirDays = got == null ? null : _decodeDays(got.text);
     if (got != null && theirDays == null) {
       // Not written over either: the books' places and quotes still sync.
-      ErrorLog.instance.record('Sync passed over the reading time: its file on the server could not be read', null);
+      ErrorLog.instance.record('同步跳过了阅读时间：服务器上的对应文件读不出来', null);
       return (sent: sent, taken: taken);
     }
     if (theirDays != null) mergedDays = mergeDays(localDays, theirDays);

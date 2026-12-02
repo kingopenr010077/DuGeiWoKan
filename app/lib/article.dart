@@ -67,15 +67,15 @@ class ArticleProblem implements Exception {
   String toString() => message;
 }
 
-const browserCheckMessage = 'This site wants a browser check; open it in your browser instead.';
-const _empty = ArticleProblem('There is no article on that page to read.');
+const browserCheckMessage = '这个网站要求做浏览器检查；请改用浏览器打开它。';
+const _empty = ArticleProblem('那一页上没有可读的文章。');
 const _signIn = ArticleProblem(
-  'That page asks you to sign in first, so there is nothing on it to read. Open it in your browser instead.',
+  '那一页需要先登录，所以里面没有可读的内容。请改用浏览器打开。',
   browse: true,
 );
 
 /// "3 March 2026".
-String dateLabel(({int year, int month, int day}) d) => '${d.day} ${_months[d.month - 1]} ${d.year}';
+String dateLabel(({int year, int month, int day}) d) => '${d.year} 年 ${d.month} 月 ${d.day} 日';
 
 const _months = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -134,7 +134,7 @@ Article extractArticle(String page, {required Uri url, String? fallbackTitle}) {
 }
 
 String _dateline(String site, ({int year, int month, int day})? published) =>
-    ['From $site', if (published != null) dateLabel(published)].join(' · ');
+    ['来自 $site', if (published != null) dateLabel(published)].join(' · ');
 
 /// Never part of an article: code, styles, forms' controls, media and
 /// frames, and pictures (a book made from a page keeps its words only).
@@ -1187,7 +1187,7 @@ Future<Fetched> fetchLink(
       }
       return await _take(res, uri, incoming: incoming, legacy: legacy, timeout: timeout);
     }
-    throw const ArticleProblem('That link went round in circles (too many redirects).');
+    throw const ArticleProblem('这个链接一直在跳转（重定向次数过多）。');
   } on ArticleProblem {
     rethrow;
   } on Object catch (e) {
@@ -1226,16 +1226,16 @@ Future<Fetched> _take(
       throw const ArticleProblem(browserCheckMessage, browse: true);
     }
     throw switch (status) {
-      404 || 410 => ArticleProblem('That page was not found (error $status).'),
-      401 || 403 => ArticleProblem('That site would not let 读给我看 in (error $status). Open it in your browser instead.', browse: true),
-      429 => const ArticleProblem('That site is busy. Try again in a minute.'),
-      _ when status >= 500 => ArticleProblem('That site had a problem (error $status). Try again later.'),
-      _ => ArticleProblem('The site answered with an error ($status).'),
+      404 || 410 => ArticleProblem('找不到那一页（错误 $status）。'),
+      401 || 403 => ArticleProblem('这个网站不让 读给我看 访问（错误 $status）。请改用浏览器打开。', browse: true),
+      429 => const ArticleProblem('这个网站正忙。请过一分钟再试。'),
+      _ when status >= 500 => ArticleProblem('这个网站出了点问题（错误 $status）。请稍后再试。'),
+      _ => ArticleProblem('网站返回了错误（$status）。'),
     };
   }
   if (status < 200 || status >= 300) {
     await res.drain<void>();
-    throw ArticleProblem('The site answered with something 读给我看 cannot read ($status).');
+    throw ArticleProblem('网站返回了 读给我看 读不懂的内容（$status）。');
   }
 
   final name = _fileName(headers['content-disposition'], url, type);
@@ -1248,11 +1248,11 @@ Future<Fetched> _take(
       (attachment && _bookExtensions.contains(ext))) {
     return _saveFile(res, incoming, name, type, timeout);
   }
-  if (type.startsWith('image/')) throw const ArticleProblem('That link is a picture, not a page to read.');
-  if (type.startsWith('video/')) throw const ArticleProblem('That link is a video, not a page to read.');
-  if (type.startsWith('audio/')) throw const ArticleProblem('That link is a recording, not a page to read.');
+  if (type.startsWith('image/')) throw const ArticleProblem('这个链接是图片，不是可读的网页。');
+  if (type.startsWith('video/')) throw const ArticleProblem('这个链接是视频，不是可读的网页。');
+  if (type.startsWith('audio/')) throw const ArticleProblem('这个链接是录音，不是可读的网页。');
   if (!isPage && type.isNotEmpty && !type.endsWith('xml')) {
-    throw const ArticleProblem('That link is not a web page 读给我看 can read.');
+    throw const ArticleProblem('这个链接不是 读给我看 能读的网页。');
   }
   final bytes = await _read(res, _pageLimit, timeout);
   final html = await _decode(bytes, headers['content-type'], legacy);
@@ -1265,7 +1265,7 @@ Future<Uint8List> _read(HttpClientResponse res, int limit, Duration timeout, {bo
   final out = BytesBuilder(copy: false);
   await for (final chunk in res.timeout(timeout)) {
     if (out.length + chunk.length > limit) {
-      if (!cut) throw const ArticleProblem('That page is too big to read.');
+      if (!cut) throw const ArticleProblem('这一页太大，读不了。');
       out.add(chunk.sublist(0, limit - out.length));
       break;
     }

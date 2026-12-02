@@ -96,7 +96,7 @@ class AppUpdates {
       latest = (state['latest'] as Map?)?.cast<String, Object?>();
     } else {
       latest = await _fetch();
-      if (latest == null && force) throw const SocketException('Could not reach GitHub');
+      if (latest == null && force) throw const SocketException('连不上 GitHub');
       if (latest != null) {
         await _write(root, {...state, 'checked': DateTime.now().toIso8601String(), 'latest': latest});
       }

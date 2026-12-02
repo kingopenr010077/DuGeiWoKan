@@ -585,8 +585,8 @@ class DownloadQueue {
           onHold: _hold,
           onGoOn: _goOn,
         ))
-          ..title = shown?.$1 ?? 'Downloading chapters'
-          ..text = shown == null ? '$waiting to go' : '${shown.$2} · $waiting to go'
+          ..title = shown?.$1 ?? '正在下载章节'
+          ..text = shown == null ? '还有 $waiting 章待下载' : '${shown.$2} · 还有 $waiting 章待下载'
           ..done = _done
           ..total = _done + waiting,
       );

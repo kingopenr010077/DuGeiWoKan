@@ -72,14 +72,14 @@ class _SayDialogState extends State<_SayDialog> {
             children: [
               TextField(
                 controller: _from,
-                decoration: const InputDecoration(labelText: 'Word on the page'),
+                decoration: const InputDecoration(labelText: '页面上的词'),
               ),
               const SizedBox(height: Gap.m),
               TextField(
                 controller: _to,
                 autofocus: true,
                 decoration: InputDecoration(
-                  labelText: 'Say it as',
+                  labelText: '读作',
                   helperText: '按发音拼写：Zor-ee-an',
                   suffixIcon: widget.preview == null
                       ? null
@@ -173,11 +173,11 @@ class _SkipDialogState extends State<_SkipDialog> {
                 autofocus: true,
                 minLines: 1,
                 maxLines: 3,
-                decoration: const InputDecoration(labelText: 'Lines containing'),
+                decoration: const InputDecoration(labelText: '包含这些字的行'),
               ),
               const SizedBox(height: Gap.s),
               SwitchRow(
-                title: 'Only on ${widget.siteName}',
+                title: '只在 ${widget.siteName}',
                 value: _thisSite,
                 padding: EdgeInsets.zero,
                 onChanged: (v) => setState(() => _thisSite = v),
@@ -262,7 +262,7 @@ class _RulesScreenState extends State<RulesScreen> {
                       Gap.page, 0, Gap.page, Gap.xxl + MediaQuery.viewPaddingOf(context).bottom),
                   children: [
                     if (book != null) ...[
-                      Eyebrow(_title ?? 'This book'),
+                      Eyebrow(_title ?? '这本书'),
                       const SizedBox(height: Gap.l),
                     ],
                     ..._pronunciations(context),
@@ -293,7 +293,7 @@ class _RulesScreenState extends State<RulesScreen> {
     final shareable = _book != null ? say.isNotEmpty : groups.any((g) => g.shared);
     final everyBook = _book == null ? 0 : _rules.say.where((r) => r.book == null).length;
     return [
-      SectionTitle('Pronunciations', note: say.isEmpty ? null : '${say.length}'),
+      SectionTitle('读音', note: say.isEmpty ? null : '${say.length}'),
       const SizedBox(height: Gap.xs),
       Wrap(
         spacing: Gap.s,
@@ -312,7 +312,7 @@ class _RulesScreenState extends State<RulesScreen> {
       ),
       const SizedBox(height: Gap.xs),
       if (say.isEmpty)
-        _hint(context, "Press and hold a word while reading, then Fix how it's said. Or add a list someone shared.")
+        _hint(context, '阅读时长按一个词，选“纠正读音”；也可以导入别人分享的词表。')
       else if (_book != null)
         for (final r in say) _row(context, title: '${r.from}  →  ${r.to}', onDelete: () => _rules.removeSay(r))
       else
@@ -324,7 +324,7 @@ class _RulesScreenState extends State<RulesScreen> {
           for (final r in g.rules) _row(context, title: '${r.from}  →  ${r.to}', onDelete: () => _rules.removeSay(r)),
         ],
       if (everyBook > 0)
-        _hint(context, '${_n(everyBook, 'word is', 'words are')} also said your way in every book (Settings, Reading rules).'),
+        _hint(context, '另有 $everyBook 个词在所有书中都按你的读法（设置 → 阅读规则）。'),
     ];
   }
 
@@ -384,13 +384,13 @@ class _RulesScreenState extends State<RulesScreen> {
     setState(() => _busy = true);
     try {
       final dir = await _svc.shareDir();
-      if (dir == null) throw const FileSystemException('there is nowhere to put the file');
+      if (dir == null) throw const FileSystemException('没有可以保存文件的位置');
       final file = File('$dir/${PronunciationList.fileNameFor(list.name)}');
       await file.writeAsString(list.encode(), flush: true);
       await _svc.shareFile(
         file.path,
         mime: 'application/json',
-        text: '${list.name}: ${_n(list.words.length, 'word', 'words')} said right, for 读给我看',
+        text: '${list.name}：${list.words.length} 个词已按你的读法，适用于读给我看',
       );
     } on Object catch (e) {
       if (mounted) showSnack(context, 'The list could not be shared: ${_why(e)}', long: true);
@@ -426,8 +426,8 @@ class _RulesScreenState extends State<RulesScreen> {
     if (lists.isEmpty) {
       showSnack(
         context,
-        '${files.length == 1 ? '“${files.single.name}” has no pronunciations in it' : 'Those files have no pronunciations in them'}. '
-        '读给我看 takes a list shared from 读给我看, or lines such as Zorian = Zor-ee-an.',
+        '${files.length == 1 ? '“${files.single.name}”里没有读音' : '这些文件里都没有读音'}。'
+        '读给我看 可以读入由 读给我看 分享的词表，或“Zorian = Zor-ee-an”这样的行。',
         long: true,
       );
       return;
@@ -445,10 +445,10 @@ class _RulesScreenState extends State<RulesScreen> {
     await _rules.addAll(plan.add);
     if (!mounted) return;
     final where = books.contains(null)
-        ? 'every book'
+        ? '每本书'
         : books.length == 1
-            ? '“${books.single == _book ? (_title ?? 'this book') : (widget.bookTitles[books.single] ?? 'the book')}”'
-            : '${books.length} books';
+            ? '“${books.single == _book ? (_title ?? '这本书') : (widget.bookTitles[books.single] ?? '这本书')}”'
+            : '${books.length} 本书';
     await _showTakenIn(context, plan, where);
   }
 
@@ -462,15 +462,15 @@ class _RulesScreenState extends State<RulesScreen> {
         if (_rules.presetOn(p)) p.title.toLowerCase(),
     ];
     return [
-      const SectionTitle('What the voice skips'),
+      const SectionTitle('朗读时跳过什么'),
       const SizedBox(height: Gap.xs),
-      _hint(context, 'The page still shows every word: only the voice passes over these.'),
+      _hint(context, '页面上的字仍会显示：只是朗读时跳过这些。'),
       if (book != null)
         SwitchRow(
           title: '仅对本书生效',
           subtitle: own
-              ? 'Every other book: ${everyBook.isEmpty ? 'nothing skipped' : everyBook.join(', ')}'
-              : 'Off: what you switch below is for every book',
+              ? '其他书籍：${everyBook.isEmpty ? '没有跳过' : everyBook.join('、')}'
+              : '关闭时：下面的开关对所有书生效',
           value: own,
           padding: EdgeInsets.zero,
           onChanged: (v) => unawaited(_rules.setOwnPresets(book, v)),
@@ -489,16 +489,16 @@ class _RulesScreenState extends State<RulesScreen> {
   List<Widget> _skippedLines(BuildContext context) {
     final skip = _rules.skip;
     return [
-      SectionTitle('Skipped lines', note: skip.isEmpty ? null : '${skip.length}'),
+      SectionTitle('跳过的行', note: skip.isEmpty ? null : '${skip.length}'),
       const SizedBox(height: Gap.s),
       if (skip.isEmpty)
-        _hint(context, 'In a web novel, press and hold a line, then Don\'t read lines like this.')
+        _hint(context, '在网页小说里长按一行，再选“不要朗读这类行”。')
       else
         for (final r in skip)
           _row(
             context,
             title: '“${r.text}”',
-            detail: r.plugin == null ? 'Every site' : 'Only on ${r.plugin}',
+            detail: r.plugin == null ? '所有网站' : '只在 ${r.plugin}',
             onDelete: () => _rules.removeSkip(r),
           ),
     ];
@@ -528,8 +528,6 @@ class _RulesScreenState extends State<RulesScreen> {
         ),
       );
 }
-
-String _n(int count, String one, String many) => '$count ${count == 1 ? one : many}';
 
 String _why(Object e) => switch (e) {
       PlatformException(:final message, :final code) => message ?? code,
@@ -605,8 +603,8 @@ class _Example extends StatelessWidget {
         if (_heard(p).trim() case final h when h.isNotEmpty) h,
     ];
     return Semantics(
-      label: 'For example, ${[for (final p in paragraphs) p.text].join(' ')}. '
-          'Read aloud: ${heard.isEmpty ? 'nothing' : heard.join(' ')}',
+      label: '例如：${[for (final p in paragraphs) p.text].join(' ')}。'
+          '朗读：${heard.isEmpty ? '无' : heard.join(' ')}',
       excludeSemantics: true,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: Gap.m, vertical: Gap.s),
@@ -690,7 +688,7 @@ class _ShareSheetState extends State<_ShareSheet> {
       for (final i in _picked.toList()..sort())
         if (widget.lists[i].book != null) widget.lists[i].title,
     ];
-    if (titles.isEmpty) return 'My pronunciations';
+    if (titles.isEmpty) return '我的读音';
     if (titles.length == 1) return titles.single;
     return commonTitle(titles) ?? titles.first;
   }
@@ -719,7 +717,7 @@ class _ShareSheetState extends State<_ShareSheet> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               SheetHeader(
-                'Share pronunciations',
+                '分享读音',
                 subtitle: '一个小文件，供另一台手机上的 读给我看 使用',
                 trailing: Icon(Icons.ios_share_rounded, color: Skin.accentInkOf(context)),
               ),
@@ -727,7 +725,7 @@ class _ShareSheetState extends State<_ShareSheet> {
                 padding: const EdgeInsets.fromLTRB(Gap.xl, 0, Gap.xl, Gap.l),
                 child: Text(
                   '任何人在“阅读规则”中打开它，都会添加自己不说的词。'
-                  'Their own way of saying a word stays theirs.',
+                  '别人自己的读法仍归别人。',
                   style: body,
                 ),
               ),
@@ -760,7 +758,7 @@ class _ShareSheetState extends State<_ShareSheet> {
                   textCapitalization: TextCapitalization.words,
                   style: Skin.ui(size: 16, weight: FontWeight.w500, color: Skin.inkOn(context)),
                   decoration: const InputDecoration(
-                    labelText: 'Name of the list',
+                    labelText: '词表名称',
                     helperText: '书名，或丛书名',
                   ),
                   // Share waits for a name.
@@ -776,7 +774,7 @@ class _ShareSheetState extends State<_ShareSheet> {
                         ? null
                         : () => Navigator.pop(context, (books: _books, name: _name.text.trim())),
                     icon: const Icon(Icons.ios_share_rounded, size: 20),
-                    label: Text('Share ${_n(words, 'word', 'words')}'),
+                    label: Text('分享 $words 个词'),
                   ),
                 ),
               ),
@@ -910,8 +908,8 @@ class _TakeInSheetState extends State<_TakeInSheet> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             SheetHeader(
-              'Add pronunciations',
-              subtitle: '${list.name} · ${_n(list.words.length, 'word', 'words')}',
+              '添加读音',
+              subtitle: '${list.name} · ${list.words.length} 个词',
               trailing: Icon(Icons.playlist_add_rounded, color: Skin.accentInkOf(context)),
             ),
             Padding(
@@ -925,7 +923,7 @@ class _TakeInSheetState extends State<_TakeInSheet> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: Gap.xl),
               child: ChoiceRow<bool>(
-                options: [(true, '每本书'), (false, widget.bookId != null ? 'This book' : 'Some books')],
+                options: [(true, '每本书'), (false, widget.bookId != null ? '这本书' : '部分书籍')],
                 value: _every,
                 onChanged: (v) => setState(() => _every = v),
               ),
@@ -944,7 +942,7 @@ class _TakeInSheetState extends State<_TakeInSheet> {
                       ),
                     ActionChip(
                       avatar: const Icon(Icons.add_rounded, size: 18),
-                      label: Text(_books.isEmpty ? 'Choose books' : 'More books'),
+                      label: Text(_books.isEmpty ? '选择书籍' : '更多书籍'),
                       onPressed: _choose,
                     ),
                   ],
@@ -956,7 +954,7 @@ class _TakeInSheetState extends State<_TakeInSheet> {
                 nothingPicked
                     ? 'Choose the books it is for: a series’ volumes, say.'
                     : [
-                        adds == 0 ? 'Nothing new to add' : '${_n(adds, 'word', 'words')} to add',
+                        adds == 0 ? '没有新词可添加' : '要添加 $adds 个词',
                         if (plan.same.isNotEmpty) '${plan.same.length} said so already',
                         if (plan.kept.isNotEmpty) '${plan.kept.length} kept as you say ${plan.kept.length == 1 ? 'it' : 'them'}',
                       ].join(' · '),
@@ -970,7 +968,7 @@ class _TakeInSheetState extends State<_TakeInSheet> {
                 action: FilledButton.icon(
                   onPressed: nothingPicked || adds == 0 ? null : () => Navigator.pop(context, _targets),
                   icon: const Icon(Icons.playlist_add_rounded, size: 20),
-                  label: Text(adds == 0 ? 'Add' : 'Add ${_n(adds, 'word', 'words')}'),
+                  label: Text(adds == 0 ? '添加' : '添加 $adds 个词'),
                 ),
               ),
             ),
@@ -1008,7 +1006,7 @@ class _BookPickerState extends State<_BookPicker> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const SheetHeader('Books it is for', subtitle: '例如丛书的各卷'),
+          const SheetHeader('适用于哪些书', subtitle: '例如丛书的各卷'),
           Padding(
             padding: const EdgeInsets.fromLTRB(Gap.xl, 0, Gap.xl, Gap.s),
             child: SearchField(hint: '查找书籍', onChanged: (v) => setState(() => _query = v)),
@@ -1039,7 +1037,7 @@ class _BookPickerState extends State<_BookPicker> {
               padding: const EdgeInsets.fromLTRB(Gap.xl, Gap.s, Gap.xl, Gap.m),
               child: FilledButton(
                 onPressed: () => Navigator.pop(context, _picked),
-                child: Text(_picked.isEmpty ? 'None' : 'For ${_n(_picked.length, 'book', 'books')}'),
+                child: Text(_picked.isEmpty ? '无' : '对 ${_picked.length} 本书'),
               ),
             ),
           ),
@@ -1062,21 +1060,21 @@ Future<void> _showTakenIn(BuildContext context, ImportPlan plan, String where) =
         final line = Skin.ui(size: 14.5, weight: FontWeight.w500, color: Skin.inkOn(ctx));
         final faint = Skin.ui(size: 13.5, weight: FontWeight.w400, color: Skin.inkFaintOn(ctx));
         return AlertDialog(
-          title: Text(added.isEmpty ? 'Nothing new to add' : 'Added ${_n(added.length, 'pronunciation', 'pronunciations')}'),
+          title: Text(added.isEmpty ? '没有新词可添加' : '已添加 ${added.length} 条读音'),
           content: SizedBox(
             width: double.maxFinite,
             child: ListView(
               shrinkWrap: true,
               children: [
                 if (added.isNotEmpty) ...[
-                  Text('For $where:', style: faint),
+                  Text('对 $where：', style: faint),
                   const SizedBox(height: Gap.xs),
                   for (final w in added.take(_listed)) Text('${w.word}  →  ${w.say}', style: line),
-                  if (added.length > _listed) Text('and ${added.length - _listed} more', style: faint),
+                  if (added.length > _listed) Text('还有 ${added.length - _listed} 个', style: faint),
                 ],
                 if (plan.same.isNotEmpty) ...[
                   const SizedBox(height: Gap.m),
-                  Text('${_n(plan.same.length, 'word was', 'words were')} said that way already.', style: faint),
+                  Text('其中 ${plan.same.length} 个词已经是这个读法。', style: faint),
                 ],
                 if (plan.kept.isNotEmpty) ...[
                   const SizedBox(height: Gap.m),
@@ -1088,8 +1086,8 @@ Future<void> _showTakenIn(BuildContext context, ImportPlan plan, String where) =
                   ),
                   const SizedBox(height: Gap.xs),
                   for (final k in plan.kept.take(_listed))
-                    Text('${k.theirs.word}  →  ${k.mine}  (the list: ${k.theirs.say})', style: line),
-                  if (plan.kept.length > _listed) Text('and ${plan.kept.length - _listed} more', style: faint),
+                    Text('${k.theirs.word}  →  ${k.mine}（词表：${k.theirs.say}）', style: line),
+                  if (plan.kept.length > _listed) Text('还有 ${plan.kept.length - _listed} 个', style: faint),
                 ],
               ],
             ),

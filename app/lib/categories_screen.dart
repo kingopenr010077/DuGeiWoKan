@@ -37,7 +37,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
   }
 
   Future<void> _add() async {
-    final name = await askText(context, title: '新分类', hint: 'For example: Favourites', action: 'Create');
+    final name = await askText(context, title: '新分类', hint: '例如：收藏', action: '创建');
     if (name == null) return;
     await widget.store.addCategory(name);
     await _load();
@@ -56,10 +56,10 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
     final count = idx.inCategory(c.id).length;
     final ok = await confirm(
       context,
-      title: 'Delete "${c.name}"?',
+      title: '删除“${c.name}”？',
       body: count == 0
-          ? 'The category is empty.'
-          : 'Its $count ${count == 1 ? 'book moves' : 'books move'} to "${rest.first.name}". No books are deleted.',
+          ? '这个分类是空的。'
+          : '其中的 $count 本书会移到“${rest.first.name}”。不会删除任何书。',
       action: '删除',
     );
     if (!ok) return;

@@ -337,15 +337,15 @@ class _ReaderSettingsSheetState extends State<_ReaderSettingsSheet> {
         const SizedBox(height: Gap.m),
         SpeedControl(prefs: _prefs, onChanged: _speedChanged, bookId: widget.controller.bookId),
         const SizedBox(height: Gap.xl),
-        const SectionTitle('Sleep timer'),
+        const SectionTitle('定时关闭'),
         const SizedBox(height: Gap.m),
         ChoiceRow<SleepChoice>(
           options: const [
-            (SleepChoice.off, 'Off'),
-            (SleepChoice.min15, '15 min'),
-            (SleepChoice.min30, '30 min'),
-            (SleepChoice.min60, '1 hour'),
-            (SleepChoice.chapterEnd, 'Chapter'),
+            (SleepChoice.off, '关闭'),
+            (SleepChoice.min15, '15 分钟'),
+            (SleepChoice.min30, '30 分钟'),
+            (SleepChoice.min60, '1 小时'),
+            (SleepChoice.chapterEnd, '本章结束'),
           ],
           value: _sleep,
           minSegment: 60,
@@ -367,13 +367,13 @@ class _ReaderSettingsSheetState extends State<_ReaderSettingsSheet> {
           _charactersCard(context),
         ],
         const SizedBox(height: Gap.xl),
-        const SectionTitle('Style'),
+        const SectionTitle('风格'),
         const SizedBox(height: Gap.m),
         _style(context),
         const SizedBox(height: Gap.l),
         _fineTuneSection(context),
         const SizedBox(height: Gap.xl),
-        const SectionTitle('Skip buttons'),
+        const SectionTitle('跳过按钮'),
         const SizedBox(height: Gap.m),
         ChoiceRow<SkipBy>(
           options: [for (final s in SkipBy.values) (s, s.label)],
@@ -386,8 +386,8 @@ class _ReaderSettingsSheetState extends State<_ReaderSettingsSheet> {
         ),
         const SizedBox(height: Gap.xs),
         Text(
-          '下一个和上一个按钮在耳机、锁屏和通知上的作用。'
-          'Previous starts the sentence again once it is under way.',
+          '耳机、锁屏和通知上的上一个、下一个按钮的作用。'
+          '正在朗读时，按“上一个”会从本句开头重读。',
           style: Skin.ui(size: 13, weight: FontWeight.w400, color: Skin.inkFaintOn(context)),
         ),
         if (widget.controller.bookId != null) ...[
@@ -403,14 +403,14 @@ class _ReaderSettingsSheetState extends State<_ReaderSettingsSheet> {
     final String title;
     final String detail;
     if (widget.controller.narrated) {
-      title = "Book's own narration";
-      detail = 'The recording that came with the book';
+      title = '书自带的朗读音轨';
+      detail = '随书附带的录音';
     } else if (!_catalog.loaded) {
-      title = 'Loading voices…';
+      title = '正在载入音色…';
       detail = '';
     } else if (v == null) {
-      title = 'No ${languageName(widget.controller.language)} voice';
-      detail = 'Tap to choose one or install one';
+      title = '没有${languageName(widget.controller.language)}音色';
+      detail = '点一下选择或安装音色';
     } else {
       title = '${v.languageLabel} · ${_catalog.friendlyName(v)}';
       detail = _availability(v);
@@ -468,7 +468,7 @@ class _ReaderSettingsSheetState extends State<_ReaderSettingsSheet> {
                   children: [
                     Text('对话', style: Skin.ui(size: 15, weight: FontWeight.w600, color: Skin.inkOn(context))),
                     Text(
-                      v == null ? 'In the same voice' : 'Words in quotation marks: ${_catalog.friendlyName(v)}',
+                      v == null ? '用同一种音色' : '引号里的字：${_catalog.friendlyName(v)}',
                       style: Skin.ui(size: 13, weight: FontWeight.w400, color: Skin.inkFaintOn(context)),
                     ),
                   ],
@@ -556,12 +556,12 @@ class _ReaderSettingsSheetState extends State<_ReaderSettingsSheet> {
                   children: [
                     Text(
                       words == 0
-                          ? 'Words said your way'
-                          : '${words == 1 ? '1 word' : '$words words'} said your way in this book',
+                          ? '按你的读法读'
+                          : '本书有 $words 个词按你的读法读',
                       style: Skin.ui(size: 15, weight: FontWeight.w600, color: Skin.inkOn(context)),
                     ),
                     Text(
-                      skips.isEmpty ? 'The voice skips no notes or symbols' : 'The voice skips ${skips.join(', ')}',
+                      skips.isEmpty ? '朗读时不跳过注释或符号' : '朗读时跳过 ${skips.join('、')}',
                       style: Skin.ui(size: 13, weight: FontWeight.w400, color: Skin.inkFaintOn(context)),
                     ),
                   ],
@@ -606,15 +606,15 @@ class _ReaderSettingsSheetState extends State<_ReaderSettingsSheet> {
                   Padding(
                     padding: const EdgeInsets.fromLTRB(Gap.xl, 0, Gap.xl, Gap.s),
                     child: Text(
-                      '本机一次只加载一个自然语音，因此第二个自然语音'
-                      'pauses at every quote while it loads. A phone voice switches at once.',
+                      '本机一次只加载一个自然语音，因此第二个自然语音在加载时会'
+                      '在每处引号停顿一下。系统语音则可以立刻切换。',
                       style: Skin.ui(size: 13, weight: FontWeight.w400, color: Skin.inkFaintOn(ctx)),
                     ),
                   ),
                 SheetAction(
                   icon: Icons.person_outline_rounded,
                   label: '同一个语音',
-                  detail: 'Everything in the narrator\'s voice',
+                  detail: '全部用旁白音色',
                   onTap: () => Navigator.pop(ctx, ''),
                 ),
                 for (final v in voices)
@@ -659,7 +659,7 @@ class _ReaderSettingsSheetState extends State<_ReaderSettingsSheet> {
         ),
         const SizedBox(height: Gap.s),
         Text(
-          active?.description ?? 'Custom: adjusted in Fine-tune.',
+          active?.description ?? '自定义：在某本书的“微调”里调整。',
           style: Skin.ui(size: 13.5, weight: FontWeight.w400, color: Skin.inkFaintOn(context)),
         ),
       ],
@@ -735,8 +735,8 @@ class _ReaderSettingsSheetState extends State<_ReaderSettingsSheet> {
       max: 12,
       display: '${pitch.toStringAsFixed(1)} st',
       note: pitch != 0 && google
-          ? 'For this voice only. Away from 0, Google reads with an older, rougher model of the voice.'
-          : 'For this voice only.',
+          ? '只对这个音色生效。偏离 0 时，Google 会用更旧、更粗糙的语音模型朗读。'
+          : '只对这个音色生效。',
       onChanged: (v) {
         set(v);
         widget.controller.onChanged(restart: false);
@@ -762,10 +762,10 @@ class _ReaderSettingsSheetState extends State<_ReaderSettingsSheet> {
       value: ms.toDouble(),
       min: -200,
       max: 400,
-      display: ms == 0 ? 'As heard' : '${ms > 0 ? '+' : ''}$ms ms',
+      display: ms == 0 ? '与听到的一致' : '${ms > 0 ? '+' : ''}$ms ms',
       note: bluetooth
-          ? 'For Bluetooth. Move it right if the highlight runs ahead of the voice.'
-          : "For the phone's speaker and wired headphones. Move it right if the highlight runs ahead of the voice.",
+          ? '给蓝牙耳机用。高亮快于声音时往右移。'
+          : '给手机外放和有线耳机用。高亮快于声音时往右移。',
       onChanged: set,
       onChangeEnd: (v) {
         set(v);
@@ -800,13 +800,13 @@ class _ReaderSettingsSheetState extends State<_ReaderSettingsSheet> {
         const SizedBox(height: Gap.s),
         if (_pitchRow(context) case final pitch?) pitch,
         _highlightTiming(),
-        row('Space between words', _s.wordGapMs.toDouble(), 0, 500, ' ms',
+        row('词间停顿', _s.wordGapMs.toDouble(), 0, 500, ' ms',
             (v) => _s.copyWith(wordGapMs: v.round())),
-        row('Pause at commas', p.commaMs.toDouble(), 0, 800, ' ms',
+        row('逗号处停顿', p.commaMs.toDouble(), 0, 800, ' ms',
             (v) => _s.copyWith(punctuation: p.copyWith(commaMs: v.round()))),
-        row('Pause between sentences', _s.sentencePauseMs.toDouble(), 0, 2000, ' ms',
+        row('句间停顿', _s.sentencePauseMs.toDouble(), 0, 2000, ' ms',
             (v) => _s.copyWith(sentencePauseMs: v.round())),
-        row('Pause between paragraphs', _s.paragraphPauseMs.toDouble(), 0, 3000, ' ms',
+        row('段间停顿', _s.paragraphPauseMs.toDouble(), 0, 3000, ' ms',
             (v) => _s.copyWith(paragraphPauseMs: v.round())),
         SwitchRow(
           title: '语速越快停顿越短',
@@ -881,11 +881,11 @@ class _ReaderSettingsSheetState extends State<_ReaderSettingsSheet> {
     }
 
     String bright(double v) => v < PageLight.below
-        ? 'Darker than the phone'
+        ? '比手机更暗'
         : '${((v - PageLight.below) / (1 - PageLight.below) * 100).round()}%';
-    String warm(double v) => v <= 0 ? 'Off' : '${(v * 100).round()}%';
+    String warm(double v) => v <= 0 ? '关闭' : '${(v * 100).round()}%';
     return [
-      const SectionTitle('Light'),
+      const SectionTitle('光线'),
       const SizedBox(height: Gap.m),
       LabeledSlider(
         label: '亮度',
@@ -893,7 +893,7 @@ class _ReaderSettingsSheetState extends State<_ReaderSettingsSheet> {
         min: 0,
         max: 1,
         display: brightness == null ? '跟随手机设置' : bright(brightness),
-        note: 'At its left end, darker than the phone goes.',
+        note: '拉到最左边，比手机能调到的最暗还要暗。',
         spoken: (v) => brightness == null && v == PageLight.resting ? '跟随手机设置' : bright(v),
         onChanged: (v) => set(to: v),
         onChangeEnd: (v) => set(to: v, keep: true),
@@ -904,7 +904,7 @@ class _ReaderSettingsSheetState extends State<_ReaderSettingsSheet> {
         min: 0,
         max: 1,
         display: warm(now.warmth),
-        note: 'Amber over the page, for reading at night.',
+        note: '给页面罩一层琥珀色，适合夜间阅读。',
         spoken: warm,
         onChanged: (v) => set(warmth: v),
         onChangeEnd: (v) => set(warmth: v, keep: true),
@@ -943,12 +943,12 @@ class _ReaderSettingsSheetState extends State<_ReaderSettingsSheet> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const SizedBox(height: Gap.xl),
-              const SectionTitle('Auto-scroll'),
+              const SectionTitle('自动滚动'),
               const SizedBox(height: Gap.m),
               StepperControl(
                 value: auto.label(pages: pages),
-                minusTooltip: pages ? 'Longer on each page' : 'Scroll slower',
-                plusTooltip: pages ? 'Shorter on each page' : 'Scroll faster',
+                minusTooltip: pages ? '每页停留更久' : '滚得更慢',
+                plusTooltip: pages ? '每页停留更短' : '滚得更快',
                 valueStyle: Skin.ui(size: 17, weight: FontWeight.w700, color: Skin.inkOn(context), tabular: true),
                 onMinus: auto.canSlowDown(pages: pages) ? () => auto.slowDown(pages: pages) : null,
                 onPlus: auto.canSpeedUp(pages: pages) ? () => auto.speedUp(pages: pages) : null,
@@ -956,9 +956,9 @@ class _ReaderSettingsSheetState extends State<_ReaderSettingsSheet> {
               const SizedBox(height: Gap.s),
               Text(
                 !can
-                    ? 'The real pages turn by themselves in pages: choose Pages above.'
-                    : '${pages ? 'A page turns by itself' : 'The page moves on by itself'} until the chapter ends, '
-                        'and a touch holds it a moment. Starting it stops the voice, and Play stops it.',
+                    ? '真实页面模式下会自动翻页：请在上方选择“页面”。'
+                    : '${pages ? '每页会自动翻过去' : '页面会自动往下滚'}，直到本章结束，'
+                        '手指一碰会停一会儿。开始自动滚动会停止朗读，按“播放”也会停止它。',
                 style: Skin.ui(size: 13, weight: FontWeight.w400, color: Skin.inkFaintOn(context)),
               ),
               const SizedBox(height: Gap.m),
@@ -976,7 +976,7 @@ class _ReaderSettingsSheetState extends State<_ReaderSettingsSheet> {
                           Navigator.of(context).maybePop();
                         },
                   icon: Icon(auto.on ? Icons.stop_rounded : Icons.play_arrow_rounded),
-                  label: Text(auto.on ? 'Stop auto-scroll' : 'Start auto-scroll'),
+                  label: Text(auto.on ? '停止自动滚动' : '开始自动滚动'),
                 ),
               ),
             ],
@@ -1144,18 +1144,18 @@ class ReadingControls extends StatelessWidget {
             onPick: (t) => _apply(() => prefs.pageTone = t.id),
           ),
           const SizedBox(height: Gap.xl),
-          const SectionTitle('Text size'),
+          const SectionTitle('字号'),
           const SizedBox(height: Gap.m),
           StepperControl(
             value: 'Aa',
-            minusTooltip: 'Smaller text',
-            plusTooltip: 'Larger text',
+            minusTooltip: '字小一点',
+            plusTooltip: '字大一点',
             valueStyle: Skin.page(context, size: prefs.textSize, font: prefs.bookFont, height: 1.2),
             onMinus: prefs.textSize > 14 ? () => _apply(() => prefs.textSize -= 1) : null,
             onPlus: prefs.textSize < 30 ? () => _apply(() => prefs.textSize += 1) : null,
           ),
           const SizedBox(height: Gap.xl),
-          const SectionTitle('Font'),
+          const SectionTitle('字体'),
           const SizedBox(height: Gap.m),
           ChoiceRow<BookFont>(
             options: [
@@ -1176,51 +1176,51 @@ class ReadingControls extends StatelessWidget {
           const SizedBox(height: Gap.xs),
           OwnFontRow(prefs: prefs, onChanged: onChanged),
           const SizedBox(height: Gap.xl),
-          const SectionTitle('Weight'),
+          const SectionTitle('字重'),
           const SizedBox(height: Gap.m),
           ChoiceRow<int>(
-            options: const [(300, 'Lighter'), (400, 'Regular'), (500, 'Medium'), (600, 'Bold')],
+            options: const [(300, '细'), (400, '常规'), (500, '中等'), (600, '粗')],
             value: prefs.textWeight,
             onChanged: (w) => _apply(() => prefs.textWeight = w),
           ),
           const SizedBox(height: Gap.xl),
-          const SectionTitle('Letter spacing'),
+          const SectionTitle('字距'),
           const SizedBox(height: Gap.m),
           ChoiceRow<double>(
-            options: const [(-0.3, 'Tight'), (0, 'Normal'), (0.6, 'Wide'), (1.2, 'Wider')],
+            options: const [(-0.3, '紧'), (0, '常规'), (0.6, '宽'), (1.2, '更宽')],
             value: prefs.letterSpacing,
             onChanged: (v) => _apply(() => prefs.letterSpacing = v),
           ),
           const SizedBox(height: Gap.xl),
-          const SectionTitle('Line spacing'),
+          const SectionTitle('行距'),
           const SizedBox(height: Gap.m),
           ChoiceRow<double>(
-            options: const [(1.45, 'Compact'), (1.6, 'Normal'), (1.8, 'Relaxed')],
+            options: const [(1.45, '紧凑'), (1.6, '常规'), (1.8, '宽松')],
             value: prefs.lineHeight,
             onChanged: (v) => _apply(() => prefs.lineHeight = v),
           ),
           const SizedBox(height: Gap.xl),
-          const SectionTitle('Margins'),
+          const SectionTitle('页边距'),
           const SizedBox(height: Gap.m),
           ChoiceRow<double>(
-            options: const [(14, 'Narrow'), (22, 'Normal'), (34, 'Wide')],
+            options: const [(14, '窄'), (22, '常规'), (34, '宽')],
             value: prefs.margin,
             onChanged: (v) => _apply(() => prefs.margin = v),
           ),
           const SizedBox(height: Gap.xl),
-          const SectionTitle('Paragraphs'),
+          const SectionTitle('段落'),
           const SizedBox(height: Gap.m),
           ChoiceRow<bool>(
-            options: const [(false, 'Spaced'), (true, 'Indented')],
+            options: const [(false, '间距'), (true, '首行缩进')],
             value: prefs.indent,
             onChanged: (v) => _apply(() => prefs.indent = v),
           ),
           if (showTheme) ...[
             const SizedBox(height: Gap.xl),
-            const SectionTitle('Theme'),
+            const SectionTitle('主题'),
             const SizedBox(height: Gap.m),
             ChoiceRow<ThemeMode>(
-              options: const [(ThemeMode.system, 'Phone'), (ThemeMode.light, 'Light'), (ThemeMode.dark, 'Dark')],
+              options: const [(ThemeMode.system, '跟随手机'), (ThemeMode.light, '浅色'), (ThemeMode.dark, '深色')],
               value: prefs.themeMode,
               onChanged: (m) => _apply(() => prefs.themeMode = m),
             ),
@@ -1370,7 +1370,7 @@ class _OwnFontRowState extends State<OwnFontRow> {
       // Changed: the font it replaces is not kept.
       if (await _use(file) && before != null && before != file) await OwnFonts.remove(root, before);
     } on Object {
-      if (mounted) showSnack(context, 'The font could not be added.');
+      if (mounted) showSnack(context, '这个字体添加不上。');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -1383,7 +1383,7 @@ class _OwnFontRowState extends State<OwnFontRow> {
     final ok = await OwnFonts.use(root, file);
     if (!mounted) return ok;
     if (!ok) {
-      showSnack(context, 'That font could not be read.');
+      showSnack(context, '这个字体读不出来。');
       return false;
     }
     _prefs
@@ -1542,7 +1542,7 @@ class _VoicePickerState extends State<_VoicePicker> {
       v.locale,
       regionLabel(v.region),
       _catalog.friendlyName(v),
-      v.networkRequired ? 'online network internet' : 'offline',
+      v.networkRequired ? '在线 网络 联网 online internet' : '离线 offline',
     ].join(' ').toLowerCase();
     return _query.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).every(hay.contains);
   }
@@ -1688,7 +1688,7 @@ class _VoicePickerState extends State<_VoicePicker> {
                             if (current != null) ...[
                               Padding(
                                 padding: const EdgeInsets.fromLTRB(Gap.xl, Gap.s, Gap.xl, Gap.s),
-                                child: Eyebrow(narrated ? 'Reads what the narration leaves out' : 'In use'),
+                                child: Eyebrow(narrated ? '朗读旁白之外的内容' : '正在使用'),
                               ),
                               _selectedCard(context, current),
                               const SizedBox(height: Gap.s),
@@ -1755,8 +1755,8 @@ class _VoicePickerState extends State<_VoicePicker> {
       return Padding(
         padding: const EdgeInsets.all(Gap.xl),
         child: Text(
-          'No voice or language goes by "$_query". Try a language ("Bengali"), a country ("India") '
-          'or "offline".',
+          '没有叫“$_query”的音色或语言。试试语言（如“Bengali”）、国家（如“India”）'
+          '或“offline”。',
           textAlign: TextAlign.center,
           style: Skin.label(context, size: 14),
         ),
@@ -1884,7 +1884,7 @@ class _VoicePickerState extends State<_VoicePicker> {
                 children: [
                   Text(_catalog.friendlyName(v),
                       style: Skin.ui(size: 16, weight: FontWeight.w600, color: Skin.inkOn(context))),
-                  if (note != 'Works offline')
+                  if (note != '离线可用')
                     Text(note, style: Skin.ui(size: 13, weight: FontWeight.w400, color: Skin.inkFaintOn(context))),
                 ],
               ),
@@ -1936,7 +1936,7 @@ class _VoicePickerState extends State<_VoicePicker> {
             const SizedBox(height: Gap.m),
             Text(
               '或在语音设置中安装（Google 语音服务，然后安装语音数据），'
-              'then come back.',
+              '然后回到这里。',
               style: Skin.ui(size: 14, weight: FontWeight.w400, color: Skin.inkSoftOn(context)),
             ),
             const SizedBox(height: Gap.l),
@@ -2001,7 +2001,7 @@ class _VoicePickerState extends State<_VoicePicker> {
             padding: const EdgeInsets.fromLTRB(Gap.xl - Gap.s, 0, Gap.xl, Gap.xs),
             child: Align(
               alignment: Alignment.centerLeft,
-              child: TextButton(onPressed: more, child: Text('All $total $label voices')),
+              child: TextButton(onPressed: more, child: Text('全部 $total 个 $label 音色')),
             ),
           ),
       ],
@@ -2067,8 +2067,8 @@ class _VoicePickerState extends State<_VoicePicker> {
         icon: Icons.key_rounded,
         label: '使用你自己密钥的语音',
         detail: keys.isEmpty
-            ? 'ElevenLabs, OpenAI, Google or Azure: add a key once, use its voices in any book'
-            : 'Keys: ${keys.join(', ')}. Their voices are listed above',
+            ? 'ElevenLabs、OpenAI、Google 或 Azure：添加一次密钥，就能在任何书里使用它们的音色'
+            : '密钥：${keys.join('、')}。它们的音色列在上方',
         onTap: () => _openKeyScreen(VoiceKeysScreen(
           selected: widget.controller.voiceName,
           language: _language,
@@ -2090,7 +2090,7 @@ class _VoicePickerState extends State<_VoicePicker> {
       return Padding(
         padding: inset ? const EdgeInsets.fromLTRB(Gap.xl, Gap.s, Gap.xl, 0) : EdgeInsets.zero,
         child: Text(
-          'No natural voices for $name yet; your phone\'s voice is used.',
+          '暂时没有 $name 的自然音色；先用手机自带的音色。',
           style: Skin.ui(size: 13, weight: FontWeight.w400, color: Skin.inkFaintOn(context)),
         ),
       );
@@ -2103,10 +2103,10 @@ class _VoicePickerState extends State<_VoicePicker> {
       padding: padding,
       child: SheetAction(
         icon: Icons.auto_awesome_rounded,
-        label: 'Natural voices for $name',
+        label: '$name 的自然语音',
         detail: here == 0
-            ? '$toGet to download: voices that sound like people, made on your phone'
-            : '$here on this phone${toGet == 0 ? '' : ', $toGet more to download'}',
+            ? '还有 $toGet 个可下载：像真人一样的声音，由你的手机生成'
+            : '这台手机上有 $here 个${toGet == 0 ? '' : '，还有 $toGet 个可下载'}',
         onTap: () => Navigator.of(context).push(
           MaterialPageRoute<void>(builder: (_) => NeuralVoicesScreen(language: _language)),
         ),
@@ -2156,9 +2156,9 @@ class _LanguagePill extends StatelessWidget {
 }
 
 String _availability(VoiceInfo v) {
-  if (!v.installed) return 'Downloads on first use';
-  if (v.networkRequired) return 'Needs internet';
-  return 'Works offline';
+  if (!v.installed) return '首次使用时下载';
+  if (v.networkRequired) return '需要联网';
+  return '离线可用';
 }
 
 /// "1.25", "1.5", "2" for speeds.

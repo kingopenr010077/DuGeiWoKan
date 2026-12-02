@@ -163,8 +163,8 @@ class _FilterSheetState extends State<_FilterSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SheetHeader(
-            'Show only',
-            subtitle: f.isEmpty ? 'All ${_books(books.length)}' : '$shown of ${_books(books.length)}',
+            '只看',
+            subtitle: f.isEmpty ? '全部 ${_books(books.length)}' : '$shown / ${_books(books.length)}',
           ),
           Flexible(
             child: SingleChildScrollView(
@@ -268,7 +268,7 @@ class _FilterSheetState extends State<_FilterSheet> {
   }
 }
 
-String _books(int n) => '$n ${n == 1 ? 'book' : 'books'}';
+String _books(int n) => '$n 本书';
 
 /// What [filter] narrows the shelf to, each as a label and how to take it
 /// away, for the pills over the shelf. Names come from [books], the books
@@ -313,7 +313,7 @@ class ActiveFilter extends StatelessWidget {
               itemBuilder: (context, i) {
                 final (label, without) = parts[i];
                 return Tooltip(
-                  message: 'Show more than $label',
+                  message: '显示多于 $label 的书',
                   child: Material(
                     color: Skin.capsuleOn(context),
                     shape: StadiumBorder(side: BorderSide(color: Skin.outlineOn(context))),
@@ -430,8 +430,8 @@ class _OrganiseSheetState extends State<_OrganiseSheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              SheetHeader('Tags and series', subtitle: widget.entry.title),
-              _section(context, 'Tags'),
+              SheetHeader('标签与系列', subtitle: widget.entry.title),
+              _section(context, '标签'),
               if (_all.isNotEmpty)
                 _pills([
                   for (final t in _all)
@@ -449,7 +449,7 @@ class _OrganiseSheetState extends State<_OrganiseSheet> {
                   textCapitalization: TextCapitalization.sentences,
                   textInputAction: TextInputAction.done,
                   decoration: InputDecoration(
-                    hintText: _all.isEmpty ? 'A tag, such as Favourites' : 'A new tag',
+                    hintText: _all.isEmpty ? '一个标签，例如“收藏”' : '新标签',
                     suffixIcon: IconButton(tooltip: '添加标签', icon: const Icon(Icons.add_rounded), onPressed: _addTag),
                   ),
                   onSubmitted: (_) => _addTag(),
@@ -530,7 +530,7 @@ Future<void> tagSelected(BuildContext context, LibraryStore store, Set<String> i
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SheetHeader('Tag ${_books(n)}'),
+          SheetHeader('给${_books(n)}加标签'),
           Flexible(
             child: ListView(
               shrinkWrap: true,
@@ -539,8 +539,8 @@ Future<void> tagSelected(BuildContext context, LibraryStore store, Set<String> i
                   SheetAction(
                     icon: onAll(t.name) ? Icons.check_circle_rounded : Icons.sell_outlined,
                     label: t.name,
-                    logName: 'a tag',
-                    detail: onAll(t.name) ? 'On ${n == 1 ? 'it' : 'all of them'}: tap to take it off' : _books(t.count),
+                    logName: '标签',
+                    detail: onAll(t.name) ? '已加在${n == 1 ? '它' : '全部'}上：点一下可取消' : _books(t.count),
                     onTap: () => Navigator.pop(ctx, t.name),
                   ),
                 SheetAction(icon: Icons.add_rounded, label: '新标签…', onTap: () => Navigator.pop(ctx, '')),
@@ -555,7 +555,7 @@ Future<void> tagSelected(BuildContext context, LibraryStore store, Set<String> i
   if (choice == null || !context.mounted) return;
   var tag = choice;
   if (tag.isEmpty) {
-    final typed = await askText(context, title: '新标签', hint: 'For example: Favourites', action: 'Add');
+    final typed = await askText(context, title: '新标签', hint: '例如：收藏', action: '添加');
     if (typed == null) return;
     tag = typed;
   }
@@ -563,7 +563,7 @@ Future<void> tagSelected(BuildContext context, LibraryStore store, Set<String> i
   await store.tagBooks(ids, tag, on: !off);
   if (context.mounted) {
     final name = tagNamed(tag, (await store.index()).entries);
-    if (context.mounted) showSnack(context, off ? 'Took "$name" off ${_books(n)}.' : 'Tagged ${_books(n)} "$name".', lift: 84);
+    if (context.mounted) showSnack(context, off ? '已从${_books(n)}上取消“$name”。' : '已给${_books(n)}加上“$name”。', lift: 84);
   }
 }
 
@@ -609,9 +609,9 @@ class _TagsSheetState extends State<_TagsSheet> {
   Future<void> _remove(String name, int count) async {
     final ok = await confirm(
       context,
-      title: 'Remove "$name"?',
-      body: 'It is taken off ${count == 1 ? 'the book' : 'the $count books'} it is on. The books stay.',
-      action: 'Remove',
+      title: '移除“$name”？',
+      body: '它会从所在的 ${count} 本书上取下来，书本身仍然保留。',
+      action: '移除',
     );
     if (!ok) return;
     await widget.store.renameTag(name, '');
@@ -697,7 +697,7 @@ Future<LibraryEntry?> showSeriesBooks(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SheetHeader(name, subtitle: '${_books(inOrder.length)} on your shelves'),
+          SheetHeader(name, subtitle: '书架上有 ${_books(inOrder.length)}'),
           Flexible(
             child: ListView(
               shrinkWrap: true,
@@ -812,7 +812,7 @@ class _DuplicatesSheetState extends State<_DuplicatesSheet> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             SheetHeader(
-              _groups.length == 1 ? 'These look like one book' : 'Books that look alike',
+              _groups.length == 1 ? '这些看起来是同一本书' : '看起来相同的书',
               subtitle: '移除一个副本，或全部保留',
             ),
             Flexible(

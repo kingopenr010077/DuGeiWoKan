@@ -84,10 +84,10 @@ class _StatsScreenState extends State<StatsScreen> {
                   Text(b.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: Skin.label(context, size: 14.5, color: Skin.inkOn(context))),
                   Text(
                     plan == null
-                        ? 'Its day to finish by has passed'
+                        ? '原定的完成日期已经过去了'
                         : done
-                            ? "Today's ${plan.minutesPerDay} min done · ${plan.daysLeft} days left"
-                            : '$today of ${plan.minutesPerDay} min today · ${plan.daysLeft} days left',
+                            ? "今天的 ${plan.minutesPerDay} 分钟已完成 · 还剩 ${plan.daysLeft} 天"
+                            : '今天 $today / ${plan.minutesPerDay} 分钟 · 还剩 ${plan.daysLeft} 天',
                     style: Skin.meta(context, size: 10.5),
                   ),
                 ],
@@ -143,10 +143,10 @@ class _StatsScreenState extends State<StatsScreen> {
                                   children: [
                                     DotText('$streak', dot: 9, color: ink, off: ink.withValues(alpha: 0.07)),
                                     const SizedBox(height: Gap.m),
-                                    Text(streak == 1 ? 'DAY STREAK' : 'DAYS STREAK', style: Skin.meta(context)),
+                                    Text('连续阅读天数', style: Skin.meta(context)),
                                     if (best > streak) ...[
                                       const SizedBox(height: 2),
-                                      Text('BEST $best', style: Skin.meta(context, size: 10)),
+                                      Text('最长 $best 天', style: Skin.meta(context, size: 10)),
                                     ],
                                   ],
                                 ),
@@ -170,31 +170,31 @@ class _StatsScreenState extends State<StatsScreen> {
                     ),
                     ..._finishing(context),
                     const SizedBox(height: Gap.l),
-                    const SectionTitle('This week'),
+                    const SectionTitle('本周'),
                     const SizedBox(height: Gap.m),
                     _card(context, _WeekBars(minutes: week, goal: goal, color: accent)),
                     const SizedBox(height: Gap.l),
-                    const SectionTitle('Twenty weeks'),
+                    const SectionTitle('最近二十周'),
                     const SizedBox(height: Gap.m),
                     _card(context, _YearDots(stats: _stats, color: ink)),
                     const SizedBox(height: Gap.l),
-                    const SectionTitle('All told'),
+                    const SectionTitle('累计'),
                     const SizedBox(height: Gap.m),
                     _card(
                       context,
                       Wrap(
                         runSpacing: Gap.l,
                         children: [
-                          _figure(context, _hours(totals.listenMs), 'listened'),
-                          _figure(context, _hours(totals.readMs), 'read'),
-                          _figure(context, _thousands(totals.words), 'words heard'),
-                          _figure(context, '${totals.chapters}', totals.chapters == 1 ? 'chapter finished' : 'chapters finished'),
+                          _figure(context, _hours(totals.listenMs), '收听'),
+                          _figure(context, _hours(totals.readMs), '阅读'),
+                          _figure(context, _thousands(totals.words), '听过的词数'),
+                          _figure(context, '${totals.chapters}', '读完章节'),
                         ],
                       ),
                     ),
                     if (top.isNotEmpty) ...[
                       const SizedBox(height: Gap.l),
-                      const SectionTitle('Most read'),
+                      const SectionTitle('读得最多'),
                       const SizedBox(height: Gap.s),
                       for (final e in top.take(5)) _bookRow(context, e.key, e.value),
                     ],
@@ -206,8 +206,8 @@ class _StatsScreenState extends State<StatsScreen> {
                     ),
                     const SizedBox(height: Gap.l),
                     Text(
-                      'A day counts toward the streak with $goal minutes of listening or reading. '
-                      'Days start at 4 am, so late nights count toward the day before.',
+                      '每天收听或阅读满 $goal 分钟，就算作连续天数的一天。'
+                      '一天从凌晨 4 点开始，所以熬夜也算在前一天。',
                       style: Skin.ui(size: 13, weight: FontWeight.w400, color: Skin.inkFaintOn(context)),
                     ),
                   ],
@@ -259,7 +259,7 @@ class _StatsScreenState extends State<StatsScreen> {
           SizedBox(width: 34, child: book == null ? null : BookCover(entry: book, width: 34, titled: false)),
           const SizedBox(width: Gap.m),
           Expanded(
-            child: Text(book?.title ?? 'A book no longer here',
+            child: Text(book?.title ?? '这本书已不在书库',
                 maxLines: 1, overflow: TextOverflow.ellipsis, style: Skin.title(context, size: 16)),
           ),
           Text(_hours(ms), style: Skin.meta(context)),
@@ -301,7 +301,7 @@ class _TodayRing extends StatelessWidget {
             ),
           ),
           const SizedBox(height: Gap.xs),
-          Text(minutes >= goal ? 'DONE TODAY' : 'OF $goal MIN TODAY', style: Skin.meta(context, size: 9.5)),
+          Text(minutes >= goal ? '今日完成' : '今日 $goal 分钟', style: Skin.meta(context, size: 9.5)),
         ],
       );
 }

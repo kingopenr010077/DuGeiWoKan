@@ -56,10 +56,9 @@ ProblemReport problemReport({
   final versions = {for (final e in earlier.reversed) e.version}.toList();
   final olderLine = earlier.isEmpty
       ? null
-      : '${earlier.length == 1 ? 'One error' : '${earlier.length} errors'} from '
-          '${versions.length == 1 ? '读给我看 ${versions.single}' : 'older versions (${versions.join(', ')})'} '
-          '${earlier.length == 1 ? 'is' : 'are'} kept on the phone, left out here: '
-          'fixed since, or not met again in $version.';
+      : '另有 ${earlier.length} 条来自'
+          '${versions.length == 1 ? '读给我看 ${versions.single}' : '更早版本（${versions.join('、')}）'}'
+          '的错误保存在手机上，这里没有列出：它们已经修复，或者在 $version 里没有再出现。';
   final app = version.isEmpty ? '读给我看' : '读给我看 $version';
   final title = 'Problem in $app';
   final name = device == null ? '' : deviceName(device);
@@ -83,12 +82,12 @@ ProblemReport problemReport({
       '### Last errors',
       '',
       if (current.isEmpty && earlier.isEmpty)
-        'None: the error log on this phone is empty.'
+        '无：这台手机上的错误日志是空的。'
       else if (current.isEmpty)
-        'None from this version.'
+        '这个版本没有错误。'
       else if (shown.isEmpty)
-        'The log on the phone holds ${current.length == 1 ? 'one error' : '${current.length} errors'}, '
-            'but even the newest is too long to send this way.'
+        '手机上的日志有 ${current.length} 条错误，'
+            '但连最新的一条都太长，无法用这种方式发送。'
       else ...[
         "From the error log 读给我看 keeps on the phone, newest first. It never holds a book's title or text.",
         '',
@@ -100,8 +99,8 @@ ProblemReport problemReport({
         '```',
         if (left > 0) ...[
           '',
-          '${left == 1 ? 'One older error is' : '$left older errors are'} kept on the phone, '
-              'left out here to keep this short.',
+          '还有 $left 条更早的错误保存在手机上，'
+              '为了让这份报告简短，这里没有列出。',
         ],
       ],
       if (olderLine != null) ...['', olderLine],
@@ -192,8 +191,8 @@ class ProblemReportSheet extends StatelessWidget {
       showSnack(
         context,
         playBuild
-            ? 'No email app on this phone would open it. Copy the report and send it to $reportEmail.'
-            : 'No browser on this phone would open it. Copy the report instead.',
+            ? '这台手机上没有邮件应用能打开它。请复制报告，发送到 $reportEmail。'
+            : '这台手机上没有浏览器能打开它。请改为复制报告。',
       );
     }
   }
@@ -211,10 +210,10 @@ class ProblemReportSheet extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: Gap.xl),
                 child: Text(
                   playBuild
-                      ? 'This is the whole report, word for word. Open it as an email and it is filled '
-                          'in there, for you to read, change and send yourself.'
-                      : 'This is the whole report, word for word. Open GitHub and it is filled in there, '
-                          'for you to read, change and send yourself.',
+                      ? '这是完整的报告原文。点“用邮件打开”后，内容会自动填入邮件，'
+                          '你可以先阅读、修改，再自己发送。'
+                      : '这是完整的报告原文。点“在 GitHub 打开”后，内容会自动填入，'
+                          '你可以先阅读、修改，再自己提交。',
                   style: Skin.ui(size: 14, weight: FontWeight.w400, color: Skin.inkSoftOn(context))
                       .copyWith(height: 1.4),
                 ),
@@ -253,7 +252,7 @@ class ProblemReportSheet extends StatelessWidget {
                       child: FilledButton.icon(
                         onPressed: () => unawaited(_open(context)),
                         icon: const Icon(playBuild ? Icons.mail_outline_rounded : Icons.open_in_new_rounded, size: 18),
-                        label: const Text(playBuild ? 'Open as email' : 'Open GitHub'),
+                        label: Text(playBuild ? '用邮件打开' : '在 GitHub 打开'),
                       ),
                     ),
                   ],

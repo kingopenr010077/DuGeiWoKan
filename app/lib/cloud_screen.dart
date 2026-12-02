@@ -76,19 +76,19 @@ class _CloudVoicesScreenState extends State<CloudVoicesScreen> {
   };
 
   static const _how = {
-    CloudService.openai: 'On platform.openai.com: API keys, Create new secret key. OpenAI bills the account it belongs to, '
-        'so it needs a payment method or credit there.',
-    CloudService.google: 'In the Google Cloud console: turn on the Cloud Text-to-Speech API for a project, then Credentials, '
-        'Create credentials, API key (best restricted to that API). Each month the first million or more characters are free.',
-    CloudService.azure: 'On portal.azure.com: create a Speech resource (the free F0 tier gives half a million characters a month), '
-        'then Keys and Endpoint: copy Key 1 and the Location, as "westeurope".',
+    CloudService.openai: '在 platform.openai.com 的“API keys”里点“Create new secret key”。'
+        'OpenAI 会向密钥所属账号收费，所以账号里需要有付款方式或余额。',
+    CloudService.google: '在 Google Cloud 控制台里为项目开启 Cloud Text-to-Speech API，'
+        '再到“凭据 → 创建凭据 → API 密钥”（最好限制为该 API）。每月前一百万字符起免费。',
+    CloudService.azure: '在 portal.azure.com 创建一个“语音”资源（免费的 F0 档每月 50 万字符），'
+        '再到“密钥和终结点”复制“密钥 1”和区域，例如“westeurope”。',
   };
 
   static const _price = {
-    CloudService.openai: 'About \$15 for a million characters (a long novel), \$30 with TTS-1 HD.',
-    CloudService.google: 'Standard voices about \$4 a million characters, Neural2 and WaveNet about \$16, Chirp HD \$30; '
-        'a free allowance every month.',
-    CloudService.azure: 'About \$15 a million characters; the free tier covers half a million a month.',
+    CloudService.openai: '一百万字符约 15 美元（一部长篇小说），TTS-1 HD 约 30 美元。',
+    CloudService.google: '标准音色一百万字符约 4 美元，Neural2 和 WaveNet 约 16 美元，Chirp HD 约 30 美元；'
+        '每月还有免费额度。',
+    CloudService.azure: '一百万字符约 15 美元；免费档每月可覆盖 50 万字符。',
   };
 
   Future<void> _saveKey() async {
@@ -114,8 +114,8 @@ class _CloudVoicesScreenState extends State<CloudVoicesScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text('Remove the ${s.label} key?'),
-        content: const Text("Its voices leave the voice list, and a book read in one goes back to the phone's voice. "
-            'Sentences kept on the phone stay until you clear them.'),
+        content: const Text('它的音色会从音色列表中消失，用它的音色朗读的书会改用手机自带的音色。'
+            '已保存在手机上的句子会保留，直到你清除它们。'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('保留')),
           FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('移除')),
@@ -172,10 +172,10 @@ class _CloudVoicesScreenState extends State<CloudVoicesScreen> {
                   padding: EdgeInsets.fromLTRB(Gap.page, 0, Gap.page, Gap.xxl + MediaQuery.viewPaddingOf(context).bottom),
                   children: [
                     Text(
-                      '用你自己的密钥通过 OpenAI、Google 或 Microsoft 语音朗读，费用由你在这些平台的账号支付：'
-                      'a tenth of ElevenLabs\' price or less. 读给我看 has no account of its own: the sentences '
-                      'being read go from your phone straight to the service, and nowhere else. Each is made once '
-                      'and kept on the phone, so hearing it again, at any speed, costs nothing more.',
+                      '用你自己的密钥通过 OpenAI、Google 或 Microsoft 语音朗读，费用由你在这些平台的账号支付，'
+                      '只有 ElevenLabs 价格的十分之一甚至更少。读给我看 没有自己的账号：'
+                      '要读的句子从你的手机直接发往对应服务，不会发到别处。每句只合成一次并保存在手机上，'
+                      '再听、以任何速度听都不再花钱。',
                       style: soft,
                     ),
                     const SizedBox(height: Gap.l),
@@ -277,8 +277,8 @@ class _CloudVoicesScreenState extends State<CloudVoicesScreen> {
                         Padding(
                           padding: const EdgeInsets.only(bottom: Gap.s),
                           child: Text(
-                              'OpenAI\'s voices read every language; they sound most at home in English. '
-                              'The words are lit as measured from the speech, a little less exactly than with other voices.',
+                              'OpenAI 的音色能读各种语言，但英文最自然。'
+                              '文字高亮是根据语音反推的，比别的音色稍不那么精确。',
                               style: faint),
                         ),
                       if (voices.isEmpty) Text('这里没有语音。', style: faint),
@@ -328,7 +328,7 @@ class _CloudVoicesScreenState extends State<CloudVoicesScreen> {
       Text('${m.note}.', style: faint),
       if (m == OpenAiModel.mini) ...[
         const SizedBox(height: Gap.l),
-        const SectionTitle('Narration style'),
+        const SectionTitle('朗读风格'),
         TextField(
           controller: _style,
           minLines: 2,

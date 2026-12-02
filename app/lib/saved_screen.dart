@@ -89,12 +89,12 @@ class _SavedScreenState extends State<SavedScreen> {
   /// puts them back.
   Future<void> _clearGone(List<Mark> gone) async {
     final quotes = _kind == MarkKind.quote;
-    final what = quotes ? (gone.length == 1 ? 'quote' : 'quotes') : (gone.length == 1 ? 'bookmark' : 'bookmarks');
+    final what = quotes ? '条摘录' : '个书签';
     final ok = await confirm(
       context,
       title: 'Clear ${gone.length} $what?',
-      body: 'They are from books no longer in your library. Their words go with them.',
-      action: 'Clear',
+      body: '它们来自已不在书库里的书，其中的文字也随之而去。',
+      action: '清除',
     );
     if (!ok || !mounted) return;
     await _marks.removeAll({for (final m in gone) m.id});
@@ -102,7 +102,7 @@ class _SavedScreenState extends State<SavedScreen> {
     showSnack(
       context,
       'Cleared ${gone.length} $what.',
-      actionLabel: 'Undo',
+      actionLabel: '撤销',
       onAction: () => unawaited(_marks.restoreAll(gone)),
     );
   }
@@ -112,7 +112,7 @@ class _SavedScreenState extends State<SavedScreen> {
     if (!mounted) return;
     final entry = _books[m.bookId];
     if (entry == null) {
-      showSnack(context, 'That book is no longer in your library.');
+      showSnack(context, '这本书已不在你的书库里。');
       return;
     }
     await openBook(context, widget.store, entry, at: m);
@@ -140,7 +140,7 @@ class _SavedScreenState extends State<SavedScreen> {
     if (!mounted) return;
     showSnack(
       context,
-      m.kind == MarkKind.quote ? 'Quote removed.' : 'Bookmark removed.',
+      m.kind == MarkKind.quote ? '摘录已删除。' : '书签已删除。',
       actionLabel: 'Undo',
       onAction: () {
         _back = m.id;
@@ -204,7 +204,7 @@ class _SavedScreenState extends State<SavedScreen> {
               if (mine.length > 6)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(Gap.page, 0, Gap.page, Gap.m),
-                  child: SearchField(hint: 'Search what you saved', onChanged: (v) => setState(() => _query = v)),
+                  child: SearchField(hint: '搜索你保存的内容', onChanged: (v) => setState(() => _query = v)),
                 ),
               Expanded(
                 // Quotes and bookmarks fade into each other's place.
@@ -216,12 +216,11 @@ class _SavedScreenState extends State<SavedScreen> {
                       ? EmptyState(
                           icon: _kind == MarkKind.quote ? Icons.format_quote_rounded : Icons.bookmark_border_rounded,
                           title: q.isNotEmpty
-                              ? 'Nothing matches'
-                              : (_kind == MarkKind.quote ? 'No quotes yet' : 'No bookmarks yet'),
+                              ? '没有匹配的内容'
+                              : (_kind == MarkKind.quote ? '还没有摘录' : '还没有书签'),
                           body: q.isNotEmpty
-                              ? 'Try other words.'
-                              : 'Press and hold a sentence while reading, or tap Save on the player or the lock '
-                                  'screen while listening.',
+                              ? '换个词试试。'
+                              : '阅读时长按一句话，或在收听时点播放器、锁屏上的“保存”。',
                         )
                       : ListView(
                           padding: EdgeInsets.fromLTRB(
@@ -296,7 +295,7 @@ class _SavedScreenState extends State<SavedScreen> {
   /// with Clear for all of them.
   Widget _goneRow(BuildContext context, List<Mark> gone) {
     final quotes = _kind == MarkKind.quote;
-    final what = quotes ? (gone.length == 1 ? 'quote is' : 'quotes are') : (gone.length == 1 ? 'bookmark is' : 'bookmarks are');
+    final what = quotes ? '条摘录' : '个书签';
     return Padding(
       padding: const EdgeInsets.only(top: Gap.xs),
       child: Material(
@@ -310,7 +309,7 @@ class _SavedScreenState extends State<SavedScreen> {
               const SizedBox(width: Gap.m),
               Expanded(
                 child: Text(
-                  '${gone.length} $what from books no longer in your library',
+                  '来自已不在书库中的 ${gone.length} $what',
                   style: Skin.ui(size: 14, weight: FontWeight.w500, color: Skin.inkSoftOn(context)),
                 ),
               ),
@@ -414,7 +413,7 @@ class _SavedScreenState extends State<SavedScreen> {
                       children: [
                         if (m.kind == MarkKind.quote)
                           IconButton(
-                            tooltip: m.note == null ? 'Add a note' : 'Change the note',
+                            tooltip: m.note == null ? '加一条笔记' : '修改笔记',
                             icon: Icon(Icons.edit_note_rounded, size: 22, color: Skin.inkSoftOn(context)),
                             onPressed: () => unawaited(_editNote(m)),
                           ),
@@ -477,11 +476,11 @@ class _SavedScreenState extends State<SavedScreen> {
     // Kept in UTC; said on this phone's own calendar.
     final t = saved.toLocal();
     final days = DateTime.now().difference(t).inDays;
-    if (days == 0) return 'today';
-    if (days == 1) return 'yesterday';
-    if (days < 7) return '$days days ago';
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    return '${t.day} ${months[t.month - 1]}';
+    if (days == 0) return '今天';
+    if (days == 1) return '昨天';
+    if (days < 7) return '$days 天前';
+    const months = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'];
+    return '${months[t.month - 1]}${t.day}日';
   }
 }
 

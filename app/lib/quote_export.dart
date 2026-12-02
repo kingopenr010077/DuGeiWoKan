@@ -142,7 +142,7 @@ String exportFileName(String title) {
 Future<void> exportQuotes(BuildContext context, List<BookQuotes> books, {required String fileName}) async {
   final count = books.fold<int>(0, (n, b) => n + b.quotes.length);
   if (count == 0) {
-    showSnack(context, 'No quotes to export.');
+    showSnack(context, '没有可导出的摘录。');
     return;
   }
   final prefs = ListeningPrefs.loaded ?? ListeningPrefs.memory;
@@ -156,12 +156,12 @@ Future<void> exportQuotes(BuildContext context, List<BookQuotes> books, {require
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SheetHeader('导出为 Markdown', subtitle: '$count ${count == 1 ? 'quote' : 'quotes'}'),
+          SheetHeader('导出为 Markdown', subtitle: '$count 条摘录'),
           SheetAction(
             icon: Icons.save_alt_rounded,
-            label: known == null ? 'Save as a file' : 'Save to ${known.name}',
-            logName: known == null ? null : 'Save to a folder',
-            detail: known == null ? 'In a folder on your phone or in Drive' : fileName,
+            label: known == null ? '保存为文件' : '保存到 ${known.name}',
+            logName: known == null ? null : '保存到文件夹',
+            detail: known == null ? '保存在手机上的文件夹或云盘里' : fileName,
             onTap: () => Navigator.pop(ctx, 'save'),
           ),
           if (known != null)
@@ -173,7 +173,7 @@ Future<void> exportQuotes(BuildContext context, List<BookQuotes> books, {require
           SheetAction(
             icon: Icons.copy_rounded,
             label: '复制',
-            detail: 'To paste into notes, a document or an email',
+            detail: '可粘贴到笔记、文档或邮件里',
             onTap: () => Navigator.pop(ctx, 'copy'),
           ),
           const SizedBox(height: Gap.s),
@@ -185,7 +185,7 @@ Future<void> exportQuotes(BuildContext context, List<BookQuotes> books, {require
   final markdown = quotesMarkdown(books);
   if (how == 'copy') {
     await Clipboard.setData(ClipboardData(text: markdown));
-    if (context.mounted) showSnack(context, 'Copied as Markdown.');
+    if (context.mounted) showSnack(context, '已按 Markdown 复制。');
     return;
   }
   const folders = Folders();

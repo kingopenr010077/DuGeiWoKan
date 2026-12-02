@@ -68,7 +68,7 @@ class AutoScroll extends ChangeNotifier {
   }
 
   /// "24 lines a minute", or in [pages] "A page every 30 s".
-  String label({required bool pages}) => pages ? 'A page every ${waitLabel(seconds)}' : '$lines lines a minute';
+  String label({required bool pages}) => pages ? '每 ${waitLabel(seconds)}一页' : '每分钟 $lines 行';
 
   /// A step faster: more lines a minute, or in [pages] less time on each.
   bool canSpeedUp({required bool pages}) =>
@@ -136,7 +136,7 @@ class AutoScrollPill extends StatelessWidget {
                 children: [
                   auto.held
                       ? button('继续', Icons.play_arrow_rounded, auto.goOn, color: Skin.accentMarkOf(context))
-                      : button('Pause auto-scroll', Icons.pause_rounded, auto.hold, color: Skin.accentMarkOf(context)),
+                      : button('暂停自动滚动', Icons.pause_rounded, auto.hold, color: Skin.accentMarkOf(context)),
                   Flexible(
                     child: Text(
                       auto.label(pages: pages),
@@ -145,11 +145,11 @@ class AutoScrollPill extends StatelessWidget {
                       style: Skin.ui(size: 13, weight: FontWeight.w600, color: onDark),
                     ),
                   ),
-                  button(pages ? 'Longer on each page' : 'Scroll slower', Icons.remove_rounded,
+                  button(pages ? '每页停留更久' : '滚得更慢', Icons.remove_rounded,
                       auto.canSlowDown(pages: pages) ? () => auto.slowDown(pages: pages) : null),
-                  button(pages ? 'Shorter on each page' : 'Scroll faster', Icons.add_rounded,
+                  button(pages ? '每页停留更短' : '滚得更快', Icons.add_rounded,
                       auto.canSpeedUp(pages: pages) ? () => auto.speedUp(pages: pages) : null),
-                  button('Stop auto-scroll', Icons.close_rounded, auto.stop),
+                  button('停止自动滚动', Icons.close_rounded, auto.stop),
                 ],
               ),
             ),

@@ -18,9 +18,9 @@ Future<OwnColours?> showOwnColours(BuildContext context, OwnColours start) => sh
 
 /// The three colours a reader picks.
 enum OwnPart {
-  page('Page'),
-  accent('Accent'),
-  ink('Text');
+  page('页面'),
+  accent('强调色'),
+  ink('文字');
 
   const OwnPart(this.label);
 
@@ -31,42 +31,42 @@ enum OwnPart {
 /// suit the page.
 const ownSwatches = {
   OwnPart.page: [
-    ('Paper', Color(0xFFF3EBDD)),
-    ('White', Color(0xFFFBFAF6)),
-    ('Mint', Color(0xFFD4E6D8)),
-    ('Sky', Color(0xFFD6E4EE)),
-    ('Lilac', Color(0xFFE6DFF2)),
-    ('Rose', Color(0xFFF2E0E1)),
-    ('Sand', Color(0xFFE9DAC1)),
-    ('Forest', Color(0xFF16241C)),
-    ('Slate', Color(0xFF283039)),
-    ('Night', Color(0xFF141B2B)),
-    ('Plum', Color(0xFF241B2A)),
-    ('Black', Color(0xFF000000)),
+    ('纸张', Color(0xFFF3EBDD)),
+    ('白色', Color(0xFFFBFAF6)),
+    ('薄荷', Color(0xFFD4E6D8)),
+    ('天蓝', Color(0xFFD6E4EE)),
+    ('淡紫', Color(0xFFE6DFF2)),
+    ('玫瑰', Color(0xFFF2E0E1)),
+    ('沙色', Color(0xFFE9DAC1)),
+    ('森林', Color(0xFF16241C)),
+    ('石板', Color(0xFF283039)),
+    ('夜色', Color(0xFF141B2B)),
+    ('梅子', Color(0xFF241B2A)),
+    ('黑色', Color(0xFF000000)),
   ],
   OwnPart.accent: [
-    ('Amber', Color(0xFFE07B39)),
-    ('Coral', Color(0xFFE8805E)),
-    ('Red', Color(0xFFD64B3F)),
-    ('Rose', Color(0xFFE05C8B)),
-    ('Violet', Color(0xFF9B6CEB)),
-    ('Indigo', Color(0xFF5D6FE8)),
-    ('Blue', Color(0xFF3A8FDB)),
-    ('Teal', Color(0xFF1FA39A)),
-    ('Green', Color(0xFF4CA857)),
-    ('Olive', Color(0xFF9AA33A)),
-    ('Gold', Color(0xFFD9A62B)),
-    ('Brown', Color(0xFF9A6A43)),
+    ('琥珀', Color(0xFFE07B39)),
+    ('珊瑚', Color(0xFFE8805E)),
+    ('红', Color(0xFFD64B3F)),
+    ('玫瑰', Color(0xFFE05C8B)),
+    ('紫罗兰', Color(0xFF9B6CEB)),
+    ('靛蓝', Color(0xFF5D6FE8)),
+    ('蓝', Color(0xFF3A8FDB)),
+    ('青绿', Color(0xFF1FA39A)),
+    ('绿', Color(0xFF4CA857)),
+    ('橄榄', Color(0xFF9AA33A)),
+    ('金', Color(0xFFD9A62B)),
+    ('棕', Color(0xFF9A6A43)),
   ],
   OwnPart.ink: [
-    ('Ink', Color(0xFF14170F)),
-    ('Brown', Color(0xFF3B2B19)),
-    ('Navy', Color(0xFF1D2840)),
-    ('Plum', Color(0xFF3A2440)),
-    ('Cream', Color(0xFFF2EADA)),
-    ('White', Color(0xFFFFFFFF)),
-    ('Stone', Color(0xFFB9B2A0)),
-    ('Sand', Color(0xFFE8D9B8)),
+    ('墨色', Color(0xFF14170F)),
+    ('棕', Color(0xFF3B2B19)),
+    ('藏青', Color(0xFF1D2840)),
+    ('梅子', Color(0xFF3A2440)),
+    ('奶油', Color(0xFFF2EADA)),
+    ('白色', Color(0xFFFFFFFF)),
+    ('灰石', Color(0xFFB9B2A0)),
+    ('沙色', Color(0xFFE8D9B8)),
   ],
 };
 
@@ -245,13 +245,13 @@ class _Adjusted extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     double tone(Color c) => Hct.fromInt(c.toARGB32()).tone;
-    String way(Color from, Color to) => tone(to) < tone(from) ? 'darker' : 'lighter';
+    String way(Color from, Color to) => tone(to) < tone(from) ? '更深' : '更浅';
     final said = [
       if (made.page != null)
-        'Text cannot be read on a page of that shade, so the nearest one it can is used.',
-      if (made.ink != null) 'The text is ${way(chosen.ink!, made.ink!)} than you chose, so it reads on this page.',
+        '在这个深浅的页面上看不清文字，所以采用了最接近、但能看清的一种。',
+      if (made.ink != null) '文字比你选的颜色${way(chosen.ink!, made.ink!)}一些，这样才能在这个页面上看清。',
       if (made.accent != null)
-        'The accent is ${way(chosen.accent, made.accent!)} than you chose, so it shows on this page.',
+        '强调色比你选的颜色${way(chosen.accent, made.accent!)}一些，这样才能在这个页面上显示出来。',
     ];
     return Row(
       children: [
@@ -261,7 +261,7 @@ class _Adjusted extends StatelessWidget {
           child: Text(said.join(' '),
               style: Skin.ui(size: 13.5, weight: FontWeight.w400, color: Skin.inkSoftOn(context))),
         ),
-        TextButton(onPressed: onUse, child: Text(said.length > 1 ? 'Use these shades' : 'Use this shade')),
+        TextButton(onPressed: onUse, child: Text(said.length > 1 ? '采用这些深浅' : '采用这个深浅')),
       ],
     );
   }
@@ -278,13 +278,13 @@ class _Swatches extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final noun = part.label.toLowerCase();
+    final noun = part.label;
     return Wrap(
       spacing: Gap.s,
       runSpacing: Gap.s,
       children: [
-        if (part == OwnPart.ink) _swatch(context, 'Automatic text', null),
-        for (final (name, c) in ownSwatches[part]!) _swatch(context, '$name $noun', c),
+        if (part == OwnPart.ink) _swatch(context, '自动文字颜色', null),
+        for (final (name, c) in ownSwatches[part]!) _swatch(context, '$name$noun', c),
       ],
     );
   }

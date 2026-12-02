@@ -60,7 +60,7 @@ class _NoteLogSheetState extends State<NoteLogSheet> {
       final header = await widget.header();
       const svc = SpeechService();
       final dir = await svc.shareDir();
-      if (dir == null) throw const FileSystemException('there is nowhere to put the file');
+      if (dir == null) throw const FileSystemException('没有可以保存文件的位置');
       final now = DateTime.now();
       String two(int n) => n.toString().padLeft(2, '0');
       final file = File('$dir/读给我看 ${widget.title.toLowerCase()} '
@@ -68,7 +68,7 @@ class _NoteLogSheetState extends State<NoteLogSheet> {
       await file.writeAsString(widget.text(_log.events, header: header), flush: true);
       await svc.shareFile(file.path, mime: 'text/plain', text: '读给我看 ${widget.title.toLowerCase()}');
     } on Object catch (e) {
-      if (mounted) showSnack(context, 'The log could not be shared: $e', long: true);
+      if (mounted) showSnack(context, '日志分享不了：$e', long: true);
     } finally {
       if (mounted) setState(() => _busy = false);
     }

@@ -64,13 +64,13 @@ Future<String?> pickCategory(
   );
   if (picked == null || !context.mounted) return null;
   if (picked != _newCategory) return picked;
-  final name = await askText(context, title: '新分类', hint: 'For example: Favourites', action: 'Create');
+  final name = await askText(context, title: '新分类', hint: '例如：收藏', action: '创建');
   if (name == null) return null;
   final cat = await store.addCategory(name);
   return cat.id;
 }
 
-String _books(int n) => '$n ${n == 1 ? 'book' : 'books'}';
+String _books(int n) => '$n 本书';
 
 /// Move [entry] to a category the user picks. True if it moved.
 Future<bool> moveBook(BuildContext context, LibraryStore store, LibraryEntry entry) async {
@@ -81,7 +81,7 @@ Future<bool> moveBook(BuildContext context, LibraryStore store, LibraryEntry ent
   if (target == null || target == current) return false;
   await store.moveBooks({entry.id}, target);
   final name = (await store.index()).categories.where((c) => c.id == target).firstOrNull?.name;
-  if (context.mounted && name != null) showSnack(context, 'Moved to $name.');
+  if (context.mounted && name != null) showSnack(context, '已移到 $name。');
   return true;
 }
 
@@ -106,14 +106,14 @@ Future<bool> removeBook(BuildContext context, LibraryStore store, LibraryEntry e
     if (!context.mounted) return false;
   }
   final gone = [
-    'its reading place',
-    if (entry.isWeb) 'its downloaded chapters',
-    if (memory && secret) 'its book memory (the AI\'s notes and cast)',
-    if (secret) 'its journal and everything saved from it',
+    '阅读位置',
+    if (entry.isWeb) '已下载的章节',
+    if (memory && secret) '书内记忆（AI 的笔记和人物）',
+    if (secret) '随笔以及从中保存的一切',
   ];
-  final stays = secret ? '' : ' Your journal and the quotes you saved from it stay.';
-  final source = entry.isWeb ? ' You can add it again from the site.' : ' The original file on your phone is not touched.';
-  final body = '"${entry.title}" is deleted from 读给我看, with ${_listed(gone)}.$stays$source';
+  final stays = secret ? '' : '你的随笔和从中保存的摘录会保留。';
+  final source = entry.isWeb ? '之后可以在网站重新添加它。' : '手机上的原始文件不受影响。';
+  final body = '“${entry.title}”会从 读给我看 中删除，连同${_listed(gone)}。$stays$source';
   final choice = await showDialog<bool>(
     context: context,
     animationStyle: sheetMotion(context),
@@ -159,8 +159,8 @@ class _RemoveDialogState extends State<_RemoveDialog> {
               const SizedBox(height: Gap.m),
               Text(
                 _alsoMemory
-                    ? 'Its book memory is deleted too.'
-                    : 'Its book memory is kept: add the same book again and it is back, without building it again.',
+                    ? '书内记忆也会一并删除。'
+                    : '书内记忆会保留：重新添加同一本书就能恢复，不必重新构建。',
                 style: Skin.ui(size: 14, weight: FontWeight.w400, color: Skin.inkSoftOn(context)),
               ),
               const SizedBox(height: Gap.s),
@@ -259,13 +259,13 @@ Future<void> changeCover(BuildContext context, LibraryStore store, LibraryEntry 
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const SheetHeader('Cover'),
+              const SheetHeader('封面'),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  option(CoverMode.auto, 'Automatic', e.cover == null ? 'Made from the title' : "The book's own"),
-                  option(CoverMode.custom, 'Your picture', e.customCover == null ? 'Choose one' : 'From your phone'),
-                  option(CoverMode.plain, 'Plain', 'Title on colour'),
+                  option(CoverMode.auto, '自动', e.cover == null ? '由书名生成' : '书自带的封面'),
+                  option(CoverMode.custom, '自己的图片', e.customCover == null ? '选择一张' : '来自你的手机'),
+                  option(CoverMode.plain, '纯色', '书名印在底色上'),
                 ],
               ),
               if (e.customCover != null) ...[

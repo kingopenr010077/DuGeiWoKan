@@ -297,16 +297,16 @@ class MovePlan {
 /// and whole chapter list, just fetched). Throws [MoveRefused] when it cannot
 /// go there.
 Future<MovePlan> planMove(LibraryStore store, LibraryEntry entry, PluginInfo to, SourceNovel novel) async {
-  if (!entry.isWeb) throw MoveRefused('Only a web novel moves to another source.');
+  if (!entry.isWeb) throw MoveRefused('只有网络小说才能移动到别的书源。');
   final id = LibraryStore.webId(to.id, novel.path);
-  if (id == entry.id) throw MoveRefused('That is where it is already.');
+  if (id == entry.id) throw MoveRefused('它已经在这个书源了。');
   if ((await store.list(all: true)).any((e) => e.id == id)) {
-    throw MoveRefused('That novel is in your library already, from ${to.name}.');
+    throw MoveRefused('这本小说已经以 ${to.name} 的来源在书库中了。');
   }
-  if (!novel.complete) throw MoveRefused("${to.name}'s chapter list did not come in whole. Try again in a moment.");
-  if (novel.chapters.isEmpty) throw MoveRefused('${to.name} lists no chapters for it.');
+  if (!novel.complete) throw MoveRefused('${to.name} 的章节列表没有完整取回。请稍后再试。');
+  if (novel.chapters.isEmpty) throw MoveRefused('${to.name} 上没有它的章节。');
   final info = await store.settleWebChapters(entry.id);
-  if (info == null) throw MoveRefused('This novel is not in the library.');
+  if (info == null) throw MoveRefused('这本小说不在书库里。');
   // Off the UI thread: two lists of thousands of chapters.
   final match = await _runMatch(info.chapters, novel.chapters);
   final downloads = store.downloadedChapters(entry.id);
@@ -347,7 +347,7 @@ Future<LibraryEntry> moveNovel(LibraryStore store, LibraryEntry entry, MovePlan 
   final from = entry.id;
   final to = LibraryStore.webId(plan.to.id, plan.novel.path);
   final info = await store.settleWebChapters(from);
-  if (info == null) throw MoveRefused('This novel is not in the library.');
+  if (info == null) throw MoveRefused('这本小说不在书库里。');
   final q = queue ?? DownloadQueue.instance;
   // Nothing waits to come down into the old folder while it moves.
   final waiting = await q.takeOut(from);

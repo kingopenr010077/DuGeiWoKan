@@ -149,12 +149,12 @@ class _ChaptersSheetState extends State<_ChaptersSheet> {
                 padding: const EdgeInsets.fromLTRB(Gap.xl, Gap.m, Gap.xl, 0),
                 child: Text(
                   switch (_kind) {
-                    TextChapterKind.auto => '读给我看 finds lines such as “Chapter 12” or “第12章”, '
-                        'and cuts a long text with none into parts of about 4,000 words.',
+                    TextChapterKind.auto => '读给我看 会找出“Chapter 12”或“第12章”这样的行；'
+                        '如果整篇都没有这样的行，就按约 4000 字切成几部分。',
                     TextChapterKind.lines => _regex
-                        ? 'A chapter starts at each line the pattern matches. Capitals don’t matter.'
-                        : 'A chapter starts at each line that begins with these words. Capitals don’t matter.',
-                    TextChapterKind.words => 'A chapter every so many words, cut where a paragraph ends.',
+                        ? '每一处匹配这个表达式的行都作为一章的开头，不区分大小写。'
+                        : '每一行只要以这些字开头，就作为一章的开头。不区分大小写。',
+                    TextChapterKind.words => '每多少字一章，在段落结束处切开。',
                   },
                   style: Skin.label(context, size: 14),
                 ),
@@ -213,8 +213,8 @@ class _ChaptersSheetState extends State<_ChaptersSheet> {
             enableSuggestions: false,
             textInputAction: TextInputAction.done,
             decoration: InputDecoration(
-              labelText: _regex ? 'Pattern' : 'Lines starting with',
-              hintText: _regex ? r'^Chapter \d+' : 'Chapter',
+              labelText: _regex ? '表达式' : '以这些字开头的行',
+              hintText: _regex ? r'^第[0-9]+章' : 'Chapter',
             ),
             onChanged: (_) => _update(),
           ),
@@ -254,7 +254,7 @@ class _ChaptersSheetState extends State<_ChaptersSheet> {
   /// first of their titles, or why it makes none.
   Widget _shown(BuildContext context) {
     final soft = Skin.label(context, size: 14);
-    if (_error != null) return Text('The book’s text could not be read: $_error', style: soft);
+    if (_error != null) return Text('这本书的正文读不出来：$_error', style: soft);
     if (_text == null) {
       return Row(children: [
         const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),

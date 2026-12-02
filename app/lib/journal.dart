@@ -45,10 +45,10 @@ class JournalQuestion {
 /// The questions 读给我看 starts with (the owner's own, 18 November 2026):
 /// how it feels, why, what stood out, and a guess at what comes next.
 const defaultJournalQuestions = [
-  JournalQuestion('How am I feeling?', picks: ['Loving it', 'Good', 'Mixed', 'Meh', 'Frustrated']),
-  JournalQuestion('Why?'),
-  JournalQuestion('What stood out?'),
-  JournalQuestion('What do I think happens next?'),
+  JournalQuestion('我现在感觉怎么样？', picks: ['非常喜欢', '不错', '说不清', '一般', '烦'],),
+  JournalQuestion('为什么？'),
+  JournalQuestion('哪里最打动你？'),
+  JournalQuestion('你觉得接下来会发生什么？'),
 ];
 
 /// The reader's template: their own questions (kept in the prefs), or
@@ -116,8 +116,8 @@ class JournalStamp {
   String get label {
     final n = number ?? chapter + 1;
     final f = fromNumber;
-    if (f != null && f != n) return 'chapters ${math.min(f, n)} to ${math.max(f, n)}';
-    return 'up to chapter $n';
+    if (f != null && f != n) return '第 ${math.min(f, n)} 到 ${math.max(f, n)} 章';
+    return '到第 $n 章';
   }
 
   Map<String, Object?> toJson() => {

@@ -231,9 +231,9 @@ String seriesLine(LibraryEntry e) {
 
 /// How far a book has been read, for the shelf's filter.
 enum ReadState {
-  unread('Not started'),
-  reading('In progress'),
-  finished('Finished');
+  unread('未开始'),
+  reading('在读'),
+  finished('已读完');
 
   const ReadState(this.label);
   final String label;

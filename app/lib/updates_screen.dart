@@ -89,10 +89,10 @@ class _UpdatesScreenState extends State<UpdatesScreen> with WidgetsBindingObserv
     showSnack(
       context,
       r.checked == 0 && r.failed > 0
-          ? 'No site could be reached. Check the internet connection.'
+          ? '哪个网站都连不上。请检查网络连接。'
           : n == 0
-              ? 'No new chapters.'
-              : '$n new ${n == 1 ? 'chapter' : 'chapters'}.',
+              ? '没有新章节。'
+              : '新增 $n 章。',
     );
   }
 
@@ -105,9 +105,9 @@ class _UpdatesScreenState extends State<UpdatesScreen> with WidgetsBindingObserv
     final ok = await confirm(
       context,
       title: '清空列表？',
-      body: 'The ${n == 1 ? 'chapter stays in its novel' : '$n chapters stay in their novels'}, downloaded or not, '
-          'and new chapters are checked for and downloaded as before. Only this list is emptied.',
-      action: 'Clear',
+      body: (n > 1 ? '这 $n 章' : '这一章') +
+          '仍会留在各自的小说里，不论是否已下载，之后新章节照样会检查和下载。只清空这个列表。',
+      action: '清空',
     );
     if (!ok || !mounted) return;
     await widget.updates.forget(shown);
@@ -272,7 +272,7 @@ class _UpdatesScreenState extends State<UpdatesScreen> with WidgetsBindingObserv
                   child: ValueListenableBuilder<String?>(
                     valueListenable: widget.updates.status,
                     builder: (context, status, _) => Eyebrow(
-                      status ?? (_checked == null ? 'Not checked yet' : 'Checked ${_ago(_checked!)}'),
+                      status ?? (_checked == null ? '还没检查' : '${_ago(_checked!)}检查过'),
                     ),
                   ),
                 ),
@@ -316,10 +316,10 @@ class _UpdatesScreenState extends State<UpdatesScreen> with WidgetsBindingObserv
                       child: EmptyState(
                         // Calm, not a warning badge: being caught up is good news.
                         icon: _hasWeb ? Icons.done_all_rounded : Icons.travel_explore_rounded,
-                        title: _hasWeb ? 'No new chapters' : 'Nothing to follow yet',
+                        title: _hasWeb ? '没有新章节' : '还没有在追的书',
                         body: _hasWeb
-                            ? 'When the sites add chapters to novels in your library, they show up here.'
-                            : 'Add web novels from Browse. Their new chapters show up here as the sites add them.',
+                            ? '网站给你的小说加上新章节时，会显示在这里。'
+                            : '在“浏览”里添加网络小说。网站更新章节时，会显示在这里。',
                         action: _hasWeb ? FilledButton(onPressed: _check, child: const Text('立即检查')) : null,
                       ),
                     ),
@@ -363,9 +363,9 @@ class _UpdatesScreenState extends State<UpdatesScreen> with WidgetsBindingObserv
 
   static String _ago(DateTime t) {
     final d = DateTime.now().difference(t);
-    if (d.inMinutes < 1) return 'just now';
-    if (d.inMinutes < 60) return '${d.inMinutes} min ago';
-    if (d.inHours < 24) return '${d.inHours} h ago';
+    if (d.inMinutes < 1) return '刚刚';
+    if (d.inMinutes < 60) return '${d.inMinutes} 分钟前';
+    if (d.inHours < 24) return '${d.inHours} 小时前';
     return relativeDay(t);
   }
 }

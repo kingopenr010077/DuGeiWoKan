@@ -460,7 +460,7 @@ class AudioRenderer {
       ));
     }
     _check();
-    if (frames == 0 || rate == null) throw const ExportFailed('There was nothing in it the voice could say.');
+    if (frames == 0 || rate == null) throw const ExportFailed('里面没有音色能读出的内容。');
     await sink.flush();
     return RenderResult(
       frames: frames,
@@ -548,8 +548,8 @@ class AudioRenderer {
         // is not read on in the phone's voice: a book would change voice
         // half way through.
         if (broken++ < 1) continue;
-        final name = neuralVoiceFor(narrator)?.name ?? 'The voice';
-        throw ExportFailed('$name could not speak on this phone ($e).');
+        final name = neuralVoiceFor(narrator)?.name ?? '音色';
+        throw ExportFailed('$name 在这台手机上无法朗读（$e）。');
       }
     }
   }
@@ -599,10 +599,10 @@ class ExportStatus {
 /// "2 h 5 min", "12 min", "under a minute".
 String durationLabel(Duration d) {
   final minutes = (d.inSeconds / 60).round();
-  if (minutes < 1) return 'under a minute';
-  if (minutes < 60) return '$minutes min';
+  if (minutes < 1) return '不到 1 分钟';
+  if (minutes < 60) return '$minutes 分钟';
   final h = minutes ~/ 60, m = minutes % 60;
-  return m == 0 ? '$h h' : '$h h $m min';
+  return m == 0 ? '$h 小时' : '$h 小时 $m 分';
 }
 
 /// "about 12 min", or "under a minute" (never "about under a minute").
@@ -786,14 +786,14 @@ class AudioExport {
     final lifecycle = AppLifecycleListener(onResume: _onResume);
     _watch.start();
     try {
-      await _service('start', 'Starting…', -1);
+      await _service('start', '正在开始…', -1);
       status.value = const ExportStatus(ExportPhase.making);
       final made = await _renderer.run();
       status.value = ExportStatus(ExportPhase.finishing, progress: status.value.progress);
-      await _service('progress', 'Finishing the file…', -1);
+      await _service('progress', '正在完成文件…', -1);
       final out = await channel.invokeMapMethod<String, Object?>('finish');
       final path = out?['path'] as String?;
-      if (path == null) throw const ExportFailed('The audio could not be finished.');
+      if (path == null) throw const ExportFailed('音频无法完成。');
       final marks = plan.wholeBook ? made.marks : const <ChapterMark>[];
       if (format == ExportFormat.mp3) {
         await writeId3(path, tags: tags, marks: marks, length: made.length);
@@ -808,12 +808,11 @@ class AudioExport {
       });
       final uri = saved?['uri'] as String?;
       final where = saved?['where'] as String? ?? fileName;
-      final note = made.unsaid == 0 ? '' : ' ${made.unsaid} ${made.unsaid == 1 ? 'line' : 'lines'} the voice could not say '
-          '${made.unsaid == 1 ? 'was' : 'were'} left out.';
+      final note = made.unsaid == 0 ? '' : ' 有 ${made.unsaid} 行音色读不出来，已略过。';
       await _quiet('done', {
-        'title': 'Saved as audio: $_named',
+        'title': '已保存为音频：$_named',
         // A secret book's says not where it went: that is named after it.
-        'text': secret ? '${durationLabel(made.length)} of audio.$note' : '$where · ${durationLabel(made.length)}.$note',
+        'text': secret ? '音频时长 ${durationLabel(made.length)}。$note' : '$where · ${durationLabel(made.length)}。$note',
         'uri': uri,
         'mime': format.mime,
         if (secret) 'secret': true,
@@ -826,7 +825,7 @@ class AudioExport {
     } on Object catch (e) {
       final why = _reason(e);
       debugPrint('读给我看: saving as audio failed: $e');
-      await _abort('It could not be saved: $why');
+      await _abort('保存失败：$why');
       status.value = ExportStatus(ExportPhase.failed, message: why);
     } finally {
       _unhook();
@@ -839,7 +838,7 @@ class AudioExport {
   /// Everything made so far deleted, the service stopped; [notice] said in
   /// a notification when the reader did not stop it themselves.
   Future<void> _abort(String? notice) async {
-    await _quiet('abort', {'title': 'Not saved: $_named', 'notice': notice, if (secret) 'secret': true});
+    await _quiet('abort', {'title': '未保存：$_named', 'notice': notice, if (secret) 'secret': true});
     final chosen = destination;
     if (chosen != null) await _quiet('discard', {'uri': chosen});
   }
@@ -867,7 +866,7 @@ class AudioExport {
   Future<void> _service(String method, String text, int percent) async {
     if (_serviceStopped && method == 'progress') return;
     await _quiet(method, {
-      'title': 'Saving $_named as audio',
+      'title': '正在把 $_named 存为音频',
       'text': text,
       'percent': percent,
       if (secret) 'secret': true,
@@ -893,7 +892,7 @@ class AudioExport {
   void Function(PlaybackScheduler? next)? _before;
   late final void Function(PlaybackScheduler? next) _onPlay = _beforePlay;
 
-  static const readingBegan = 'A book began reading aloud, and the voice cannot read and save at once.';
+  static const readingBegan = '有一本书开始朗读了，而音色无法同时朗读和保存。';
 
   /// Told before anything reads aloud: whatever the app did before still
   /// happens (a book read in the background stops), and the save stops
@@ -925,7 +924,7 @@ class AudioExport {
 
   static String _reason(Object e) => switch (e) {
         ExportFailed(:final message) => message,
-        PlatformException(code: 'SPACE') => 'the phone ran out of space. Free some and try again.',
+        PlatformException(code: 'SPACE') => '手机空间不足。请清出一些空间再试。',
         PlatformException(:final message, :final code) => message ?? code,
         FileSystemException(:final message) => message,
         FormatException(:final message) => message,

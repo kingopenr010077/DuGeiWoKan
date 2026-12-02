@@ -82,9 +82,9 @@ class NovelScreen extends StatefulWidget {
         final remove = await confirm(
           context,
           title: '无法打开这本小说',
-          body: 'Its chapter list is missing from this phone, and the source it came from isn’t installed. '
-              'Remove "${e.title}" from the library? You can add it again from Browse.',
-          action: 'Remove',
+          body: '这台手机上缺少它的章节列表，而它来自的书源也没有安装。'
+              '要把“${e.title}”从书库移除吗？之后可以在“浏览”里重新添加。',
+          action: '移除',
         );
         if (remove) await store.remove(e.id);
         return;
@@ -223,7 +223,7 @@ class _NovelScreenState extends State<NovelScreen> {
   /// copy of it).
   Future<bool> _unlockIfHidden() async {
     if (!_hidden) return true;
-    final ok = await SecretShelf.unlock(reason: 'Open a book on the secret shelf');
+    final ok = await SecretShelf.unlock(reason: '打开私密书架上的一本书');
     if (ok == null && mounted) showSnack(context, SecretShelf.cannotAsk);
     if (ok != true || !mounted) return false;
     await _showStored();
@@ -287,11 +287,12 @@ class _NovelScreenState extends State<NovelScreen> {
         showSnack(
           context,
           verdict != null && verdict.refused
-              ? verdict.why ?? 'The site\'s list was not taken.'
+              ? verdict.why ?? '没有采用网站提供的列表。'
               : switch (added) {
-                  > 1 => '$added new chapters.',
-                  1 => 'One new chapter.',
-                  _ => 'No new chapters yet.',
+                  
+                  > 1 => '新增 $added 章。',
+                  1 => '新增 1 章。',
+                  _ => '暂时没有新章节。',
                 },
           long: verdict?.refused ?? false,
         );
@@ -319,10 +320,10 @@ class _NovelScreenState extends State<NovelScreen> {
   Future<void> _useOffered() async {
     final ok = await confirm(
       context,
-      title: "Use the site's chapter list?",
-      body: 'The chapters on the phone are matched to the new list by their titles. '
-          'A download that matches nothing is kept aside, not deleted.',
-      action: 'Use it',
+      title: '采用网站提供的章节列表？',
+      body: '手机上的章节会按标题与新列表对应。'
+          '对不上任何一章的下载会单独保留，不会删除。',
+      action: '采用',
     );
     if (!ok || !mounted) return;
     final ListVerdict verdict;
@@ -334,7 +335,7 @@ class _NovelScreenState extends State<NovelScreen> {
     }
     if (!mounted) return;
     if (verdict.refused) {
-      showSnack(context, verdict.why ?? 'That did not work. Check the site again.', long: true);
+      showSnack(context, verdict.why ?? '没有成功。请再检查一下网站。', long: true);
       return;
     }
     final info = await _store.webNovel(_id);
@@ -356,10 +357,10 @@ class _NovelScreenState extends State<NovelScreen> {
     }
     showSnack(
       context,
-      '${e.name} is not installed, so new chapters cannot be checked or downloaded. '
-      'The chapters on the phone still read.',
+      '${e.name} 没有安装，因此无法检查或下载新章节。'
+      '手机上已有的章节仍然可以读。',
       long: true,
-      actionLabel: 'Install',
+      actionLabel: '安装',
       onAction: () async {
         if (await installMissingSource(context, e) && mounted) await _load(pulled: true);
       },
@@ -383,8 +384,8 @@ class _NovelScreenState extends State<NovelScreen> {
     await _refreshLocal();
     if (announce && mounted) {
       final idx = await _store.index();
-      final shelf = idx.categories.where((c) => c.id == e.category).firstOrNull?.name ?? 'your library';
-      if (mounted) showSnack(context, 'Added to $shelf.');
+      final shelf = idx.categories.where((c) => c.id == e.category).firstOrNull?.name ?? '你的书库';
+      if (mounted) showSnack(context, '已加入“$shelf”。');
     }
     return e;
   }
@@ -405,10 +406,10 @@ class _NovelScreenState extends State<NovelScreen> {
     if (novel == null) return;
     // On a shut secret shelf: in the library already, once the lock is given.
     if (_hidden) {
-      if (await _unlockIfHidden() && mounted && _entry != null) showSnack(context, 'It is in your library.');
+      if (await _unlockIfHidden() && mounted && _entry != null) showSnack(context, '它已经在你的书库里。');
       return;
     }
-    final cat = await pickCategory(context, _store, title: '添加到');
+    final cat = await pickCategory(context, _store, title: '添加到分类');
     if (cat == null) return;
     try {
       await _store.addWebNovel(widget.plugin, _withChapters(novel), category: cat);
@@ -417,7 +418,7 @@ class _NovelScreenState extends State<NovelScreen> {
       return;
     }
     await _refreshLocal();
-    if (mounted) showSnack(context, 'Added to your library.');
+    if (mounted) showSnack(context, '已加入你的书库。');
   }
 
   /// Set while the novel is being opened: a second tap does nothing.
@@ -479,7 +480,7 @@ class _NovelScreenState extends State<NovelScreen> {
   /// Find words in the chapters on the phone, and read from the one picked.
   Future<void> _findPassage() async {
     if (_store.downloadedChapters(_id).isEmpty) {
-      showSnack(context, 'Download some chapters first: a passage is found in the chapters on the phone.');
+      showSnack(context, '请先下载一些章节：片段只能在手机上的章节里查找。');
       return;
     }
     // Each chapter file searched in turn, off the UI: the whole novel laid
@@ -509,8 +510,8 @@ class _NovelScreenState extends State<NovelScreen> {
       showSnack(
           context,
           from == null && start > 0
-              ? 'Every chapter from your place on is on the phone, or on its way.'
-              : 'Every chapter is on the phone, or on its way.');
+              ? '从你所在位置起的章节都已经在手机上，或者正在下载。'
+              : '每一章都已经在手机上，或者正在下载。');
       return;
     }
     await _downloadList(next);
@@ -522,7 +523,7 @@ class _NovelScreenState extends State<NovelScreen> {
   Future<void> _downloadList(Iterable<int> chapters, {bool first = false}) async {
     var wanted = [for (final i in chapters) if (!_downloaded.contains(i)) i]..sort();
     if (wanted.isEmpty) {
-      showSnack(context, 'Those chapters are already on the phone.');
+      showSnack(context, '这些章节已经在手机上了。');
       return;
     }
     final paths = _pathsOf(wanted);
@@ -534,8 +535,8 @@ class _NovelScreenState extends State<NovelScreen> {
     showSnack(
       context,
       added == 0
-          ? 'Those chapters are on their way already.'
-          : 'Downloading $added ${added == 1 ? 'chapter' : 'chapters'}. They keep coming if you leave this page.',
+          ? '这些章节已经在下载了。'
+          : '正在下载 $added 章。离开这一页也会继续下载。',
     );
   }
 
@@ -554,7 +555,7 @@ class _NovelScreenState extends State<NovelScreen> {
     await _store.deleteChapters(_id, gone);
     await _refreshLocal();
     if (mounted) {
-      showSnack(context, gone.length == 1 ? 'Removed the download.' : 'Removed ${gone.length} downloads.');
+      showSnack(context, '已移除 ${gone.length} 章下载。');
     }
   }
 
@@ -611,8 +612,8 @@ class _NovelScreenState extends State<NovelScreen> {
     showSnack(
       context,
       how == 'unread'
-          ? (n == 1 ? 'Marked as unread.' : 'Marked $n chapters as unread.')
-          : (n == 1 ? 'Marked as read.' : 'Marked $n chapters as read.'),
+          ? '已标为未读（$n 章）。'
+          : '已标为已读（$n 章）。',
     );
   }
 
@@ -629,7 +630,7 @@ class _NovelScreenState extends State<NovelScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const SheetHeader('Download new chapters', subtitle: '在检查新章节发现它们时'),
+            const SheetHeader('下载新章节', subtitle: '在检查新章节发现它们时'),
             for (final a in AutoDownload.values)
               SheetAction(
                 icon: a == now ? Icons.radio_button_checked_rounded : Icons.radio_button_unchecked_rounded,
@@ -647,9 +648,9 @@ class _NovelScreenState extends State<NovelScreen> {
     showSnack(
       context,
       switch (picked) {
-        AutoDownload.off => 'New chapters wait for you to download them.',
-        AutoDownload.wifi => 'New chapters download by themselves on Wi-Fi.',
-        AutoDownload.any => 'New chapters download by themselves.',
+        AutoDownload.off => '新章节等你手动下载。',
+        AutoDownload.wifi => '新章节在 Wi-Fi 下自动下载。',
+        AutoDownload.any => '新章节自动下载。',
       },
     );
   }
@@ -810,7 +811,7 @@ class _NovelScreenState extends State<NovelScreen> {
                 ),
               ),
               IconButton(
-                tooltip: _newestFirst ? 'Oldest first' : '最新在前',
+                tooltip: _newestFirst ? '最早在前' : '最新在前',
                 onPressed: () {
                   setState(() => _newestFirst = !_newestFirst);
                   _prefs.setNewestFirst(_id, _newestFirst);
@@ -1055,7 +1056,7 @@ class _NovelScreenState extends State<NovelScreen> {
                 ),
                 IconButton(
                   visualDensity: VisualDensity.compact,
-                  tooltip: toDrop == 0 ? 'Remove download' : 'Remove $toDrop download${toDrop == 1 ? '' : 's'}',
+                  tooltip: toDrop == 0 ? '移除下载' : '移除 $toDrop 章下载',
                   icon: Icon(Icons.delete_outline_rounded, color: toDrop == 0 ? onDark.withValues(alpha: 0.3) : onDark),
                   onPressed: toDrop == 0 ? null : _removePicked,
                 ),
@@ -1072,7 +1073,7 @@ class _NovelScreenState extends State<NovelScreen> {
                     if (_picked.length == 1 && _picked.first > 0)
                       PopupMenuItem(
                         value: 'earlier',
-                        child: Text(_newestFirst ? 'Mark all below as read' : 'Mark all above as read'),
+                        child: Text(_newestFirst ? '把下面全部标为已读' : '把上面全部标为已读'),
                       ),
                   ],
                 ),
@@ -1395,8 +1396,8 @@ class _NovelScreenState extends State<NovelScreen> {
                           ? Tooltip(
                               key: const ValueKey('queued'),
                               message: DownloadQueue.instance.paused
-                                  ? 'Waiting to download (paused)'
-                                  : 'Waiting to download',
+                                  ? '等待下载（已暂停）'
+                                  : '等待下载',
                               child: Icon(
                                   DownloadQueue.instance.paused
                                       ? Icons.pause_circle_outline_rounded

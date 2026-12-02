@@ -24,7 +24,7 @@ Future<bool> passBrowserCheck(BuildContext context, ChallengeException e) async 
   final got = await const SpeechService()
       .browserCheck(e.url, Net.userAgent, Net.instance.browserSeed(page, partition: e.pluginId));
   if (got == null) {
-    if (context.mounted) showSnack(context, 'The check did not finish. Try again in a moment.');
+    if (context.mounted) showSnack(context, '检查没有完成，请稍后再试。');
     return false;
   }
   await Net.instance.keepFromBrowser(page, got, partition: e.pluginId);
@@ -76,7 +76,7 @@ Future<bool> updateSource(BuildContext context, PluginInfo update) async {
   showSnack(context, 'Updating ${update.name}…');
   final out = (await updateSources(engine.store, engine, [update])).single;
   if (context.mounted) {
-    showSnack(context, out.note ?? (out.updated ? '${update.name} is updated.' : 'It could not be updated.'),
+    showSnack(context, out.note ?? (out.updated ? '${update.name} 已更新。' : '无法更新它。'),
         long: out.note != null);
   }
   return out.updated;
@@ -90,7 +90,7 @@ class SourceProblem extends StatelessWidget {
     super.key,
     required this.error,
     required this.onRetry,
-    this.title = 'The site did not answer',
+    this.title = '网站没有响应',
     this.more,
     this.pluginId,
   });
@@ -115,7 +115,7 @@ class SourceProblem extends StatelessWidget {
       return EmptyState(
         icon: Icons.system_update_alt_rounded,
         title: '发现新版本',
-        body: '$e An update for ${update.name} is waiting, and may fix this.',
+        body: '$e ${update.name} 有新版本在等着，可能修好这个问题。',
         action: Wrap(
           spacing: Gap.s,
           runSpacing: Gap.s,
@@ -125,7 +125,7 @@ class SourceProblem extends StatelessWidget {
               onPressed: () async {
                 if (await updateSource(context, update)) onRetry();
               },
-              child: Text('Update ${update.name}'),
+              child: Text('更新 ${update.name}'),
             ),
             OutlinedButton(onPressed: onRetry, child: const Text('重试')),
           ],
@@ -136,8 +136,8 @@ class SourceProblem extends StatelessWidget {
       return EmptyState(
         icon: Icons.verified_user_outlined,
         title: '先快速检查一下',
-        body: '${e.message} It opens the site for a moment so it can see a browser; '
-            'tick the box if it asks.',
+        body: '${e.message} 会打开网站一小会儿，让它看到浏览器；'
+            '如果弹出勾选框，请勾上。',
         action: FilledButton.icon(
           onPressed: () async {
             if (await passBrowserCheck(context, e)) onRetry();
@@ -151,13 +151,13 @@ class SourceProblem extends StatelessWidget {
       return EmptyState(
         icon: Icons.extension_outlined,
         title: '需要其书源',
-        body: '${e.message} The chapters already on the phone still read.',
+        body: '${e.message} 手机上已有的章节仍然可以读。',
         action: FilledButton.icon(
           onPressed: () async {
             if (await installMissingSource(context, e)) onRetry();
           },
           icon: const Icon(Icons.download_rounded),
-          label: Text('Install ${e.name}'),
+          label: Text('安装 ${e.name}'),
         ),
       );
     }
@@ -165,13 +165,13 @@ class SourceProblem extends StatelessWidget {
       return EmptyState(
         icon: Icons.gpp_maybe_outlined,
         title: '其书源在手机上已更改',
-        body: '${e.message} Installing it again from its list puts it right.',
+        body: '${e.message} 从它所在的来源列表重新安装即可修好。',
         action: FilledButton.icon(
           onPressed: () async {
             if (await reinstallSource(context, e.pluginId, e.name)) onRetry();
           },
           icon: const Icon(Icons.download_rounded),
-          label: Text('Reinstall ${e.name}'),
+          label: Text('重新安装 ${e.name}'),
         ),
       );
     }
@@ -224,11 +224,11 @@ Future<bool> reinstallSource(BuildContext context, String pluginId, String name)
     final listed = have == null ? null : await store.fromItsList(have, refresh: true);
     if (listed == null) {
       if (context.mounted) {
-        showSnack(context, 'The list $name came from no longer has it. Remove it in Sources.', long: true);
+        showSnack(context, '$name 所在的列表里已经没有它了。请在“来源”里移除。', long: true);
       }
       return false;
     }
-    if (context.mounted) showSnack(context, 'Installing $name again…');
+    if (context.mounted) showSnack(context, '正在重新安装 $name…');
     await store.install(listed);
     return true;
   } on Object catch (err) {
@@ -256,7 +256,7 @@ class SourceProblemLine extends StatelessWidget {
       return Row(
         children: [
           Expanded(
-            child: Text('$e An update is available.', maxLines: 2, overflow: TextOverflow.ellipsis, style: style),
+            child: Text('$e 有新版本可用。', maxLines: 2, overflow: TextOverflow.ellipsis, style: style),
           ),
           TextButton(
             onPressed: () async {

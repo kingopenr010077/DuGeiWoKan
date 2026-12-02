@@ -22,13 +22,13 @@ String? whySame(LibraryEntry a, LibraryEntry b) {
   final pa = a.textPrint, pb = b.textPrint;
   if (pa != null && pb != null && pa.isNotEmpty && pb.isNotEmpty) {
     final likeness = printLikeness(pa, pb);
-    if (likeness >= _sameText) return 'The same text';
+    if (likeness >= _sameText) return '正文相同';
     if (likeness < _otherText) return null;
   }
   if (titleKey(a.title).isEmpty || titleKey(a.title) != titleKey(b.title)) return null;
   final fa = familyNames(a.authors), fb = familyNames(b.authors);
   if (fa.isNotEmpty && fb.isNotEmpty && fa.intersection(fb).isEmpty) return null;
-  return 'The same title and author';
+  return '书名和作者都相同';
 }
 
 /// Why the books of [group] (one of duplicateGroups') look alike.
@@ -38,7 +38,7 @@ String whyAlike(List<LibraryEntry> group) {
       if (whySame(group[i], group[j]) case final why?) return why;
     }
   }
-  return 'They look alike';
+  return '看起来像是同一本';
 }
 
 /// The books among [others] that [entry] looks like another copy of, with

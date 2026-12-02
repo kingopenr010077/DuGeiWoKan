@@ -256,7 +256,7 @@ class OcrJobs extends ChangeNotifier {
   /// (OcrData.ensure). The same scan again goes on from where it got to,
   /// unless it is now to be read in other languages.
   Future<OcrJob> start(OcrOffer offer, List<OcrLanguage> languages) async {
-    if (_store == null) throw StateError('OCR has no library yet');
+    if (_store == null) throw StateError('文字识别还没有可用的书库');
     final langs = ocrLanguageString(languages);
     final id = offer.bookId ?? await _idOf(offer.path);
     var job = _byId(id);
@@ -379,7 +379,7 @@ class OcrJobs extends ChangeNotifier {
         waiting.clear();
       case 'ocrFailed':
         if (running == job?.id) running = null;
-        if (job != null) unawaited(_failed(job, e['message'] as String? ?? 'It stopped.', data: e['data'] == true));
+        if (job != null) unawaited(_failed(job, e['message'] as String? ?? '它停了。', data: e['data'] == true));
       case 'ocrIdle':
         running = null;
         stopping = false;

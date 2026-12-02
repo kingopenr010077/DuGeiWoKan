@@ -271,12 +271,12 @@ class ReaderPlayerBar extends StatelessWidget {
                       ],
                     ),
                   ),
-                  _icon(context, Icons.skip_previous_rounded, 'Previous chapter', at.chapter > 0 ? onPrevChapter : null),
-                  _icon(context, Icons.fast_rewind_rounded, 'Previous sentence', u > 0 ? onPrevSentence : null),
+                  _icon(context, Icons.skip_previous_rounded, '上一章', at.chapter > 0 ? onPrevChapter : null),
+                  _icon(context, Icons.fast_rewind_rounded, '上一句', u > 0 ? onPrevSentence : null),
                   PlayButton(player: player, voice: voice, onTap: empty ? null : onPlay),
-                  _icon(context, Icons.fast_forward_rounded, 'Next sentence',
+                  _icon(context, Icons.fast_forward_rounded, '下一句',
                       u < layout.units.length - 1 ? onNextSentence : null),
-                  _icon(context, Icons.skip_next_rounded, 'Next chapter',
+                  _icon(context, Icons.skip_next_rounded, '下一章',
                       at.chapter < layout.chapters.length - 1 || moreAfter ? onNextChapter : null),
                   Expanded(
                     child: Padding(
@@ -296,9 +296,9 @@ class ReaderPlayerBar extends StatelessWidget {
                                 _chip(context, '${trimSpeed(speed)}×', Icons.speed_rounded, onSpeed, tooltip: '速度'),
                                 if (onSleep != null && box.maxWidth >= 208)
                                   _small(context, sleepNote == null ? Icons.bedtime_outlined : Icons.bedtime_rounded,
-                                      'Sleep timer', onSleep!, lit: sleepNote != null),
+                                      '定时关闭', onSleep!, lit: sleepNote != null),
                                 if (onSave != null && box.maxWidth >= 266)
-                                  _small(context, Icons.bookmark_add_outlined, 'Save this line', onSave!),
+                                  _small(context, Icons.bookmark_add_outlined, '保存这一句', onSave!),
                                 Flexible(
                                   child: _chip(context, voiceLabel, Icons.record_voice_over_rounded, onVoice, tooltip: '音色'),
                                 ),
@@ -410,14 +410,14 @@ class ReaderPlayerBar extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: [
-                  _icon(context, Icons.skip_previous_rounded, 'Previous chapter',
+                  _icon(context, Icons.skip_previous_rounded, '上一章',
                       chapter > 0 ? onPrevChapter : null),
-                  _icon(context, Icons.fast_rewind_rounded, 'Previous sentence',
+                  _icon(context, Icons.fast_rewind_rounded, '上一句',
                       u > 0 ? onPrevSentence : null),
                   PlayButton(player: player, voice: voice, onTap: empty ? null : onPlay),
-                  _icon(context, Icons.fast_forward_rounded, 'Next sentence',
+                  _icon(context, Icons.fast_forward_rounded, '下一句',
                       u < layout.units.length - 1 ? onNextSentence : null),
-                  _icon(context, Icons.skip_next_rounded, 'Next chapter',
+                  _icon(context, Icons.skip_next_rounded, '下一章',
                       chapter < layout.chapters.length - 1 || moreAfter ? onNextChapter : null),
                 ],
               ),

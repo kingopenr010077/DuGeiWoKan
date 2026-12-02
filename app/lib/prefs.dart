@@ -844,12 +844,12 @@ enum SkipBy {
 
 /// How the library orders books.
 enum LibrarySort {
-  recent('Last read'),
-  added('Date added'),
-  title('Title'),
-  author('Author'),
-  series('Series'),
-  progress('Progress');
+  recent('最近阅读'),
+  added('添加日期'),
+  title('书名'),
+  author('作者'),
+  series('系列'),
+  progress('进度');
 
   const LibrarySort(this.label);
 

@@ -86,8 +86,8 @@ class _ElevenLabsScreenState extends State<ElevenLabsScreen> {
       builder: (ctx) => AlertDialog(
         title: const Text('移除 ElevenLabs 密钥？'),
         content: const Text(
-            'Its voices leave the voice list, and a book read in one goes back to the phone\'s voice. '
-            'Sentences kept on the phone stay until you clear them.'),
+            '它的音色会从音色列表中消失，用它的音色朗读的书会改用手机自带的音色。'
+            '已保存在手机上的句子会保留，直到你清除它们。'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('保留')),
           FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('移除')),
@@ -154,13 +154,12 @@ class _ElevenLabsScreenState extends State<ElevenLabsScreen> {
                   children: [
                     Text(
                       '用你自己 ElevenLabs 账号的语音朗读，从其额度扣费。'
-                      '读给我看 has no account of its own: the sentences being read go from your phone '
-                      'straight to ElevenLabs, with your key, and nowhere else. Each sentence is made once '
-                      'and kept on the phone, so hearing it again, at any speed, costs nothing more.',
+                      '读给我看 没有自己的账号：要读的句子带着你的密钥，从手机直接发往 ElevenLabs，'
+                      '不会发到别处。每句只合成一次并保存在手机上，再听、以任何速度听都不再花钱。',
                       style: soft,
                     ),
                     const SizedBox(height: Gap.l),
-                    const SectionTitle('Your key'),
+                    const SectionTitle('你的密钥'),
                     if (_eleven.hasKey)
                       Row(
                         children: [
@@ -179,8 +178,8 @@ class _ElevenLabsScreenState extends State<ElevenLabsScreen> {
                       ),
                       const SizedBox(height: Gap.s),
                       Text(
-                        '在 elevenlabs.io：你的个人资料、API 密钥、创建。赋予文字转语音与语音权限'
-                        'and User (read) so the voices and credits can be shown here.',
+                        '在 elevenlabs.io：个人资料 → API 密钥 → 创建。赋予“文字转语音”和“语音”权限，'
+                        '再加“User (read)”，这里才能显示音色和额度。',
                         style: faint,
                       ),
                       const SizedBox(height: Gap.s),
@@ -208,12 +207,12 @@ class _ElevenLabsScreenState extends State<ElevenLabsScreen> {
                         _usage != null
                             ? _usageLine(_usage!)
                             : _usageAsked
-                                ? 'Credits not shown: this key may not read them (User, read).'
-                                : 'Asking ElevenLabs for your credits…',
+                                ? '看不到额度：这个密钥没有读取权限（User, read）。'
+                                : '正在向 ElevenLabs 查询额度…',
                         style: Skin.meta(context),
                       ),
                       const SizedBox(height: Gap.xl),
-                      const SectionTitle('Model'),
+                      const SectionTitle('模型'),
                       ChoiceRow<ElevenModel>(
                         options: [for (final m in ElevenModel.all) (m, m.label)],
                         value: model,
@@ -221,8 +220,7 @@ class _ElevenLabsScreenState extends State<ElevenLabsScreen> {
                       ),
                       const SizedBox(height: Gap.s),
                       Text(
-                        '${model.note}. A chapter of about 4,000 words takes about ${_thousands(chapter)} credits '
-                        'the first time it is read.',
+                        '${model.note}。一章约 4000 词，第一次朗读大约消耗 ${_thousands(chapter)} 点额度。',
                         style: faint,
                       ),
                       const SizedBox(height: Gap.xl),

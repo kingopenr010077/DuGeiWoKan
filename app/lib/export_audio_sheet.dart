@@ -51,7 +51,7 @@ Future<void> showSaveAsAudio(
   final running = AudioExport.current.value;
   if (running != null) return showExportProgress(context, running);
   if (layout.isEmpty) {
-    showSnack(context, 'This book has nothing to read aloud.');
+    showSnack(context, '这本书没有可朗读的内容。');
     return;
   }
   final job = await showModalBottomSheet<AudioExport>(
@@ -272,7 +272,7 @@ class _SaveSheetState extends State<_SaveSheet> {
       if (mounted) Navigator.pop(context, job);
     } on Object catch (e) {
       _set(() {
-        _problem = 'It could not start: $e';
+        _problem = '无法开始：$e';
         _busy = false;
       });
     }
@@ -320,12 +320,12 @@ class _SaveSheetState extends State<_SaveSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            SheetHeader('Save as audio', subtitle: widget.title),
+            SheetHeader('保存为音频', subtitle: widget.title),
             if (widget.wholeBook)
               Padding(
                 padding: const EdgeInsets.fromLTRB(Gap.page, 0, Gap.page, Gap.m),
                 child: ChoiceRow<bool>(
-                  options: const [(false, 'This chapter'), (true, 'Whole book')],
+                  options: const [(false, '本章'), (true, '全书')],
                   value: _whole,
                   onChanged: (v) => setState(() => _whole = v),
                 ),
@@ -339,22 +339,22 @@ class _SaveSheetState extends State<_SaveSheet> {
                     !plan.wholeBook
                         ? plan.firstTitle
                         : plan.markEvery == 1
-                            ? '${plan.chapters} chapters, each marked in the file'
-                            : '${plan.chapters} chapters, every ${plan.markEvery}th marked (players show up to 255)',
+                            ? '共 ${plan.chapters} 章，每章都在文件中标记'
+                            : '共 ${plan.chapters} 章，每 ${plan.markEvery} 章标记一次（播放器最多显示 255 个）',
                     style: Skin.ui(size: 16, weight: FontWeight.w600, color: Skin.inkOn(context)),
                   ),
                   const SizedBox(height: Gap.xs),
                   Text(
-                    '${_capital(aboutDuration(length))} of audio · ${sizeLabel(bytes)} · '
+                    '音频约 ${aboutDuration(length)} · ${sizeLabel(bytes)} · '
                     '${_format.extensionOf(plan).toUpperCase()}',
                     style: soft,
                   ),
                   Text(
                     _timing
-                        ? 'Timing this phone…'
+                        ? '正在测这台手机的用时…'
                         : work == null
-                            ? 'How long it takes to make shows once it starts.'
-                            : 'Takes ${aboutDuration(work)} to make on this phone.',
+                            ? '开始后会显示大约需要多久。'
+                            : '在这台手机上约需 ${aboutDuration(work)} 才能生成。',
                     style: soft,
                   ),
                 ],
@@ -364,35 +364,35 @@ class _SaveSheetState extends State<_SaveSheet> {
             note(
               Icons.record_voice_over_outlined,
               _narrated
-                  ? "In the book's own narration at ${trimSpeed(settings.speedScale)}×, as it was recorded, "
-                      'at your loudness; anything it does not narrate read by ${_voiceLabel(narrator)}.'
-                  : 'Read by ${_voiceLabel(narrator)}'
-                      '${dialogue == null || dialogue == narrator ? '' : ', the dialogue by ${_voiceLabel(dialogue)}'}'
-                      '${cast.isEmpty ? '' : ', its characters in ${cast.length == 1 ? 'a voice' : 'voices'} of their own'}'
-                      ' at ${trimSpeed(settings.speedScale)}×, with your word gap, pauses and pronunciations: '
-                      'the current voice and settings, as you hear them.',
+                  ? '使用书自带的朗读音轨，速度 ${trimSpeed(settings.speedScale)}×，保持录制时的样子，'
+                      '音量按你的设置；音轨没有覆盖的部分由 ${_voiceLabel(narrator)} 朗读。'
+                  : '由 ${_voiceLabel(narrator)} 朗读'
+                      '${dialogue == null || dialogue == narrator ? '' : '，对话由 ${_voiceLabel(dialogue)} 朗读'}'
+                      '${cast.isEmpty ? '' : '，角色用他们各自的 ${cast.length} 种音色'}'
+                      '，速度 ${trimSpeed(settings.speedScale)}×，沿用你的词间停顿、逗号停顿和读音：'
+                      '也就是你现在听到的音色和设置。',
             ),
             if (eleven)
               note(
                 Icons.toll_rounded,
-                'ElevenLabs charges your account for every character not made before: about '
-                '${_thousands((plan.chars * ElevenLabs.instance.model.creditsPerChar).round())} credits '
-                'for this, at most. Sentences already heard cost nothing again.',
+                'ElevenLabs 会对你账号里每个尚未合成过的字符收费：'
+                '这次最多约 ${_thousands((plan.chars * ElevenLabs.instance.model.creditsPerChar).round())} 点额度。'
+                '已经听过的句子再听不再收费。',
                 color: Skin.cautionOn(context),
               ),
             if (cloudPrice > 0)
               note(
                 Icons.toll_rounded,
-                'Your cloud voice account is charged for every character not made before: at most about '
-                'US\$${(plan.chars * cloudPrice / 1000000).toStringAsFixed(2)} for this. '
-                'Sentences already heard cost nothing again.',
+                '你的云端音色账号会为每个尚未合成过的字符付费：这次最多约 '
+                '${(plan.chars * cloudPrice / 1000000).toStringAsFixed(2)} 美元。'
+                '已经听过的句子再听不再收费。',
                 color: Skin.cautionOn(context),
               ),
             if (natural)
               note(
                 Icons.thermostat_rounded,
-                'Natural voices keep the processor busy: a whole book can take hours, use a lot of battery '
-                'and warm the phone. Best plugged in.',
+                '自然语音会让处理器一直忙：整本书可能要几小时，耗电较多，手机也会发热。'
+                '最好插着电。',
               ),
             Padding(
               padding: const EdgeInsets.fromLTRB(Gap.page, Gap.l, Gap.page, 0),
@@ -412,17 +412,17 @@ class _SaveSheetState extends State<_SaveSheet> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(Gap.page, Gap.m, Gap.page, 0),
                 child: ChoiceRow<bool>(
-                  options: const [(false, 'Audiobooks folder'), (true, 'Choose where…')],
+                  options: const [(false, '有声书文件夹'), (true, '选择保存位置…')],
                   value: _choose,
                   onChanged: (v) => setState(() => _choose = v),
                 ),
               ),
-            if (_folder == false) note(Icons.folder_open_rounded, 'You choose where it goes next.'),
+            if (_folder == false) note(Icons.folder_open_rounded, '接下来会让你选择保存位置。'),
             if (widget.secret) ...[
               note(
                 Icons.visibility_outlined,
-                'This book is on a secret shelf, but the file is named after it, and other apps '
-                '(a music player, Files) can see it wherever it is saved.',
+                '这本书在私密书架上，但文件是按它命名的，其他应用'
+                '（音乐播放器、文件管理）无论在哪儿都能看到它。',
                 color: Skin.accentInkOf(context),
               ),
               SwitchRow(
@@ -436,20 +436,20 @@ class _SaveSheetState extends State<_SaveSheet> {
             if (_reading)
               note(
                 Icons.pause_circle_outline_rounded,
-                'A book is being read aloud. The voice cannot read and save at once, so the reading stops.',
+                '有一本书正在朗读。音色无法同时朗读和保存，所以朗读会停下。',
                 color: Skin.accentInkOf(context),
               ),
             if (short)
               note(
                 Icons.sd_card_alert_outlined,
-                'Not enough space: this needs about ${sizeLabel(spaceWanted(bytes))} free while it is made '
-                '(the file, and its copy where it goes), and the phone has ${sizeLabel(_free)}.',
+                '空间不够：生成时大约需要 ${sizeLabel(spaceWanted(bytes))} 可用空间'
+                '（文件本身，以及保存位置的副本），而这台手机只剩 ${sizeLabel(_free)}。',
                 color: Skin.dangerOn(context),
               ),
             if (tooLong)
               note(
                 Icons.timer_off_outlined,
-                'Too long for one file. Save it a chapter at a time.',
+                '太长了，放不进一个文件。请一章一章地保存。',
                 color: Skin.dangerOn(context),
               ),
             if (_problem != null) note(Icons.error_outline_rounded, _problem!, color: Skin.dangerOn(context)),
@@ -458,14 +458,14 @@ class _SaveSheetState extends State<_SaveSheet> {
               child: FilledButton.icon(
                 onPressed: _busy || short || tooLong ? null : _save,
                 icon: const Icon(Icons.save_alt_rounded),
-                label: Text(_reading ? 'Stop reading and save' : '保存'),
+                label: Text(_reading ? '停止朗读并保存' : '保存'),
               ),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(Gap.page, Gap.s, Gap.page, Gap.m),
               child: Text(
                 '熄屏后继续，通知显示进度。'
-                'Reading a book aloud meanwhile stops it.',
+                '中途开始朗读一本书会中止保存。',
                 style: faint,
               ),
             ),
@@ -519,12 +519,12 @@ class _ProgressSheetState extends State<_ProgressSheet> {
           final faint = Skin.ui(size: 13.5, weight: FontWeight.w400, color: Skin.inkFaintOn(context)).copyWith(height: 1.4);
           final soft = Skin.ui(size: 15, weight: FontWeight.w500, color: Skin.inkSoftOn(context)).copyWith(height: 1.4);
           final (heading, body) = switch (s.phase) {
-            ExportPhase.starting => ('Saving as audio', 'Starting…'),
-            ExportPhase.making => ('Saving as audio', progressLabel(s)),
-            ExportPhase.finishing => ('Saving as audio', 'Finishing the file…'),
-            ExportPhase.saved => ('Saved', 'In ${s.where ?? job.fileName}.${s.message == null || s.message!.isEmpty ? '' : ' ${s.message}'}'),
-            ExportPhase.cancelled => ('Not saved', s.message ?? 'Stopped. Nothing was kept.'),
-            ExportPhase.failed => ('Could not save', '${s.message ?? 'Something went wrong.'} Nothing was kept.'),
+            ExportPhase.starting => ('正在存为音频', '正在开始…'),
+            ExportPhase.making => ('正在存为音频', progressLabel(s)),
+            ExportPhase.finishing => ('正在存为音频', '正在完成文件…'),
+            ExportPhase.saved => ('已保存', '位置：${s.where ?? job.fileName}。${s.message == null || s.message!.isEmpty ? '' : ' ${s.message}'}'),
+            ExportPhase.cancelled => ('未保存', s.message ?? '已停止，没有保留任何内容。'),
+            ExportPhase.failed => ('保存失败', '${s.message ?? '出了点问题。'}没有保留任何内容。'),
           };
           return SafeArea(
             child: Column(

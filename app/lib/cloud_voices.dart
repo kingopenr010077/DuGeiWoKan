@@ -80,9 +80,9 @@ class OpenAiModel {
   final double dollarsPerMillion;
 
   static const mini = OpenAiModel('gpt-4o-mini-tts', 'Mini',
-      'The newest, told how to read (the narration style below), about \$15 a million characters', 15);
-  static const tts1 = OpenAiModel('tts-1', 'TTS-1', 'Quick and plain, \$15 a million characters', 15);
-  static const hd = OpenAiModel('tts-1-hd', 'TTS-1 HD', 'Fuller sound, \$30 a million characters', 30);
+      '最新模型，可指定读法（见下方的朗读风格），一百万字符约 15 美元', 15);
+  static const tts1 = OpenAiModel('tts-1', 'TTS-1', '快速、朴素，一百万字符 15 美元', 15);
+  static const hd = OpenAiModel('tts-1-hd', 'TTS-1 HD', '音质更饱满，一百万字符 30 美元', 30);
 
   static const all = [mini, tts1, hd];
 
@@ -158,19 +158,19 @@ class CloudVoices extends ChangeNotifier {
   /// OpenAI's voices: it has no list to ask for. The last two only speak
   /// with the Mini model.
   static const openAiVoices = [
-    ('alloy', 'Alloy', 'Even, neutral'),
-    ('ash', 'Ash', 'Warm, low'),
-    ('ballad', 'Ballad', 'Soft, British'),
-    ('coral', 'Coral', 'Bright, friendly'),
-    ('echo', 'Echo', 'Clear, male'),
-    ('fable', 'Fable', 'Storyteller, British'),
-    ('nova', 'Nova', 'Lively, female'),
-    ('onyx', 'Onyx', 'Deep, male'),
-    ('sage', 'Sage', 'Calm, gentle'),
-    ('shimmer', 'Shimmer', 'Light, female'),
-    ('verse', 'Verse', 'Expressive'),
-    ('marin', 'Marin', 'Natural, the newest'),
-    ('cedar', 'Cedar', 'Natural, the newest'),
+    ('alloy', 'Alloy', '平稳、中性'),
+    ('ash', 'Ash', '温暖、低沉'),
+    ('ballad', 'Ballad', '柔和、英式'),
+    ('coral', 'Coral', '明亮、亲切'),
+    ('echo', 'Echo', '清晰、男声'),
+    ('fable', 'Fable', '讲故事、英式'),
+    ('nova', 'Nova', '活泼、女声'),
+    ('onyx', 'Onyx', '深沉、男声'),
+    ('sage', 'Sage', '平静、温和'),
+    ('shimmer', 'Shimmer', '轻快、女声'),
+    ('verse', 'Verse', '富有表现力'),
+    ('marin', 'Marin', '自然，最新'),
+    ('cedar', 'Cedar', '自然，最新'),
   ];
   static const _miniOnly = {'ballad', 'verse', 'marin', 'cedar'};
 
@@ -288,7 +288,7 @@ class CloudVoices extends ChangeNotifier {
       return;
     }
     final r = (region ?? '').trim().toLowerCase().replaceAll(' ', '');
-    if (s == CloudService.azure && r.isEmpty) throw const CloudError('Azure needs the region the key is for, as "westeurope".', passing: false);
+    if (s == CloudService.azure && r.isEmpty) throw const CloudError('Azure 需要填写密钥所属的区域，例如“westeurope”。', passing: false);
     final list = await _list(s, k, r);
     await _secrets?.set(_keyName(s), k);
     if (s == CloudService.azure) await _secrets?.set('cloud.azure.region', r);
@@ -329,7 +329,7 @@ class CloudVoices extends ChangeNotifier {
       case CloudService.google:
         final body = jsonDecode(utf8.decode(await _send(s, 'GET', Uri.parse('$googleApi/v1/voices?key=${Uri.encodeQueryComponent(key)}'))));
         final list = body is Map ? body['voices'] : null;
-        if (list is! List) throw const CloudError('Google sent no voices.');
+        if (list is! List) throw const CloudError('Google 没有返回音色。');
         return [
           for (final v in list)
             if (v is Map && v['name'] is String) _googleVoice(v),
@@ -337,7 +337,7 @@ class CloudVoices extends ChangeNotifier {
       case CloudService.azure:
         final body = jsonDecode(utf8.decode(await _send(s, 'GET', Uri.parse('${azureApi(region)}/cognitiveservices/voices/list'),
             headers: {'Ocp-Apim-Subscription-Key': key})));
-        if (body is! List) throw const CloudError('Azure sent no voices.');
+        if (body is! List) throw const CloudError('Azure 没有返回音色。');
         return [
           for (final v in body)
             if (v is Map && v['ShortName'] is String && '${v['VoiceType'] ?? 'Neural'}' == 'Neural')
@@ -348,7 +348,7 @@ class CloudVoices extends ChangeNotifier {
                 language: '${v['Locale'] ?? ''}',
                 note: [
                   if (v['Gender'] is String) v['Gender'],
-                  if ('${v['ShortName']}'.contains('Multilingual')) 'speaks many languages',
+                  if ('${v['ShortName']}'.contains('Multilingual')) '支持多种语言',
                   if ('${v['ShortName']}'.contains('HD')) 'HD',
                 ].join(', '),
               ),
@@ -391,7 +391,7 @@ class CloudVoices extends ChangeNotifier {
     required String outDir,
   }) async {
     final v = byVoiceName(voiceName);
-    if (v == null) throw const CloudError('That cloud voice has no key now. Add it in Settings, Voices on your own key.', passing: false);
+    if (v == null) throw const CloudError('这个云端音色现在没有密钥。请在“设置 → 使用自己密钥的语音”里添加。', passing: false);
     final key = _secrets?[_keyName(v.service)] ?? '';
     final variant = v.service == CloudService.openai
         ? '${openAiModel.id}|${openAiModel == OpenAiModel.mini ? openAiStyle : ''}'
@@ -469,7 +469,7 @@ class CloudVoices extends ChangeNotifier {
             if (marks) 'enableTimePointing': ['SSML_MARK'],
           },
         )));
-        if (body is! Map || body['audioContent'] is! String) throw const CloudError('Google sent no speech.');
+        if (body is! Map || body['audioContent'] is! String) throw const CloudError('Google 没有返回语音。');
         pcm = pcmOfWav(base64Decode(body['audioContent'] as String));
         final points = body['timepoints'];
         if (marks && points is List && points.isNotEmpty) {
@@ -680,27 +680,27 @@ class CloudVoices extends ChangeNotifier {
     final low = detail.toLowerCase();
     final name = s.label;
     if (low.contains('insufficient_quota') || low.contains('billing')) {
-      return CloudError('Your $name account has no credit left, or no billing set up.', status: status, passing: false);
+      return CloudError('你的 $name 账号没有余额了，或者没有设置付款方式。', status: status, passing: false);
     }
     if (s == CloudService.google && (low.contains('has not been used') || low.contains('disabled') || low.contains('service_disabled'))) {
-      return CloudError('Turn on the Cloud Text-to-Speech API for this key\'s project in the Google Cloud console.',
+      return CloudError('请在 Google Cloud 控制台中为此密钥所属的项目开启 Cloud Text-to-Speech API。',
           status: status, passing: false);
     }
     if (status == 400 && s == CloudService.google && low.contains('api key not valid')) {
-      return CloudError('Google did not accept the key. Check it in the Google Cloud console.', status: status, passing: false);
+      return CloudError('Google 不接受这个密钥。请在 Google Cloud 控制台里检查。', status: status, passing: false);
     }
     if (status == 401 || status == 403) {
       return CloudError(
           s == CloudService.azure
-              ? 'Azure did not accept the key for that region. Check both on portal.azure.com.'
-              : '$name did not accept the key. Check it on the $name site.',
+              ? 'Azure 不接受这个区域对应的密钥。请在 portal.azure.com 上核对两者。'
+              : '$name 不接受这个密钥。请到 $name 网站上检查。',
           status: status,
           passing: false);
     }
-    if (status == 404) return CloudError('$name does not have that voice.', status: status, passing: false);
-    if (status == 429) return CloudError('$name is busy, or too many requests at once. It tries again in a moment.', status: status);
-    if (status >= 500) return CloudError('$name had trouble ($status). It tries again in a moment.', status: status);
-    return CloudError('$name said no ($status).', status: status, passing: false);
+    if (status == 404) return CloudError('$name 没有这个音色。', status: status, passing: false);
+    if (status == 429) return CloudError('$name 正忙，或请求太多。稍后会重试。', status: status);
+    if (status >= 500) return CloudError('$name 出了点问题（$status）。稍后会重试。', status: status);
+    return CloudError('$name 拒绝了请求（$status）。', status: status, passing: false);
   }
 
   static Uint8List _wav(Uint8List pcm) {

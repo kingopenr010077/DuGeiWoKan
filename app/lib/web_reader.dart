@@ -430,8 +430,9 @@ class _WebNovelReaderState extends State<WebNovelReader> {
         showSnack(
           context,
           failed == null
-              ? 'That is the latest chapter so far. New ones appear when the site adds them.'
-              : 'The next chapter could not be fetched, so reading stopped here. Play tries again.',
+              ? '这已经是目前最新的章节。网站更新后会再出现新章节。'
+               
+              : '下一章取不回来，朗读就在这里停下了。按“播放”会再试一次。',
           long: failed != null,
         );
       }
@@ -443,7 +444,7 @@ class _WebNovelReaderState extends State<WebNovelReader> {
       final (after, refused) = await _refreshChapters(current);
       if (after == null) {
         if (mounted) {
-          showSnack(context, refused ?? 'That is the latest chapter so far. New ones appear when the site adds them.',
+          showSnack(context, refused ?? '这已经是目前最新的章节。网站更新后会再出现新章节。',
               long: refused != null);
         }
         return;
@@ -476,7 +477,7 @@ class _WebNovelReaderState extends State<WebNovelReader> {
   /// after [current] (which may have moved in the new list); else null, and
   /// why the site's list was not taken, if it was not.
   Future<(int?, String?)> _refreshChapters(int current) async {
-    if (mounted) showSnack(context, 'Checking for new chapters…');
+    if (mounted) showSnack(context, '正在检查新章节…');
     String? refused;
     final after = await refreshWebChapters(_store, _id, current, onRefused: (why) => refused = why);
     _total = (await _store.webNovel(_id))?.chapters.length ?? _total;
@@ -573,7 +574,7 @@ class _WebNovelReaderState extends State<WebNovelReader> {
       viewSection: _view,
       openContents: _contents,
       link: _link,
-      endLabel: layout.isEmpty || layout.units.last.sectionIndex + 1 >= _total ? '检查新章节' : 'Next chapter',
+      endLabel: layout.isEmpty || layout.units.last.sectionIndex + 1 >= _total ? '检查新章节' : '下一章',
     );
   }
 

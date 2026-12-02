@@ -125,9 +125,9 @@ class _VoiceKeysScreenState extends State<VoiceKeysScreen> {
                   padding: EdgeInsets.fromLTRB(Gap.page, 0, Gap.page, Gap.xxl + MediaQuery.viewPaddingOf(context).bottom),
                   children: [
                     Text(
-                      'Add a key once, here. Its voices then show in every book\'s voice list, under '
-                      '"On your own key", to pick for that book. You pay the service, never 读给我看: '
-                      'the sentences go from your phone straight to it, and each is made once and kept.',
+                      '在这里添加一次密钥，它的音色就会出现在每本书的音色列表里'
+                      '“使用自己的密钥”下面，供那本书选用。费用付给对应的服务，与 读给我看 无关：'
+                      '句子从你的手机直接发往该服务，每句只合成一次并保存下来。',
                       style: soft,
                     ),
                     const SizedBox(height: Gap.l),
@@ -136,13 +136,13 @@ class _VoiceKeysScreenState extends State<VoiceKeysScreen> {
                       title: 'ElevenLabs',
                       has: _eleven.hasKey,
                       set: 'Key ${_eleven.keyHint} · ${_eleven.voices.length} voices',
-                      unset: 'The most lifelike, from your account\'s credits',
+                      unset: '最像真人，从你账号的额度扣费',
                       onTap: () => _open(ElevenLabsScreen(selected: widget.selected, onChoose: _choose)),
                     ),
                     for (final (s, unset) in const [
-                      (CloudService.openai, 'About \$15 a million characters; told how to narrate'),
-                      (CloudService.google, '\$4 to \$30 a million characters, some free each month; each word lit exactly'),
-                      (CloudService.azure, 'About \$15 a million characters, half a million free each month'),
+                      (CloudService.openai, '一百万字符约 15 美元；可以指定朗读风格'),
+                      (CloudService.google, '一百万字符 4 到 30 美元，每月有免费额度；逐词精确高亮'),
+                      (CloudService.azure, '一百万字符约 15 美元，每月免费 50 万字符'),
                     ])
                       _row(
                         icon: Icons.cloud_outlined,

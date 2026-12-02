@@ -35,9 +35,9 @@ class ElevenModel {
   final double creditsPerChar;
 
   static const flash = ElevenModel(
-      'eleven_flash_v2_5', 'Flash', 'Quick to start, half the credits, 32 languages', 0.5);
+      'eleven_flash_v2_5', 'Flash', '启动快，额度减半，支持 32 种语言', 0.5);
   static const multilingual = ElevenModel(
-      'eleven_multilingual_v2', 'Multilingual', 'The richest voice, full credits, 29 languages', 1);
+      'eleven_multilingual_v2', 'Multilingual', '音色最丰富，用完整额度，支持 29 种语言', 1);
 
   static const all = [flash, multilingual];
 
@@ -232,7 +232,7 @@ class ElevenLabs extends ChangeNotifier {
   Future<List<ElevenVoice>> _listVoices(String key) async {
     final body = await _get('/v1/voices', key);
     final list = body is Map ? body['voices'] : null;
-    if (list is! List) throw const ElevenError('ElevenLabs sent no voices.');
+    if (list is! List) throw const ElevenError('ElevenLabs 没有返回音色。');
     return [for (final v in list) ElevenVoice.fromApi(v)].whereType<ElevenVoice>().toList()
       ..sort((a, b) => a.name.compareTo(b.name));
   }
@@ -270,7 +270,7 @@ class ElevenLabs extends ChangeNotifier {
   }) async {
     final key = _secrets?[_keyName];
     if (key == null || key.isEmpty) {
-      throw const ElevenError('No ElevenLabs key. Add yours in Settings, Voices on your own key.');
+      throw const ElevenError('没有 ElevenLabs 密钥。请在“设置 → 使用自己密钥的语音”里添加。');
     }
     final m = model;
     final made = await _kept(voiceId, m.id, text) ??
@@ -328,7 +328,7 @@ class ElevenLabs extends ChangeNotifier {
         if (after.isNotEmpty) 'next_text': after.length > 600 ? after.substring(0, 600) : after,
       },
     );
-    if (body is! Map || body['audio_base64'] is! String) throw const ElevenError('ElevenLabs sent no speech.');
+    if (body is! Map || body['audio_base64'] is! String) throw const ElevenError('ElevenLabs 没有返回语音。');
     final pcm = base64Decode(body['audio_base64'] as String);
     final align = (body['alignment'] ?? body['normalized_alignment']) as Map?;
     final words = wordsOf(text, align);
@@ -435,11 +435,11 @@ class ElevenLabs extends ChangeNotifier {
     } on ElevenError {
       rethrow;
     } on TimeoutException {
-      throw const ElevenError('ElevenLabs did not answer in time. Check the internet connection.');
+      throw const ElevenError('ElevenLabs 没有及时响应。请检查网络连接。');
     } on SocketException {
-      throw const ElevenError('Could not reach ElevenLabs. Check the internet connection.');
+      throw const ElevenError('连不上 ElevenLabs。请检查网络连接。');
     } on HandshakeException {
-      throw const ElevenError('Could not reach ElevenLabs securely. Check the internet connection.');
+      throw const ElevenError('无法安全地连接 ElevenLabs。请检查网络连接。');
     } finally {
       client.close(force: true);
     }
@@ -459,16 +459,16 @@ class ElevenLabs extends ChangeNotifier {
       // Not JSON.
     }
     final low = detail.toLowerCase();
-    if (status == 401 && low.contains('quota')) return 'Your ElevenLabs credits are used up for this month.';
-    if (low.contains('quota_exceeded') || low.contains('quota')) return 'Your ElevenLabs credits are used up for this month.';
+    if (status == 401 && low.contains('quota')) return '这个月 ElevenLabs 的额度已经用完了。';
+    if (low.contains('quota_exceeded') || low.contains('quota')) return '这个月 ElevenLabs 的额度已经用完了。';
     if (status == 401 && low.contains('permission')) {
-      return 'This ElevenLabs key may not do that. Give it Text to Speech and Voices (read) on elevenlabs.io.';
+      return '这个 ElevenLabs 密钥没有相应权限。请在 elevenlabs.io 上给它“文字转语音”和“语音（读取）”权限。';
     }
-    if (status == 401) return 'ElevenLabs did not accept the key. Check it on elevenlabs.io.';
-    if (status == 402) return 'Your ElevenLabs plan does not allow this voice or model.';
-    if (status == 404) return 'That ElevenLabs voice is not in your account any more.';
-    if (status == 429) return 'ElevenLabs is busy, or too many requests at once. It tries again in a moment.';
-    return 'ElevenLabs said no ($status).';
+    if (status == 401) return 'ElevenLabs 不接受这个密钥。请到 elevenlabs.io 上检查。';
+    if (status == 402) return '你的 ElevenLabs 套餐不允许使用这个音色或模型。';
+    if (status == 404) return '这个 ElevenLabs 音色已不在你的账号里。';
+    if (status == 429) return 'ElevenLabs 正忙，或请求太多。稍后会重试。';
+    return 'ElevenLabs 拒绝了请求（$status）。';
   }
 
   static Uint8List _wav(Uint8List pcm) {

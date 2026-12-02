@@ -59,7 +59,7 @@ Future<void> askForOcr(BuildContext context, LibraryStore store, LibraryEntry e)
       return;
     }
     if (context.mounted) {
-      showSnack(context, 'Reading “${e.title}” with OCR again, from page ${job.done + 1}.', long: true);
+      showSnack(context, '正在用文字识别继续读“${e.title}”，从第 ${job.done + 1} 页开始。', long: true);
     }
     return;
   }
@@ -67,17 +67,16 @@ Future<void> askForOcr(BuildContext context, LibraryStore store, LibraryEntry e)
   try {
     offer = await store.ocrOfferFor(e);
   } on Object catch (err) {
-    if (context.mounted) showSnack(context, 'Could not open the PDF: $err');
+    if (context.mounted) showSnack(context, '打不开这个 PDF：$err');
     return;
   }
   if (!context.mounted) return;
   if (offer == null) {
-    showSnack(context, 'The PDF of “${e.title}” is no longer on the phone.');
+    showSnack(context, '“${e.title}”的 PDF 已经不在手机上了。');
     return;
   }
   if (await offerOcr(context, store, offer) && context.mounted) {
-    showSnack(context, 'Reading “${e.title}” with OCR. It goes on with the screen off; the shelf shows how far.',
-        long: true);
+    showSnack(context, '正在用文字识别读“${e.title}”。熄屏后也会继续，书架上会显示进度。', long: true);
   }
 }
 
@@ -86,15 +85,15 @@ String _size(int bytes) => '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
 
 /// "Bengali", "Bengali and English", "Bengali, Hindi and English".
 String _names(List<OcrLanguage> languages) {
-  final names = [for (final l in languages) l.name];
+  final names = [for (final l in languages) l.displayName];
   if (names.length <= 1) return names.join();
-  return '${names.sublist(0, names.length - 1).join(', ')} and ${names.last}';
+  return '${names.sublist(0, names.length - 1).join('、')}和${names.last}';
 }
 
 /// What went wrong, as the reader can act on it.
 String _why(Object e) => switch (e) {
       SocketException() || HttpException() || TimeoutException() =>
-        'The language data could not be downloaded. Check the internet connection and try again.',
+        '语言数据下载不下来。请检查网络后重试。',
       FormatException(:final message) => message,
       PlatformException(:final message, :final code) => message ?? code,
       _ => '$e',
@@ -222,11 +221,11 @@ class _OcrSheetState extends State<_OcrSheet> {
     final toRead = _toRead;
     final missing = [for (final l in _picked) if (!_data.installed(l)) l];
     final what = offer.scan
-        ? '“$title” is scanned: its ${pages == 1 ? 'page is a picture' : '$pages pages are pictures'}. You can read them as they are; '
-            'to listen to it, its words are read first.'
+        ? '“$title”是扫描件：${pages == 1 ? '这一页是图片' : '$pages 页都是图片'}。你可以直接看；'
+            '要听的话，需要先把里面的文字识别出来。'
         : offer.imported
-        ? 'Most pages of “$title” are pictures: ${toRead ?? 'most'} of its $pages pages have no text in them.'
-        : '“$title” is scanned: its ${pages == 1 ? 'page is a picture' : '$pages pages are pictures'}, with no text in them.';
+        ? '“$title”的多数页面是图片：共 $pages 页，其中 ${toRead ?? '多数'} 页没有文字。'
+        : '“$title”是扫描件：${pages == 1 ? '这一页是图片' : '$pages 页都是图片'}，里面没有文字。';
     return SafeArea(
       child: SingleChildScrollView(
         child: Column(
@@ -234,23 +233,23 @@ class _OcrSheetState extends State<_OcrSheet> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             SheetHeader(
-              offer.scan ? 'Listen to a scan?' : (offer.imported ? 'Read the pictures too?' : 'Read it with OCR?'),
+              offer.scan ? '要听这本扫描书吗？' : (offer.imported ? '连图片也读出来？' : '用文字识别读它？'),
               subtitle: '文字识别，在本机进行',
               trailing: Icon(Icons.document_scanner_outlined, color: Skin.accentInkOf(context)),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(Gap.xl, 0, Gap.xl, Gap.l),
               child: Text(
-                '$what 读给我看 can read the words in them (OCR) here on the phone, a few seconds a page, '
-                'with the screen off too. What it reads may have mistakes.'
+                '$what 读给我看 可以在这台手机上识别里面的文字（OCR），每页几秒，'
+                '熄屏也能进行。识别结果可能会有错。'
                 // Said plainly: with nothing to read, Not now adds nothing.
-                '${offer.imported ? '' : ' Without it there are no words to read aloud, so Not now leaves it out of your library.'}',
+                '${offer.imported ? '' : ' 不识别的话就没有可朗读的文字，所以选“暂不”它就不会加入书库。'}',
                 style: body,
               ),
             ),
             const Padding(
               padding: EdgeInsets.fromLTRB(Gap.xl, 0, Gap.xl, Gap.s),
-              child: Eyebrow('Language of its pages'),
+              child: Eyebrow('页面上的语言'),
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: Gap.xl),
@@ -284,10 +283,10 @@ class _OcrSheetState extends State<_OcrSheet> {
               padding: const EdgeInsets.fromLTRB(Gap.xl, Gap.m, Gap.xl, 0),
               child: Text(
                 [
-                  if (_picked.isEmpty) 'Pick the language its pages are in.',
-                  if (_picked.length > 1) 'Each extra language makes it slower: pick two only when the pages mix them.',
+                  if (_picked.isEmpty) '请选择页面上的语言。',
+                  if (_picked.length > 1) '每多一种语言都会更慢：只在页面混用两种语言时才选两种。',
                   if (missing.isNotEmpty)
-                    'First downloads the ${_names(missing)} language data (${_size(missing.fold(0, (n, l) => n + l.bytes))}), once.',
+                    '会先下载${_names(missing)}的语言数据（${_size(missing.fold(0, (n, l) => n + l.bytes))}），只需下载一次。',
                 ].join(' '),
                 style: faint,
               ),
@@ -354,10 +353,10 @@ class _LanguageListState extends State<_LanguageList> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const SheetHeader('Languages of its pages', subtitle: '每项只需下载一次，体积小'),
+          const SheetHeader('页面上的语言', subtitle: '每项只需下载一次，体积小'),
           Padding(
             padding: const EdgeInsets.fromLTRB(Gap.xl, 0, Gap.xl, Gap.s),
-            child: SearchField(hint: 'Find a language', onChanged: (v) => setState(() => _query = v)),
+            child: SearchField(hint: '查找语言', onChanged: (v) => setState(() => _query = v)),
           ),
           Expanded(
             child: ListView(
@@ -547,16 +546,16 @@ class _ScanLines extends StatelessWidget {
   Widget build(BuildContext context) {
     final total = job.pages.length;
     // A scan with no page to read (an older build made some) is at none.
-    final page = total == 0 ? '' : ' page ${(job.done + 1).clamp(1, total)} of $total';
+    final page = total == 0 ? '' : '第 ${(job.done + 1).clamp(1, total)} / $total 页';
     final String status;
     if (making) {
-      status = 'Making it into a book…';
+      status = '正在做成一本电子书…';
     } else if (reading) {
-      status = stopping ? 'Stopping after this page…' : 'Reading$page';
+      status = stopping ? '读完这一页就停…' : '正在读取 $page';
     } else if (waiting) {
-      status = 'Waiting its turn';
+      status = '等待轮到它';
     } else {
-      status = total == 0 ? 'Stopped' : 'Stopped at$page';
+      status = total == 0 ? '已停止' : '停在第 ${(job.done + 1).clamp(1, total)} / $total 页';
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

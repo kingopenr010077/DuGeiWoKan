@@ -507,7 +507,7 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
     if (e == null || !mounted) return;
     // Read while this page was open: the words are in the book now.
     if (!e.scan) {
-      showSnack(context, 'OCR has read its pages. Open the book again to listen to it.', long: true);
+      showSnack(context, '文字识别已经读过它的页面。重新打开这本书就能听了。', long: true);
       return;
     }
     await askForOcr(context, store, e);
@@ -768,7 +768,7 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
   /// How the book's characters are read now, for the listening sheet.
   String _peopleNote() =>
       castSummary(_prefs.castByBook[_book.id]) ??
-      '${_people.length} ${_people.length == 1 ? 'speaks' : 'speak'}, all in the dialogue voice';
+      '${_people.length} 个角色，全部用对话音色朗读';
 
   /// The book's characters, and the voice each one's lines are read in.
   Future<void> _openPeople() async {
@@ -1121,7 +1121,7 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
     if (text.length < 40 && !_l.isEmpty && u + 1 < _l.units.length) {
       text = '$text ${_l.units[u + 1].text}';
     }
-    if (text.trim().isEmpty) text = 'This is how I will sound reading your book.';
+    if (text.trim().isEmpty) text = '这就是我读你的书时的声音。';
     if (text.length > 220) text = '${text.substring(0, text.lastIndexOf(' ', 220).clamp(80, 220))}.';
     try {
       await speakSample(
@@ -1132,7 +1132,7 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
       );
     } on Object catch (e) {
       debugPrint('Voice sample failed: $e');
-      _snack('That voice could not play a sample. Try another.');
+      _snack('这个音色放不出试听。请换一个。');
     }
   }
 
@@ -1433,7 +1433,7 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
             SheetAction(
               icon: Icons.notes_rounded,
               label: '在本页选择一句',
-              detail: 'Shown as text: hold a sentence to read from it or keep it; hold a name to ask who or what it is',
+              detail: '以文字显示：长按一句话可从那里读起或保存；长按人名可问它是谁或什么',
               onTap: () => Navigator.pop(ctx, 'text'),
             ),
             const SizedBox(height: Gap.s),
@@ -1538,7 +1538,7 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
           stamp: done,
           answers: answers,
         ));
-        if (mounted) showSnack(context, 'Kept in your journal', margin: _snackMargin);
+        if (mounted) showSnack(context, '已存进你的随笔', margin: _snackMargin);
       }
       if (reading && mounted) await _player.play(_cursor.value);
     } finally {
@@ -1658,10 +1658,10 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
     );
     if (!mounted) return mark;
     final said = kind == MarkKind.quote
-        ? 'Saved to your quotes.'
+        ? '已保存到摘录。'
         : hint
-            ? 'Bookmarked. Hold the bookmark button to see them all.'
-            : 'Bookmarked.';
+            ? '已加书签。长按书签按钮可查看全部。'
+            : '已加书签。';
     showSnack(
       context,
       said,
@@ -1745,7 +1745,7 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
           await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => AiChatScreen(store: store)));
         }
       case 'explain':
-        await _talk(first: 'Explain this, as it stands in the story here: "$sentence"');
+        await _talk(first: '结合故事到这里的情节，解释一下这句话："$sentence"');
       case 'who':
         final secret = store?.isSecret(_book.id) ?? false;
         await showNameCard(
@@ -1778,22 +1778,22 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
         // Kept to learn, with where it was met (vocabulary.dart), as the
         // dictionary opens: it does not wait on the file.
         unawaited(_keepWord(unit, word, sentence));
-        if (!await _svc.lookUp(word) && mounted) _snack('No app on this phone looks words up. A dictionary app can.');
+        if (!await _svc.lookUp(word) && mounted) _snack('这台手机上没有能查词的应用。装一个词典应用即可。');
       case 'vocab':
         final kept = await _keepWord(unit, word, sentence);
         if (kept != null && mounted) {
           showSnack(
             context,
-            '"${kept.word}" is in your Vocabulary.',
+            '“${kept.word}”已加入生词本。',
             margin: _snackMargin,
             actionLabel: 'Undo',
             onAction: () => unawaited(VocabularyStore.instance.remove(kept.word)),
           );
         } else if (mounted && (widget.store?.isSecret(_book.id) ?? false)) {
-          _snack("A secret book's words are not kept, so Vocabulary never shows them.");
+          _snack('私密书架上的书里的词不会被保存，所以生词本里不会出现。');
         }
       case 'translate':
-        if (!await _svc.translate(sentence) && mounted) _snack('No app on this phone translates. Google Translate can.');
+        if (!await _svc.translate(sentence) && mounted) _snack('这台手机上没有能翻译的应用。Google 翻译可以。');
       case 'say':
         await showSayDialog(
           context,
@@ -1816,7 +1816,7 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
         final name = (await SourceEngine.instance.store.installedById(plugin))?.name ?? plugin;
         if (!mounted) return;
         if (await showSkipDialog(context, line: sentence, plugin: plugin, siteName: name)) {
-          _snack('Lines like that are left out now.');
+          _snack('这类行以后不读了。');
         }
     }
   }
@@ -2166,13 +2166,13 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
     if (!mounted) return;
     if (book) {
       _snack(widget.onReachedEnd == null
-          ? 'End of the book: auto-scroll stopped.'
-          : 'End of the chapters here: auto-scroll stopped.');
+          ? '已到全书结尾：自动滚动已停止。'
+          : '已到这里能读的最后一章：自动滚动已停止。');
       return;
     }
     showSnack(
       context,
-      'End of chapter: auto-scroll stopped.',
+      '本章结束：自动滚动已停止。',
       margin: _snackMargin,
       actionLabel: '继续',
       onAction: () {
@@ -2221,7 +2221,7 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
       player: voice?.player ?? _player,
       speed: _speed,
       // A scan not read has no voice yet: OCR is what it needs.
-      voiceLabel: _scan ? 'OCR to listen' : _voiceLabel(),
+      voiceLabel: _scan ? '识别后可听' : _voiceLabel(),
       sleepNote: voice == null ? _reader.sleepNote : null,
       onPlay: _reader.togglePlay,
       onPrevSentence: voice != null ? () => voice.moveTo(voice.unit - 1) : () => _reader.goTo(_cursor.value - 1),
@@ -2763,7 +2763,7 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
     if (!mounted) return;
     showSnack(
       context,
-      here.length == 1 ? 'Bookmark removed.' : '${here.length} bookmarks removed.',
+      here.length == 1 ? '书签已删除。' : '已删除 ${here.length} 个书签。',
       margin: _snackMargin,
       actionLabel: 'Undo',
       onAction: () async {
@@ -2791,8 +2791,8 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
       onRemove: (m) async {
         await MarkStore.instance.remove(m.id);
         if (!mounted) return;
-        showSnack(context, 'Bookmark removed.',
-            margin: _snackMargin, actionLabel: 'Undo', onAction: () => unawaited(MarkStore.instance.restore(m)));
+        showSnack(context, '书签已删除。',
+            margin: _snackMargin, actionLabel: '撤销', onAction: () => unawaited(MarkStore.instance.restore(m)));
       },
     ));
   }
@@ -2931,13 +2931,13 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
     if (memory.value.noted == 0 || !mounted) return;
     showSnack(
       context,
-      'Back after $away days. Hear what happened just before?',
+      '离开 $away 天了。要听听之前发生了什么吗？',
       margin: _snackMargin,
       long: true,
-      actionLabel: 'Previously…',
+      actionLabel: '前情提要…',
       onAction: () => unawaited(_talk(
-        first: 'Previously: catch me up on what happened in the chapters just before where I am, and who was '
-            'involved. Keep it short, like the recap before a new episode.',
+        first: '前情提要：简单说说我当前进度前面几章发生了什么、涉及哪些人。'
+            '要简短，像新一集开头的回顾那样。',
       )),
     );
   }
@@ -2950,18 +2950,18 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
     if (news.isEmpty || !mounted) return;
     final t = news.first;
     final what = switch (t.status) {
-      'confirmed' => 'was right',
-      'busted' => 'was wrong',
-      _ => 'was partly right',
+      'confirmed' => '是对的',
+      'busted' => '是错的',
+      _ => '只对了一半',
     };
     showSnack(
       context,
       news.length == 1
-          ? 'Your theory from chapter ${t.ch + 1} $what: chapter ${t.decidedCh! + 1} settled it.'
-          : '${news.length} of your theories have been settled by what you have read.',
+          ? '你在第 ${t.ch + 1} 章的猜测$what：第 ${t.decidedCh! + 1} 章给出了答案。'
+          : '你的 $news.length 个猜测，已经被后面的情节印证或推翻了。',
       margin: _snackMargin,
       long: true,
-      actionLabel: 'See',
+      actionLabel: '查看',
       onAction: () => unawaited(Navigator.of(context).push(MaterialPageRoute<void>(
         builder: (_) => TheoriesScreen(bookTitle: _book.metadata.title, memoryPath: path, here: _memoryChapter(_cursor.value)),
       ))),
@@ -3024,8 +3024,8 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
       listenable: Listenable.merge([AiRing.instance, MemoryService.instance.stateOf(_book.id)]),
       builder: (context, _) {
         final buttons = [
-          if (_talkable) button('Talk about the book', Icons.auto_awesome_outlined, () => unawaited(_talk())),
-          button('Write in your journal', Icons.edit_outlined, _write),
+          if (_talkable) button('聊聊这本书', Icons.auto_awesome_outlined, () => unawaited(_talk())),
+          button('写进随笔', Icons.edit_outlined, _write),
         ];
         final group = upright
             ? Column(
@@ -3320,7 +3320,7 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
     final v = _catalog.byName(_listen.voiceName);
     if (v != null) return v.region.isEmpty ? languageName(v.language) : '${v.language.toUpperCase()} · ${regionLabel(v.region)}';
     if (!_catalog.loaded) return 'Voice…';
-    return 'No voice';
+    return '无音色';
   }
 
   /// The top bar, for the scroll and over the pages.
@@ -3631,7 +3631,7 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
               unawaited(widget.onReachedEnd!(playing: playing, browse: true));
             },
             icon: const Icon(Icons.arrow_forward_rounded),
-            label: Text(widget.endLabel ?? 'Next chapter'),
+            label: Text(widget.endLabel ?? '下一章'),
           ),
         ),
       );
@@ -3692,7 +3692,7 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
       onTap: () => PictureViewer.open(context, file, caption: block.text),
       child: Semantics(
         image: true,
-        label: block.text.isEmpty ? 'Picture. Double tap to enlarge' : block.text,
+        label: block.text.isEmpty ? '图片。双击可放大' : block.text,
         child: ClipRRect(
           borderRadius: BorderRadius.circular(6),
           child: image,

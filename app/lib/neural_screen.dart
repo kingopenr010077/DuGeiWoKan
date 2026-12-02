@@ -60,7 +60,7 @@ class _NeuralVoicesScreenState extends State<NeuralVoicesScreen> {
       if (e['url'] != neuralVoiceFor('$neuralPrefix$_hearing')?.sampleUrl) return;
       setState(() => _hearing = null);
       if (type == 'urlSampleFailed') {
-        showSnack(context, 'The sample could not play. Check the internet connection.');
+        showSnack(context, '试听没能播放。请检查网络连接。');
       }
     });
   }
@@ -87,7 +87,7 @@ class _NeuralVoicesScreenState extends State<NeuralVoicesScreen> {
     } on Object {
       if (!mounted) return;
       setState(() => _hearing = null);
-      showSnack(context, 'The sample could not play. Check the internet connection.');
+      showSnack(context, '试听没能播放。请检查网络连接。');
     }
   }
 
@@ -174,14 +174,14 @@ class _NeuralVoicesScreenState extends State<NeuralVoicesScreen> {
       }
       unawaited(_test(v));
     } on DownloadCancelled {
-      if (mounted) showSnack(context, 'Download stopped.');
+      if (mounted) showSnack(context, '下载已停止。');
     } on NoSpaceForVoice {
       if (mounted) {
         showSnack(
           context,
-          'Not enough free space on the phone. This voice needs about '
-          '${(spaceForVoice(v.bytes) / (1024 * 1024)).round()} MB free while it is set up. '
-          'Free some space and try again: anything already downloaded is kept.',
+          '手机剩余空间不够。这个音色在安装过程中大约需要 '
+          '${(spaceForVoice(v.bytes) / (1024 * 1024)).round()} MB 可用空间。'
+          '清出一些空间再试：已经下载的内容都会保留。',
           long: true,
         );
       }
@@ -191,8 +191,8 @@ class _NeuralVoicesScreenState extends State<NeuralVoicesScreen> {
         showSnack(
           context,
           e is SocketException || e is HttpException || e is TimeoutException
-              ? 'The download stopped. Check the internet connection and try again: it carries on from where it stopped.'
-              : 'The voice could not be set up on this phone. Try again, or pick another voice.',
+              ? '下载中断了。请检查网络后重试：它会从断开的地方接着下载。'
+              : '这个音色在这台手机上装不起来。请重试，或换一个音色。',
           long: true,
         );
       }
@@ -219,7 +219,7 @@ class _NeuralVoicesScreenState extends State<NeuralVoicesScreen> {
       }
     } on Object catch (e) {
       debugPrint('Natural voice ${v.modelId}: speed test failed: $e');
-      if (mounted) showSnack(context, 'The voice did not work on this phone. Remove it, or try another.', long: true);
+      if (mounted) showSnack(context, '这个音色在这台手机上不工作。可以移除它，或换个音色。', long: true);
     }
   }
 
@@ -237,8 +237,8 @@ class _NeuralVoicesScreenState extends State<NeuralVoicesScreen> {
     final ok = await confirm(
       context,
       title: '移除所有自然语音？',
-      body: 'Every natural voice is deleted from the phone, freeing its space. Books that used one are read in '
-          'the phone\'s own voice again. Your books and places stay, and any voice can be downloaded again.',
+      body: '所有自然语音都会从手机删除，释放空间。用过它们的书会改用手机自带的音色朗读。'
+          '你的书和阅读位置都会保留，任何音色也都可以重新下载。',
       action: '全部移除',
     );
     if (!ok) return;
@@ -246,7 +246,7 @@ class _NeuralVoicesScreenState extends State<NeuralVoicesScreen> {
     await _voices.removeAll();
     _forgetVoices(names);
     VoiceCatalog.instance.neuralChanged();
-    if (mounted) showSnack(context, 'Natural voices removed.');
+    if (mounted) showSnack(context, '自然语音已移除。');
   }
 
   /// Books and languages set to a removed voice go back to the phone's.
@@ -277,9 +277,8 @@ class _NeuralVoicesScreenState extends State<NeuralVoicesScreen> {
                         Gap.page, 0, Gap.page, Gap.xxl + MediaQuery.viewPaddingOf(context).bottom),
                     children: [
                       Text(
-                        '像真人一样的语音，由你的手机生成，一旦下载完成便无需网络'
-                        'downloaded. They use more battery than the phone\'s own voices. After a download '
-                        '读给我看 tests whether this phone keeps up.',
+                        '像真人一样的语音，由你的手机生成，下载完成后就不需要网络。'
+                        '它们比手机自带的音色更费电。每次下载后，读给我看 会测试这台手机跟不跟得上。',
                         style: Skin.ui(size: 14, weight: FontWeight.w400, color: Skin.inkSoftOn(context))
                             .copyWith(height: 1.45),
                       ),
@@ -287,8 +286,8 @@ class _NeuralVoicesScreenState extends State<NeuralVoicesScreen> {
                       SwitchRow(
                         title: '提供自然语音',
                         subtitle: _prefs.naturalVoices ?? false
-                            ? 'On: they appear in the voice picker'
-                            : 'Off: only the phone\'s own voices, and nothing to download',
+                            ? '开启：它们会出现在音色选择里'
+                            : '关闭：只用手机自带的音色，也不提供下载',
                         value: _prefs.naturalVoices ?? false,
                         padding: EdgeInsets.zero,
                         onChanged: (v) {
@@ -317,7 +316,7 @@ class _NeuralVoicesScreenState extends State<NeuralVoicesScreen> {
                       const SizedBox(height: Gap.m),
                       if (_prefs.naturalVoices ?? false) ...[
                         SearchField(
-                          hint: 'Search: a name, a language, "british female"',
+                          hint: '搜索：名字、语言，或“british female”',
                           onChanged: (v) => setState(() => _query = v),
                         ),
                         const SizedBox(height: Gap.l),
@@ -327,8 +326,8 @@ class _NeuralVoicesScreenState extends State<NeuralVoicesScreen> {
                           const SizedBox(height: Gap.l),
                           SwitchRow(
                             title: '更多语音',
-                            subtitle: '也列出录音仅允许非商业用途的语音，'
-                                'or whose licence is not stated',
+                            subtitle: '也列出录音只允许非商业用途的语音，'
+                                '以及没有注明许可的语音',
                             value: _prefs.moreVoices,
                             padding: EdgeInsets.zero,
                             onChanged: _moreVoices,
@@ -338,8 +337,8 @@ class _NeuralVoicesScreenState extends State<NeuralVoicesScreen> {
                       const SizedBox(height: Gap.l),
                       Text(
                         'Piper 语音，以及 Kokoro 和 Kitten（一次下载含多个语音）；'
-                        'sherpa-onnx makes them into speech. Each keeps the licence of the recordings it '
-                        'learned from, shown with it: tap a licence for what its model card says.',
+                        '由 sherpa-onnx 合成语音。每个音色都沿用它所学录音的许可，并随它一起显示：'
+                        '点一下许可，就能看到它的模型卡说明。',
                         style: Skin.ui(size: 12.5, weight: FontWeight.w400, color: Skin.inkFaintOn(context)),
                       ),
                     ],
@@ -380,23 +379,23 @@ class _NeuralVoicesScreenState extends State<NeuralVoicesScreen> {
     final others = catalog.languages.where((l) => l != language).toList()
       ..sort((a, b) => languageName(a).compareTo(languageName(b)));
     return [
-      SectionTitle('Natural voices for $name'),
+      SectionTitle('$name 的自然语音'),
       const SizedBox(height: Gap.s),
       if (own.isEmpty)
         Text(
-          'None yet for $name; your phone\'s voice is used.',
+          '暂时没有 $name 的自然语音，先用手机自带的音色。',
           style: Skin.ui(size: 14, weight: FontWeight.w500, color: Skin.inkSoftOn(context)).copyWith(height: 1.4),
         )
       else
         ..._languageVoices(context, own),
       if (elsewhere.isNotEmpty) ...[
         const SizedBox(height: Gap.xl),
-        const SectionTitle('On this phone'),
+        const SectionTitle('在这台手机上'),
         const SizedBox(height: Gap.s),
         ..._languageVoices(context, elsewhere, regions: false, speakers: false),
       ],
       const SizedBox(height: Gap.xl),
-      SectionTitle('Other languages', note: '${others.length}'),
+      SectionTitle('其他语言', note: '${others.length}'),
       const SizedBox(height: Gap.s),
       for (final l in others) ...[
         _LanguageFold(
@@ -421,10 +420,10 @@ class _NeuralVoicesScreenState extends State<NeuralVoicesScreen> {
           if (voiceMatches(v, _query)) v,
     ];
     return [
-      SectionTitle('Found', note: '${found.length}'),
+      SectionTitle('找到', note: '${found.length}'),
       const SizedBox(height: Gap.s),
       if (found.isEmpty)
-        Text('No voice matches. Try a language, an accent ("british"), or "female".',
+        Text('没有匹配的音色。试试语言、口音（如“british”）或“female”。',
             style: Skin.ui(size: 14, weight: FontWeight.w500, color: Skin.inkSoftOn(context)).copyWith(height: 1.4))
       else
         ..._languageVoices(context, found, regions: false),
@@ -468,9 +467,9 @@ class _NeuralVoicesScreenState extends State<NeuralVoicesScreen> {
   (String, bool)? _speedNote(double? speed) {
     if (speed == null) return null;
     final x = speed.toStringAsFixed(1);
-    if (speed >= 1.6) return ('Keeps up easily ($x× real time)', false);
-    if (NeuralVoices.keepsUp(speed)) return ('Keeps up, just ($x× real time)', false);
-    return ('Too slow for this phone ($x× real time)', true);
+    if (speed >= 1.6) return ('轻松跟上（$x× 实时）', false);
+    if (NeuralVoices.keepsUp(speed)) return ('刚好跟上（$x× 实时）', false);
+    return ('这台手机太慢（$x× 实时）', true);
   }
 
   Widget _row(BuildContext context, NeuralVoice v) {
@@ -481,9 +480,9 @@ class _NeuralVoicesScreenState extends State<NeuralVoicesScreen> {
     var status = '';
     var slow = false;
     if (progress != null) {
-      status = progress >= 0.9 ? 'Unpacking…' : 'Downloading ${(progress * 100).round()}%';
+      status = progress >= 0.9 ? '正在解包…' : '正在下载 ${(progress * 100).round()}%';
     } else if (testing) {
-      status = 'Testing on this phone…';
+      status = '正在这台手机上测试…';
     } else if (speed != null) {
       status = speed.$1;
       slow = speed.$2;
@@ -534,7 +533,7 @@ class _NeuralVoicesScreenState extends State<NeuralVoicesScreen> {
       return [
         if (progress < 0.9)
           IconButton(
-            tooltip: 'Stop downloading $name',
+            tooltip: '停止下载 $name',
             icon: Icon(Icons.close_rounded, color: Skin.inkSoftOn(context)),
             onPressed: () => _voices.cancel(v),
           ),
@@ -598,21 +597,21 @@ class _NeuralVoicesScreenState extends State<NeuralVoicesScreen> {
     var slow = false;
     if (!fits && !here) {
       final memory = NeuralEngine.instance.memoryMb;
-      status = 'Needs a phone with ${_gb(pack.minMemoryMb)} GB of memory or more'
-          '${memory == null ? '.' : '; this one has ${_gb(memory)} GB.'}';
+      status = '需要 ${_gb(pack.minMemoryMb)} GB 以上内存的手机'
+          '${memory == null ? '。' : '；这台有 ${_gb(memory)} GB。'}';
       slow = true;
     } else if (progress != null) {
-      status = progress >= 0.9 ? 'Unpacking… this takes a while' : 'Downloading ${(progress * 100).round()}%';
+      status = progress >= 0.9 ? '正在解包…这要等一会儿' : '正在下载 ${(progress * 100).round()}%';
     } else if (testing) {
-      status = 'Testing on this phone…';
+      status = '正在这台手机上测试…';
     } else if (speed != null) {
       status = speed.$1;
       slow = speed.$2;
-      if (slow && pack.mustKeepUp) status += ': not offered for reading';
+      if (slow && pack.mustKeepUp) status += '：不提供用于朗读';
     } else if (here) {
-      status = pack.mustKeepUp ? 'Not tested yet: test it to read with it' : '在手机上';
+      status = pack.mustKeepUp ? '还没测试：测一下才能用它朗读' : '在手机上';
     } else {
-      status = pack.mustKeepUp ? 'Tested after the download; offered only if it keeps up' : '';
+      status = pack.mustKeepUp ? '下载后才测试；跟得上才提供使用' : '';
     }
     final spoken = {for (final v in speakers) v.language};
     final count = spoken.length == 1
@@ -878,20 +877,20 @@ Future<bool?> _costsAnswer(BuildContext context, {required String title, int? si
               const SizedBox(height: Gap.m),
               for (final line in [
                 size == null
-                    ? 'A download of 25 to 125 MB for each voice, more for Kokoro'
-                    : 'A download of $size MB, kept on the phone',
+                    ? '每个音色下载 25 到 125 MB，Kokoro 更大'
+                    : '下载 $size MB，保存在手机上',
                 if (pack != null && pack.mustKeepUp)
-                  'About 1 GB of free space while it unpacks, which takes a few minutes',
-                'More battery while reading aloud than the phone\'s own voices',
+                  '解包时约需 1 GB 可用空间，要花几分钟',
+                '朗读时比手机自带音色更费电',
                 if (pack != null && pack.mustKeepUp)
-                  'About 850 MB of memory while it reads'
+                  '朗读时约占用 850 MB 内存'
                 else
-                  'Up to a few hundred MB of memory while a voice is reading',
+                  '朗读时最多占用几百 MB 内存',
                 if (pack != null && pack.mustKeepUp)
-                  'Many phones cannot keep up with it. 读给我看 tests it after the download and offers it '
-                      'for reading only if this phone keeps up'
+                  '很多手机跟不上它。读给我看 会在下载后测试，'
+                      '只有这台手机跟得上时才提供用于朗读'
                 else
-                  'On older or slower phones the voice can fall behind, with pauses between sentences',
+                  '在较旧或较慢的手机上，语音可能跟不上，句子之间会出现停顿',
               ])
                 Padding(
                   padding: const EdgeInsets.only(bottom: Gap.s),
@@ -909,8 +908,8 @@ Future<bool?> _costsAnswer(BuildContext context, {required String title, int? si
                 ),
               const SizedBox(height: Gap.s),
               Text(
-                '除非选择，否则不会改变。你之后可在'
-                'Settings → Listening → Natural voices.',
+                '除非你选择，否则不会有任何改变。之后也可以随时在'
+                '设置 → 收听 → 自然语音 里调整。',
                 style: Skin.ui(size: 13, weight: FontWeight.w400, color: Skin.inkFaintOn(ctx)),
               ),
             ],
@@ -919,9 +918,9 @@ Future<bool?> _costsAnswer(BuildContext context, {required String title, int? si
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text("No thanks, keep the phone's voices"),
+            child: const Text('不用了，继续用手机自带的音色'),
           ),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(size == null ? 'Show me' : 'Download')),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(size == null ? '看看有哪些' : '下载')),
         ],
       ),
     );

@@ -21,22 +21,21 @@ String moveSummary(MovePlan plan) {
   final from = plan.match.fromCount;
   final d = plan.downloads, carried = plan.carried;
   return [
-    '"${plan.novel.name}" has $n ${n == 1 ? 'chapter' : 'chapters'} there; '
-        '${plan.match.matched} of the $from here were found among them.',
-    if (plan.place >= 0) 'Your place, chapter ${plan.place + 1}, is chapter ${plan.placeThere + 1} there.',
+    '“${plan.novel.name}”在那边有 $n 章；这里的 $from 章中匹配到了 ${plan.match.matched} 章。',
+    if (plan.place >= 0) '你当前的阅读位置是第 ${plan.place + 1} 章，在那边对应第 ${plan.placeThere + 1} 章。',
     if (d > 0)
       carried == d
-          ? (d == 1 ? 'The downloaded chapter goes to its chapter there.' : 'All $d downloaded chapters go to their chapters there.')
-          : '$carried of $d downloaded chapters go to their chapters there; the ${d - carried} that match none '
-              'are kept aside, not deleted.',
-    if (plan.marks > 0) '${plan.marks == 1 ? 'Its quote or bookmark goes' : 'Its ${plan.marks} quotes and bookmarks go'} with it.',
-    if (plan.readMarks > 0) 'So do the chapters you marked read or unread.',
+          ? '已下载的 $d 章在那边都有对应章节。'
+          : '已下载的 $d 章中有 $carried 章在那边有对应章节；'
+              '另外 ${d - carried} 章对不上，会单独保留，不会删除。',
+    if (plan.marks > 0) '它的 ${plan.marks} 条摘录和书签也会一并跟过去。',
+    if (plan.readMarks > 0) '你标为已读或未读的章节也会跟着对应。',
   ].join(' ');
 }
 
 /// Why a novel being read aloud is not moved yet: its place is being saved
 /// as it reads.
-const _stillReading = 'It is being read aloud. Stop it first, then move it.';
+const _stillReading = '它正在被朗读。请先停止朗读，再移动它。';
 
 /// Move a web novel to another source, as Mihon migrates: the other sources
 /// installed are searched for it (in its source's language, or every one),
@@ -138,7 +137,7 @@ class _NovelMoveScreenState extends State<NovelMoveScreen> {
     try {
       r.items = await SourceEngine.instance.search(r.plugin, query, 1).timeout(_patience);
     } on TimeoutException {
-      r.error = 'Took too long to answer.';
+      r.error = '响应太慢了。';
     } on Object catch (e) {
       r.error = e;
     }
@@ -159,17 +158,17 @@ class _NovelMoveScreenState extends State<NovelMoveScreen> {
   /// asked, and then it is moved.
   Future<void> _pick(PluginInfo p, NovelItem n) async {
     if (_busy != null) return;
-    setState(() => _busy = 'Reading its chapters at ${p.name}…');
+    setState(() => _busy = '正在读取 ${p.name} 的章节…');
     try {
       final novel = await SourceEngine.instance.novel(p, n.path);
       final plan = await planMove(widget.store, widget.entry, p, novel);
       if (!mounted) return;
-      final ok = await confirm(context, title: 'Move to ${p.name}?', body: moveSummary(plan), action: 'Move');
+      final ok = await confirm(context, title: '移到 ${p.name}？', body: moveSummary(plan), action: '移动');
       if (!ok || !mounted || !NovelMoveScreen.mayMove(context, widget.entry)) return;
-      setState(() => _busy = 'Moving it…');
+      setState(() => _busy = '正在移动…');
       final moved = await moveNovel(widget.store, widget.entry, plan);
       if (!mounted) return;
-      showSnack(context, 'Moved to ${p.name}.');
+      showSnack(context, '已移到 ${p.name}。');
       Navigator.of(context).pop(moved);
     } on MoveRefused catch (e) {
       if (mounted) showSnack(context, e.message, long: true);
@@ -201,8 +200,8 @@ class _NovelMoveScreenState extends State<NovelMoveScreen> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(Gap.page, 0, Gap.page, Gap.s),
                 child: Text(
-                  'Now from ${widget.from.name}. Pick it at another source: your place, downloads, quotes and '
-                  'read marks go to the same chapters there.',
+                  '现在来自 ${widget.from.name}。请在其他书源中找到它：你的阅读位置、下载、摘录和'
+                  '已读标记都会对应到那边的相同章节。',
                   style: Skin.label(context, size: 14),
                 ),
               ),
@@ -265,9 +264,9 @@ class _NovelMoveScreenState extends State<NovelMoveScreen> {
                             icon: Icons.extension_outlined,
                             title: '没有其他书源',
                             body: _installed.isEmpty
-                                ? 'Install another source that has this novel, in Sources.'
-                                : 'No other source in ${widget.from.lang} is installed. Ask them all, '
-                                    'or install one in Sources.',
+                                ? '请在“来源”里安装另一个收录这本小说的书源。'
+                                : '没有安装其他 ${widget.from.lang} 语言的书源。可以搜索全部，'
+                                    '或在“来源”里安装一个。',
                             action: _installed.isEmpty
                                 ? null
                                 : OutlinedButton(

@@ -287,8 +287,8 @@ class _SettingsScreenState extends State<SettingsScreen> with SingleTickerProvid
 
   /// What "Light or dark" says of a theme shown only one way.
   String _alwaysSaid(Palette p) {
-    final way = p.only == Brightness.dark ? 'dark' : 'light';
-    return _prefs.paletteId == 'own' ? 'Your own colours are $way, as their page is.' : '${p.label} is always $way.';
+    final way = p.only == Brightness.dark ? '深色' : '浅色';
+    return _prefs.paletteId == 'own' ? '你的配色是$way，与它的页面一致。' : '${p.label}始终是$way。';
   }
 
   /// Automatic backups on or off. On needs a folder: picked first, and
@@ -306,9 +306,9 @@ class _SettingsScreenState extends State<SettingsScreen> with SingleTickerProvid
         !await confirm(
           context,
           title: '也备份私密书架吗？',
-          body: 'Automatic backups are plain files. Anyone who has one can open the books on your secret shelf, '
-              'and read what you saved from them.',
-          action: 'Back it up',
+          body: '自动备份是普通文件。任何拿到备份的人都能打开你私密书架上的书，'
+              '并读到你从中保存的内容。',
+          action: '备份',
         )) {
       return;
     }
@@ -321,7 +321,7 @@ class _SettingsScreenState extends State<SettingsScreen> with SingleTickerProvid
     try {
       folder = await const Folders().pick();
     } on PlatformException catch (e) {
-      if (mounted) showSnack(context, 'The folder could not be used: ${e.message ?? e.code}');
+      if (mounted) showSnack(context, '这个文件夹用不了：${e.message ?? e.code}');
     }
     if (folder == null || !mounted) return false;
     final picked = folder;
@@ -330,7 +330,7 @@ class _SettingsScreenState extends State<SettingsScreen> with SingleTickerProvid
     // A backup is a plain file, as one saved by hand: let in, the secret
     // shelf's books are in each one (they are left out otherwise).
     if (_prefs.backupSecret && _secretShelf && mounted) {
-      showSnack(context, 'Backups include your secret shelf. Anyone who has one can open its books.', long: true);
+      showSnack(context, '备份包含你的私密书架。拿到备份的人都能打开其中的书。', long: true);
     }
     return true;
   }
@@ -456,22 +456,22 @@ class _SettingsScreenState extends State<SettingsScreen> with SingleTickerProvid
                         SwitchRow(
                           title: '取自书籍封面的颜色',
                           subtitle: chosenPalette(_prefs).scene != null
-                              ? 'Off in a scene: ${chosenPalette(_prefs).label} keeps its own light'
-                              : 'Each book takes the colour of its cover, and the app the colour '
-                                  'of the book you are reading',
+                              ? '场景中关闭：${chosenPalette(_prefs).label} 保留自己的光线'
+                              : '每本书取封面的颜色，应用取'
+                                  '你正在读的那本书的颜色',
                           value: _prefs.bookColours,
                           padding: EdgeInsets.zero,
                           onChanged: (v) => _changeTheme(() => _prefs.bookColours = v),
                         ),
                         const SizedBox(height: Gap.xl),
-                        const SectionTitle('Light or dark'),
+                        const SectionTitle('浅色或深色'),
                         const SizedBox(height: Gap.m),
                         if (chosenPalette(_prefs).only == null)
                           ChoiceRow<ThemeMode>(
                             options: const [
-                              (ThemeMode.system, 'Phone'),
-                              (ThemeMode.light, 'Light'),
-                              (ThemeMode.dark, 'Dark'),
+                              (ThemeMode.system, '跟随手机'),
+                              (ThemeMode.light, '浅色'),
+                              (ThemeMode.dark, '深色'),
                             ],
                             value: _prefs.themeMode,
                             onChanged: (m) => _changeTheme(() => _prefs.themeMode = m),
@@ -485,10 +485,10 @@ class _SettingsScreenState extends State<SettingsScreen> with SingleTickerProvid
                         SwitchRow(
                           title: '动画',
                           subtitle: !_prefs.animations
-                              ? 'Off: everything changes at once and the scenes stand still'
+                              ? '关闭：所有变化瞬间完成，场景静止'
                               : WidgetsBinding.instance.platformDispatcher.accessibilityFeatures.disableAnimations
-                                  ? 'Off on this phone: its own setting removes animations'
-                                  : 'Screens, sheets and presses move, and the scenes come alive',
+                                  ? '本机已关闭：系统设置移除了动画'
+                                  : '页面、面板和按压有动效，场景也活起来',
                           value: _prefs.animations,
                           padding: EdgeInsets.zero,
                           onChanged: (v) => _change(() => _prefs.animations = v),
@@ -500,7 +500,7 @@ class _SettingsScreenState extends State<SettingsScreen> with SingleTickerProvid
                           SwitchRow(
                             title: '稳定 60 赫兹',
                             subtitle: '翻书更流畅；滚动稍欠顺滑，'
-                                'and it saves a little battery',
+                                '还能省一点电',
                             value: _prefs.steady60,
                             padding: EdgeInsets.zero,
                             onChanged: (v) {
@@ -513,8 +513,8 @@ class _SettingsScreenState extends State<SettingsScreen> with SingleTickerProvid
                         SwitchRow(
                           title: '图标跟随主题',
                           subtitle: _prefs.iconFollowsTheme
-                              ? "The app's icon takes this theme's colours, changing as you leave the app"
-                              : 'Off: the classic icon',
+                              ? '应用图标采用这个主题的颜色，离开应用时随之变化'
+                              : '关闭：使用经典图标',
                           value: _prefs.iconFollowsTheme,
                           padding: EdgeInsets.zero,
                           onChanged: (v) => _change(() => _prefs.iconFollowsTheme = v),
@@ -524,8 +524,8 @@ class _SettingsScreenState extends State<SettingsScreen> with SingleTickerProvid
                           SwitchRow(
                             title: '页面背后的场景',
                             subtitle: _prefs.sceneOnPage
-                                ? "The scene's painting under the words, softened so they read (with the app's own page tone)"
-                                : 'Off: the page you read is plain',
+                                ? '文字背后的场景画面，已调淡以便阅读（与应用的页面底色一致）'
+                                : '关闭：阅读页面保持素净',
                             value: _prefs.sceneOnPage,
                             padding: EdgeInsets.zero,
                             onChanged: (v) => _change(() => _prefs.sceneOnPage = v),
@@ -559,8 +559,8 @@ class _SettingsScreenState extends State<SettingsScreen> with SingleTickerProvid
                         ),
                         SwitchRow(
                           title: '采访我',
-                          subtitle: "At a chapter's end the reading waits, the voice asks your journal questions, "
-                              'and what you answer aloud is written down. Then it reads on',
+                          subtitle: '每章结束时朗读会停下，语音问你随笔里的问题，'
+                              '你说出的回答会被记下来，然后继续朗读',
                           value: _prefs.journalInterview,
                           padding: EdgeInsets.zero,
                           onChanged: (v) => _change(() => _prefs.journalInterview = v),
@@ -570,7 +570,7 @@ class _SettingsScreenState extends State<SettingsScreen> with SingleTickerProvid
                     _Group(
                       title: '收听',
                       children: [
-                        const SectionTitle('Speed'),
+                        const SectionTitle('速度'),
                         const SizedBox(height: Gap.m),
                         SpeedControl(
                           prefs: _prefs,
@@ -582,8 +582,8 @@ class _SettingsScreenState extends State<SettingsScreen> with SingleTickerProvid
                         const SizedBox(height: Gap.xl),
                         SwitchRow(
                           title: '离开书籍后继续朗读',
-                          subtitle: '返回会回到书库，朗读继续。可从'
-                              "library's player or the card in the notification shade",
+                          subtitle: '返回会回到书库，朗读继续。可以从'
+                              '书库里的播放器或通知栏的卡片控制',
                           value: _prefs.keepReading,
                           padding: EdgeInsets.zero,
                           onChanged: (v) => _change(() => _prefs.keepReading = v),
@@ -593,7 +593,7 @@ class _SettingsScreenState extends State<SettingsScreen> with SingleTickerProvid
                         SwitchRow(
                           title: '朗读注释',
                           subtitle: '脚注和尾注按其在书中的位置朗读。'
-                              'The little numbers pointing at them stay silent',
+                              '指向它们的那些小数字不读出来',
                           value: _prefs.notesAloud,
                           padding: EdgeInsets.zero,
                           onChanged: (v) {
@@ -620,7 +620,7 @@ class _SettingsScreenState extends State<SettingsScreen> with SingleTickerProvid
                         ),
                         const SizedBox(height: Gap.s),
                         Text(
-                          active?.description ?? 'Custom: adjusted in a book’s Fine-tune.',
+                          active?.description ?? '自定义：在某本书的“微调”里调整。',
                           style: Skin.ui(size: 13.5, weight: FontWeight.w400, color: Skin.inkFaintOn(context)),
                         ),
                         const SizedBox(height: Gap.l),
@@ -648,7 +648,7 @@ class _SettingsScreenState extends State<SettingsScreen> with SingleTickerProvid
                           icon: Icons.record_voice_over_outlined,
                           title: '音色',
                           subtitle: '每本书在自己的页面选择语音。'
-                              'Install more voices in the phone’s speech settings.',
+                              '在手机的语音设置里可以安装更多音色。',
                           onTap: () => _svc.openTtsSettings(),
                         ),
                       ],
@@ -697,7 +697,7 @@ class _SettingsScreenState extends State<SettingsScreen> with SingleTickerProvid
                           onTap: () => runRestore(context, widget.store),
                         ),
                         const SizedBox(height: Gap.l),
-                        const SectionTitle('Back up automatically'),
+                        const SectionTitle('自动备份'),
                         const SizedBox(height: Gap.m),
                         ChoiceRow<BackupEvery>(
                           options: [for (final e in BackupEvery.values) (e, e.label)],
@@ -708,9 +708,9 @@ class _SettingsScreenState extends State<SettingsScreen> with SingleTickerProvid
                           const SizedBox(height: Gap.s),
                           _Link(
                             icon: Icons.folder_outlined,
-                            title: _prefs.backupFolder?.name ?? 'Choose a folder',
+                            title: _prefs.backupFolder?.name ?? '选择文件夹',
                             subtitle: '备份保存位置，以及 读给我看 打开时何时该备份。'
-                                'The last $autoBackupsKept are kept',
+                                '只保留最近 $autoBackupsKept 份',
                             onTap: () => unawaited(_pickBackupFolder()),
                           ),
                           SwitchRow(
@@ -724,8 +724,8 @@ class _SettingsScreenState extends State<SettingsScreen> with SingleTickerProvid
                             SwitchRow(
                               title: '使用私密书架',
                               subtitle: _prefs.backupSecret
-                                  ? 'Anyone who has a backup file can open its books'
-                                  : 'Left out: its books, quotes and places are not in these backups',
+                                  ? '拿到备份文件的人都能打开其中的书'
+                                  : '不包含：它的书、摘录和阅读位置都不在这些备份里',
                               value: _prefs.backupSecret,
                               padding: EdgeInsets.zero,
                               onChanged: (v) => unawaited(_setBackupSecret(v)),
@@ -737,8 +737,8 @@ class _SettingsScreenState extends State<SettingsScreen> with SingleTickerProvid
                           icon: Icons.sync_rounded,
                           title: '同步',
                           subtitle: BookSync.on
-                              ? 'On: places, quotes and reading time'
-                              : 'Off. Keep places and quotes the same on your phones, or with KOReader',
+                              ? '开启：同步阅读位置、摘录和阅读时间'
+                              : '关闭。可让多台手机之间，或与 KOReader 之间的阅读位置、摘录保持一致',
                           onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
                             builder: (_) => SyncScreen(store: widget.store),
                           )),
@@ -758,7 +758,7 @@ class _SettingsScreenState extends State<SettingsScreen> with SingleTickerProvid
                           onTap: _importNovelDokusha,
                         ),
                         const SizedBox(height: Gap.l),
-                        const SectionTitle('Download speed'),
+                        const SectionTitle('下载速度'),
                         const SizedBox(height: Gap.m),
                         ChoiceRow<String>(
                           options: [for (final p in DownloadPace.values) (p.name, p.label)],
@@ -768,8 +768,8 @@ class _SettingsScreenState extends State<SettingsScreen> with SingleTickerProvid
                         ),
                         const SizedBox(height: Gap.xs),
                         Text(
-                          '从网站获取章节的速度，用于下载和记忆。快速会得到较长的'
-                          'novel sooner, but a site may slow you down or turn you away for a while.',
+                          '从网站获取章节的速度，用于下载和记忆。选“快”能更早拿到小说内容，'
+                          '但网站可能限速，或暂时拒绝你访问。',
                           style: Skin.ui(size: 13.5, weight: FontWeight.w400, color: Skin.inkFaintOn(context)),
                         ),
                         const SizedBox(height: Gap.l),
@@ -822,7 +822,7 @@ class _SettingsScreenState extends State<SettingsScreen> with SingleTickerProvid
                         ),
                         if (idx != null && idx.categories.length > 1) ...[
                           const SizedBox(height: Gap.l),
-                          const SectionTitle('New books go to'),
+                          const SectionTitle('新书放入'),
                           const SizedBox(height: Gap.m),
                           ChoiceRow<String>(
                             options: [for (final c in idx.categories) (c.id, c.name)],
@@ -835,15 +835,15 @@ class _SettingsScreenState extends State<SettingsScreen> with SingleTickerProvid
                           ),
                         ],
                         const SizedBox(height: Gap.xl),
-                        const SectionTitle('Show books as'),
+                        const SectionTitle('书籍显示方式'),
                         const SizedBox(height: Gap.m),
                         ChoiceRow<bool>(
-                          options: const [(false, 'List'), (true, 'Covers')],
+                          options: const [(false, '列表'), (true, '封面')],
                           value: _prefs.gridView,
                           onChanged: (v) => _change(() => _prefs.gridView = v),
                         ),
                         const SizedBox(height: Gap.xl),
-                        const SectionTitle('Sort by'),
+                        const SectionTitle('排序方式'),
                         const SizedBox(height: Gap.m),
                         ChoiceRow<LibrarySort>(
                           options: [for (final s in LibrarySort.values) (s, s.label)],
@@ -857,11 +857,11 @@ class _SettingsScreenState extends State<SettingsScreen> with SingleTickerProvid
                       title: '主屏幕',
                       children: [
                         for (final (kind, icon, title, sub) in const [
-                          ('player', Icons.album_outlined, 'Now reading', 'The cover in a ring of dots, and play'),
-                          ('playerStamp', Icons.local_post_office_outlined, 'Now reading, stamp', 'The same, cut like a postage stamp'),
-                          ('playerWide', Icons.view_agenda_outlined, 'Now reading, wide', 'Cover, chapter, progress and play'),
-                          ('streak', Icons.local_fire_department_outlined, 'Streak', 'Your streak and this week'),
-                          ('streakWide', Icons.grid_view_rounded, 'Streak, wide', 'Your streak and eighteen weeks'),
+                          ('player', Icons.album_outlined, '正在读', '封面在一圈圆点中，带播放键'),
+                          ('playerStamp', Icons.local_post_office_outlined, '正在读 · 邮票', '同样内容，裁成邮票的样子'),
+                          ('playerWide', Icons.view_agenda_outlined, '正在读 · 宽版', '封面、章节、进度和播放键'),
+                          ('streak', Icons.local_fire_department_outlined, '连续天数', '你的连续阅读天数和本周'),
+                          ('streakWide', Icons.grid_view_rounded, '连续天数 · 宽版', '你的连续天数和最近十八周'),
                         ])
                           _Link(icon: icon, title: title, subtitle: sub, onTap: () => addWidget(context, kind)),
                       ],
@@ -981,7 +981,7 @@ class _PaletteSwatches extends StatelessWidget {
     return Semantics(
       button: true,
       selected: on,
-      label: mine ? '你自己的颜色' : '$label theme',
+      label: mine ? '你自己的颜色' : '$label 主题',
       child: GestureDetector(
         onTap: mine ? onOwn : () => onPick(id),
         child: Column(
@@ -1190,7 +1190,7 @@ class _DesignerSheet extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SheetHeader('设计师主题', subtitle: b == Brightness.dark ? 'Shown dark, as now' : 'Shown light, as now'),
+          SheetHeader('设计师主题', subtitle: b == Brightness.dark ? '按深色显示，与现在一样' : '按浅色显示，与现在一样'),
           Flexible(
             child: ListView(
               shrinkWrap: true,
@@ -1345,8 +1345,8 @@ class _DesignerSheet extends StatelessWidget {
             Text(
               () {
                 // Topography follows light and dark; the others are one way.
-                final way = p.nightScene != null ? 'light or dark' : 'always ${scene.light ? 'light' : 'dark'}';
-                return on ? 'On now · $way' : '${scene.note.replaceFirst(', by day', '')} · $way';
+                final way = p.nightScene != null ? '浅色或深色' : '固定${scene.light ? '浅色' : '深色'}';
+                return on ? '正在使用 · $way' : '${scene.note.replaceFirst(', by day', '')} · $way';
               }(),
               maxLines: 2,
               style: Skin.ui(size: 12.5, weight: FontWeight.w400, color: Skin.inkFaintOn(context)),
@@ -1456,7 +1456,7 @@ class _DesignerSheet extends StatelessWidget {
               ),
             ),
             Text(
-              on ? 'On now' : (Palette.designerNotes[p.id] ?? ''),
+              on ? '正在使用' : (Palette.designerNotes[p.id] ?? ''),
               maxLines: 2,
               style: Skin.ui(size: 12.5, weight: FontWeight.w400, color: Skin.inkFaintOn(context)),
             ),
@@ -1482,11 +1482,11 @@ class _AutoBackupStatus extends StatelessWidget {
           final problem = AutoBackup.problem.value;
           final last = prefs.lastBackup;
           final said = AutoBackup.running.value
-              ? 'Backing up…'
+              ? '正在备份…'
               : problem ??
                   (last == null
-                      ? 'No backup made yet.'
-                      : 'Last backup ${MaterialLocalizations.of(context).formatMediumDate(last)}, '
+                      ? '还没有做过备份。'
+                       : '上次备份 ${MaterialLocalizations.of(context).formatMediumDate(last)} '
                           '${MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay.fromDateTime(last))}.');
           return Row(
             children: [
@@ -1669,12 +1669,12 @@ class _ScreenOffRowState extends State<ScreenOffRow> {
             icon: status.exempt ? Icons.bedtime_outlined : Icons.battery_alert_outlined,
             title: '熄屏后继续朗读',
             subtitle: status.exempt
-                ? 'Allowed: battery saving leaves 读给我看 alone'
+                ? '已放行：省电策略不会打扰 读给我看'
                 : playBuild
-                    ? 'Battery saving may stop the voice, downloads and memory building with the screen off. '
-                        'Tap, find 读给我看 in the list, and let it run unrestricted'
-                    : 'Battery saving may stop the voice, downloads and memory building with the screen off. '
-                        'Tap to allow 读给我看',
+                    ? '熄屏后，省电策略可能停掉朗读、下载和记忆构建。'
+                        '点这里，在列表里找到 读给我看，设为“不受限制”'
+                    : '熄屏后，省电策略可能停掉朗读、下载和记忆构建。'
+                        '点这里允许 读给我看 后台运行',
             onTap: _open,
           ),
           if (maker != null || !status.exempt)
@@ -1690,10 +1690,10 @@ class _ScreenOffRowState extends State<ScreenOffRow> {
                     padding: const EdgeInsets.symmetric(vertical: Gap.xs),
                     child: Text(
                       maker != null
-                          ? 'Keeps stopping? ${maker.name} phones can also stop apps in ways of their own: '
+                          ? '总是被停掉？${maker.name} 手机还有自己的限制方式：'
                               'dontkillmyapp.com/${maker.page}'
-                          : 'Keeps stopping? Phones by Nothing, Xiaomi, Samsung, OnePlus and others can also stop '
-                              'apps in ways of their own: dontkillmyapp.com',
+                          : '总是被停掉？Nothing、小米、三星、一加等品牌的手机还有各自的限制方式：'
+                              'dontkillmyapp.com',
                       style: Skin.ui(size: 13.5, weight: FontWeight.w400, color: Skin.inkFaintOn(context)),
                     ),
                   ),
@@ -1730,11 +1730,11 @@ class _AboutScreenState extends State<AboutScreen> {
       if (mounted) setState(() => _checking = false);
       if (!mounted) return;
       if (info == null) {
-        showSnack(context, 'Google Play could not say. Check the internet connection, or look in the Play Store.');
+        showSnack(context, 'Google Play 没有给出结果。请检查网络，或到 Play 商店里看看。');
       } else if (info.available || info.downloaded) {
         unawaited(offerPlayUpdate(context, info));
       } else {
-        showSnack(context, 'This is the latest 读给我看.');
+        showSnack(context, '已经是最新版的 读给我看。');
       }
       return;
     }
@@ -1747,7 +1747,7 @@ class _AboutScreenState extends State<AboutScreen> {
         unawaited(offerUpdate(context, update));
       }
     } on Object {
-      if (mounted) showSnack(context, 'Could not reach GitHub. Check the internet connection.');
+      if (mounted) showSnack(context, '连不上 GitHub。请检查网络。');
     } finally {
       if (mounted) setState(() => _checking = false);
     }
@@ -1844,8 +1844,8 @@ class _AboutScreenState extends State<AboutScreen> {
                         icon: Icons.bug_report_outlined,
                         title: '报告问题',
                         subtitle: playBuild
-                            ? 'See every word it would say, then send it yourself by email'
-                            : 'See every word it would say, then send it yourself on GitHub',
+                            ? '看看它会说出的每个字，然后自己用邮件发送'
+                            : '看看它会说出的每个字，然后自己在 GitHub 上提交',
                         onTap: () => unawaited(showProblemReport(context)),
                       ),
                       _Link(
@@ -1904,7 +1904,7 @@ class _Found extends StatelessWidget {
           child: found.isEmpty
               ? Padding(
                   padding: const EdgeInsets.all(Gap.l),
-                  child: Text('No setting says "$query".', style: Skin.meta(context)),
+                  child: Text('没有找到“$query”相关的设置。', style: Skin.meta(context)),
                 )
               : Column(
                   children: [

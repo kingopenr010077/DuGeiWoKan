@@ -94,14 +94,14 @@ class _SourcesScreenState extends State<SourcesScreen> {
       context,
       title: '添加书源列表',
       hint: 'https://…/plugins.min.json',
-      action: 'Add',
+      action: '添加',
     );
     if (url == null || !mounted) return;
-    showSnack(context, 'Checking that list…');
+    showSnack(context, '正在检查这个列表…');
     try {
       final n = await _store.addRepo(url);
       if (!mounted) return;
-      showSnack(context, 'Added. It lists $n sources.');
+      showSnack(context, '已添加，列表里有 $n 个来源。');
       await _load(refresh: true);
     } on Object catch (e) {
       if (mounted) showSnack(context, _message(e), long: true);
@@ -112,8 +112,8 @@ class _SourcesScreenState extends State<SourcesScreen> {
     final ok = await confirm(
       context,
       title: '移除此书源列表？',
-      body: 'Sources you installed from it stay installed, but will not get updates.',
-      action: 'Remove',
+      body: '从它安装的来源会保留，但不再获得更新。',
+      action: '移除',
     );
     if (!ok) return;
     await _store.removeRepo(url);
@@ -153,11 +153,11 @@ class _SourcesScreenState extends State<SourcesScreen> {
     if (_updating != null || updates.isEmpty) return;
     setState(() {
       _busy.addAll(updates.map((p) => p.id));
-      _updating = 'Getting ready…';
+      _updating = '正在准备…';
     });
     try {
       final outcomes = await updateSources(_store, SourceEngine.instance, updates, onProgress: (p, done, total) {
-        if (mounted) setState(() => _updating = 'Updating ${p.name} (${done + 1} of $total)…');
+        if (mounted) setState(() => _updating = '正在更新 ${p.name}（${done + 1} / $total）…');
       });
       if (!mounted) return;
       final updated = outcomes.where((o) => o.updated).length;
@@ -165,7 +165,7 @@ class _SourcesScreenState extends State<SourcesScreen> {
       showSnack(
         context,
         [
-          if (updated > 0) updated == 1 ? 'Updated.' : 'Updated $updated sources.',
+          if (updated > 0) updated == 1 ? '已更新。' : '已更新 $updated 个来源。',
           ...notes,
         ].join(' '),
         long: notes.isNotEmpty,
@@ -194,15 +194,15 @@ class _SourcesScreenState extends State<SourcesScreen> {
   Future<void> _clearCookies([PluginInfo? p]) async {
     final ok = await confirm(
       context,
-      title: p == null ? 'Clear site cookies?' : 'Clear ${p.name}\'s cookies?',
-      body: 'Sites forget you were here: any sign-in ends, and a site with a browser check may ask for it again. '
-          'Your novels, their downloaded chapters and your sources stay.',
-      action: 'Clear',
+      title: p == null ? '清除网站 Cookie？' : '清除“${p.name}”的 Cookie？',
+      body: '网站会忘记你来过：所有登录都会失效，有浏览器检查的网站可能会再问一次。'
+          '你的小说、已下载的章节和你的来源都会保留。',
+      action: '清除',
     );
     if (!ok) return;
     await Net.instance.clearCookies(partition: p?.id);
     await SourcesBridge.clearWebCookies(url: p?.site);
-    if (mounted) showSnack(context, p == null ? 'Site cookies cleared.' : '${p.name}\'s cookies cleared.');
+    if (mounted) showSnack(context, p == null ? '网站 Cookie 已清除。' : '“${p.name}”的 Cookie 已清除。');
   }
 
   static String _message(Object e) => friendlyError(e);
@@ -258,18 +258,18 @@ class _SourcesScreenState extends State<SourcesScreen> {
                   child: ListView(
                     padding: EdgeInsets.fromLTRB(0, 0, 0, Gap.xxl + MediaQuery.viewPaddingOf(context).bottom),
                     children: [
-                      _section('Source lists'),
+                      _section('来源列表'),
                       if (_loadedAt != null && _repos.isEmpty)
                         Padding(
                           padding: const EdgeInsets.fromLTRB(Gap.page, 0, Gap.page, Gap.m),
                           child: Text(
                             playBuild
-                                ? 'No source lists: 读给我看 comes with none. Add the address of a list you '
-                                    "trust, in LNReader's plugin format, to find web novels. The sites and what "
-                                    'they publish belong to their owners.'
-                                : 'No source lists. Add the address of one to find web novels: 读给我看 reads '
-                                    "lists in LNReader's format, so any LNReader plugin repository works. The "
-                                    'sites belong to their owners; add only lists you trust.',
+                                ? '还没有来源列表：读给我看 不自带任何来源。添加一个你信任的、'
+                                    'LNReader 插件格式的列表地址，就能找到网络小说。网站及其发布的内容'
+                                    '归各自的所有者。'
+                                : '还没有来源列表。添加一个列表地址即可查找网络小说：读给我看 支持 '
+                                    'LNReader 格式，因此任何 LNReader 插件仓库都能用。网站归各自的所有者；'
+                                    '只添加你信任的列表。',
                             style: Skin.ui(size: 14.5, weight: FontWeight.w400, color: Skin.inkSoftOn(context))
                                 .copyWith(height: 1.45),
                           ),
@@ -306,8 +306,8 @@ class _SourcesScreenState extends State<SourcesScreen> {
                               Expanded(
                                 child: Text(
                                   _updating ??
-                                      'Sites change, and their sources are fixed to match. Each update is tried '
-                                          'first; one that does not work leaves the version you have.',
+                                      '网站会变，书源也会跟着修。每次更新都会先试用，'
+                                          '不能用的话就保留你现有的版本。',
                                   style: Skin.label(context, size: 13.5),
                                 ),
                               ),

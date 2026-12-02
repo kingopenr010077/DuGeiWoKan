@@ -346,8 +346,8 @@ class PlaybackScheduler {
   /// The sleep timer's fade (docs/05 section 5.8).
   static const fadeLength = Duration(seconds: 30);
 
-  static const busyHint = "The phone's audio is taken by something else (a call?). Try again when it ends.";
-  static const stalledHint = 'The audio stopped and could not be started again. Press Play to try once more.';
+  static const busyHint = '手机的音频被别的应用占用了（比如正在通话）。等它结束后再试。';
+  static const stalledHint = '朗读中断了，并且无法重新开始。按“播放”再试一次。';
 
   /// Time to make a character of speech, learnt from the sentences made so
   /// far (null until one is). A heavy voice on a slow phone needs far more
@@ -656,7 +656,7 @@ class PlaybackScheduler {
   Future<void> play(int from, {bool reuse = false}) async {
     if (units.isEmpty) return;
     // For the voice log: what this start was, and when it was asked for.
-    final asked = _changedAt != null ? 'a change of speed or voice' : (reuse ? 'a skip' : 'Play');
+    final asked = _changedAt != null ? '改变了速度或音色' : (reuse ? '跳过' : '播放');
     final askedAt = _changedAt ?? DateTime.now();
     _changedAt = null;
     // What is queued is not the way it is said now: nothing of it is reused.
@@ -1090,19 +1090,18 @@ class PlaybackScheduler {
     if (e.code != 'TTS_ERROR') return null;
     final code = RegExp(r'code (-?\d+)').firstMatch(e.message ?? '')?.group(1);
     return switch (code) {
-      '-4' => "The phone's speech engine stopped working on this book (Android error -4). It may have no voice "
-          "for the book's language: choose another voice, or another speech engine, under Voice.",
-      '-9' => "This voice is not downloaded yet. Download it in the phone's speech settings, or choose another "
-          'voice under Voice.',
+      '-4' => '手机语音引擎在朗读这本书时停止了工作（Android 错误 -4）。它可能没有这本书语言的音色：'
+          '请换个音色，或在“音色”里换个语音引擎。',
+      '-9' => '这个音色还没下载。请在手机语音设置里下载，或在“音色”里换一个音色。',
       _ => null,
     };
   }
 
-  static const timeoutHint = 'The voice did not answer. It may not be installed for this language: choose '
-      "another voice, or download the language's voice in the phone's speech settings.";
+  static const timeoutHint = '音色没有响应。它可能没有安装这本书的语言：'
+      '请换个音色，或在手机语音设置里下载该书语言的音色。';
 
-  static const offlineHint = 'The voice needs the internet and could not reach it. Try again, or pick a voice '
-      "that works offline (or download this language's voice in the phone's speech settings).";
+  static const offlineHint = '这个音色需要联网，但连不上网络。请重试，或换一个能离线使用的音色'
+      '（也可以在手机语音设置里下载这本书语言的音色）。';
 
   /// A natural voice in this sentence failed: the phone's voice reads from
   /// here (a natural dialogue voice gives way to the narrator's, and a
@@ -1134,18 +1133,18 @@ class PlaybackScheduler {
     final name = neuralVoiceFor(natural.first)?.name ??
         ElevenLabs.instance.byVoiceName(natural.first)?.name ??
         CloudVoices.instance.byVoiceName(natural.first)?.name ??
-        'The natural voice';
+        '自然语音';
     debugPrint('读给我看: $name failed ($e); reading on in the phone\'s voice');
     // ElevenLabs says why (credits, the key, the network).
     notice.value = e is PaidVoiceError
         ? (natural.contains(narrator)
-            ? "${e.message} The phone's own voice reads on${passing ? ' for now' : ''}."
-            : '${e.message} The narrator reads the dialogue${passing ? ' for now' : ''}.')
+            ? '${e.message}${passing ? '暂时' : ''}改由手机自带的音色继续朗读。'
+            : '${e.message}${passing ? '暂时' : ''}改由旁白朗读对话。')
         : natural.contains(narrator)
-        ? "$name could not speak on this phone, so the phone's own voice reads on."
+        ? '$name 在这台手机上无法朗读，改由手机自带的音色继续。'
         : character
-            ? "$name could not speak on this phone, so its character's lines are read in the dialogue voice."
-            : '$name could not speak on this phone, so the narrator reads the dialogue too.';
+            ? '$name 在这台手机上无法朗读，它的台词改用对话音色朗读。'
+            : '$name 在这台手机上无法朗读，对话也改由旁白朗读。';
     return true;
   }
 
@@ -1717,12 +1716,12 @@ class PlaybackScheduler {
     final speed = settingsFor(units[unit.value.clamp(0, units.length - 1)].text).speedScale;
     final times = _behind[speed] = (_behind[speed] ?? 0) + 1;
     if (times < 2 || !_toldBehind.add(speed)) return;
-    final name = neuralVoiceFor(narrator)?.name ?? 'The natural voice';
+    final name = neuralVoiceFor(narrator)?.name ?? '自然语音';
     notice.value = speed > 1
-        ? "$name can't keep up at ${speedLabel(speed)} on this phone, so there are gaps. "
-            "A slower speed, or the phone's own voice, reads without them."
-        : "$name is slower than speech on this phone, so there are gaps. "
-            "The phone's own voice, or a lighter natural voice, reads without them.";
+        ? '$name 在这台手机上跟不上下面的 ${speedLabel(speed)} 速度，中间会出现空档。'
+            '放慢速度，或改用手机自带的音色，就不会有空档。'
+        : '$name 在这台手机上比正常语速慢，中间会出现空档。'
+            '改用手机自带的音色，或换一个更轻量的自然语音，就不会有空档。';
   }
 
   /// The voice is heard (seen at the tick after the player moved on): for

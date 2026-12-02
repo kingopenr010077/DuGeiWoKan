@@ -1004,14 +1004,14 @@ class Palette {
 
   /// What each designer theme is made of, for its swatch.
   static const designerNotes = {
-    'library': 'Oxblood leather and brass',
-    'matcha': 'Green tea and clay',
-    'rosewater': 'Faded rose and plum ink',
-    'slate': 'Blue-grey stone and copper',
-    'dune': 'Desert sand and terracotta',
-    'midnight-ink': 'Indigo and old gold',
-    'plum': 'Aubergine and apricot',
-    'maple': 'Autumn leaves and cinnamon',
+    'library': '牛血红皮革与黄铜',
+    'matcha': '绿茶与陶土',
+    'rosewater': '褪色玫瑰与梅子墨',
+    'slate': '蓝灰石材与铜',
+    'dune': '沙漠细沙与陶红',
+    'midnight-ink': '靛蓝与旧金',
+    'plum': '紫茄与杏色',
+    'maple': '秋叶与肉桂',
   };
 
   /// Scene themes: a place drawn behind every screen (scene.dart), each

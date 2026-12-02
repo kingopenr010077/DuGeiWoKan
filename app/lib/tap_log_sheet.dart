@@ -28,12 +28,12 @@ Future<void> showTapLog(BuildContext context) {
 Future<List<String>> tapLogHeader({required Size screen, required bool phoneStill}) async {
   final lines = await voiceLogHeader();
   final animations = !(ListeningPrefs.loaded?.animations ?? true)
-      ? 'off in 读给我看'
-      : (phoneStill ? 'removed by the phone' : 'on');
+      ? '在读给我看 中已关闭'
+      : (phoneStill ? '被手机移除' : '开启');
   return [
     ...lines,
-    'Screen: ${screen.width.round()} x ${screen.height.round()} dp',
-    'Animations: $animations',
+    '屏幕：${screen.width.round()} x ${screen.height.round()} dp',
+    '动画：$animations',
   ];
 }
 
@@ -47,12 +47,12 @@ class TapLogSheet extends StatelessWidget {
   Widget build(BuildContext context) => NoteLogSheet(
         log: TapLog.instance,
         title: '点击日志',
-        intro: 'For buttons that need tapping again and again. While it is on, 读给我看 notes where your '
-            'finger comes down, how long it stays, which of its buttons was under it and whether that '
-            "answered, and the moments the screen stuck. Never a book's words or what you type. Use the "
-            'app as you normally do, then share the file with whoever is helping.',
-        switchTitle: 'Record a tap log',
-        onWords: 'On: noting every tap',
+        intro: '用于需要反复点击的按钮。开启期间，读给我看 会记录手指落下的位置、停留多久、'
+            '下面是哪个按钮、这次点击有没有响应，以及界面卡住的时刻。'
+            '绝不记录书中的文字或你输入的内容。像平常一样使用应用，'
+            '然后把文件分享给帮你排查的人。',
+        switchTitle: '记录点击日志',
+        onWords: '开启：记录每次点击',
         summary: tapLogSummary,
         text: tapLogText,
         header: () => tapLogHeader(screen: screen, phoneStill: phoneStill),

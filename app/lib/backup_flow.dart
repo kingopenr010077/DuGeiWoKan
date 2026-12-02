@@ -48,8 +48,8 @@ Future<void> runBackup(BuildContext context, LibraryStore store) async {
             icon: Icons.inventory_2_outlined,
             label: '全部',
             detail: [
-              if (all >= 0) 'About ${sizeLabel(all)}',
-              'Books, places, categories, sources, settings, AI book memories and downloaded chapters',
+              if (all >= 0) '约 ${sizeLabel(all)}',
+              '书籍、阅读位置、分类、来源、设置、AI 书内记忆和已下载章节',
             ].join(' · '),
             onTap: () => Navigator.pop(ctx, true),
           ),
@@ -57,7 +57,7 @@ Future<void> runBackup(BuildContext context, LibraryStore store) async {
             SheetAction(
               icon: Icons.compress_rounded,
               label: '不使用已下载章节',
-              detail: 'About ${sizeLabel(lean)} · Web novel chapters download again after a restore',
+              detail: '约 ${sizeLabel(lean)} · 网络小说的章节在恢复后会重新下载',
               onTap: () => Navigator.pop(ctx, false),
             ),
           if (secret)
@@ -84,15 +84,15 @@ Future<void> runBackup(BuildContext context, LibraryStore store) async {
     if (total > 0) progress.value = ((e['done'] as num?)?.toDouble() ?? 0) / total;
     if (!dialogOpen && context.mounted) {
       dialogOpen = true;
-      unawaited(_progressDialog(context, 'Backing up', progress));
+      unawaited(_progressDialog(context, '正在备份', progress));
     }
   });
   String message;
   try {
     final r = await backUpLibrary(store, includeChapters: includeChapters);
-    message = r == null ? '' : 'Backed up ${sizeLabel(r.bytes)}. Keep the file somewhere safe, such as Drive.';
+    message = r == null ? '' : '已备份 ${sizeLabel(r.bytes)}。请把文件放在安全的地方，例如云盘。';
   } on Object catch (e) {
-    message = 'The backup failed: ${_reason(e)}';
+    message = '备份失败：${_reason(e)}';
   } finally {
     await sub.cancel();
   }
@@ -110,7 +110,7 @@ Future<void> runRestore(BuildContext context, LibraryStore store) async {
   final sub = SpeechService.events.listen((e) {
     if (e['type'] != 'restoreProgress' || dialogOpen || !context.mounted) return;
     dialogOpen = true;
-    unawaited(_progressDialog(context, 'Reading the backup', progress));
+    unawaited(_progressDialog(context, '正在读取备份', progress));
   });
   StagedBackup? staged;
   try {
@@ -143,17 +143,17 @@ Future<void> runRestore(BuildContext context, LibraryStore store) async {
         children: [
           SheetHeader(
             '恢复备份',
-            subtitle: 'Made $made · ${info.books} ${info.books == 1 ? 'book' : 'books'}',
+            subtitle: '生成于 $made · ${info.books} 本书',
           ),
           SheetAction(
             icon: Icons.library_add_outlined,
             label: '加入我的书库',
-            detail: 'Adds the books, quotes, stats and reading rules you don\'t have. '
-                'For books in both, keeps whichever place is further',
+            detail: '加入你还没有的书、摘录、统计和阅读规则。'
+                '两边都有的书，保留读到更靠后的那个位置',
             onTap: () => Navigator.pop(ctx, takeSettings ? 'add+settings' : 'add'),
           ),
           SwitchRow(
-            title: 'Also use the backup\'s settings',
+            title: '同时使用备份里的设置',
             subtitle: '语音、语速、主题和页面，用于“添加”',
             value: takeSettings,
             onChanged: (v) => setSheet(() => takeSettings = v),
@@ -161,7 +161,7 @@ Future<void> runRestore(BuildContext context, LibraryStore store) async {
           SheetAction(
             icon: Icons.swap_horiz_rounded,
             label: '替换我的书库',
-            detail: "Your books, places and settings become the backup's. Books it doesn't have are removed",
+            detail: '你的书、阅读位置和设置都会换成备份里的。备份中没有的书会被移除',
             danger: true,
             onTap: () => Navigator.pop(ctx, 'replace'),
           ),
@@ -189,8 +189,8 @@ Future<void> runRestore(BuildContext context, LibraryStore store) async {
     if (!await confirm(
       context,
       title: '替换你的书库？',
-      body: '$warning\n\nThis cannot be undone.',
-      action: 'Replace',
+      body: '$warning\n\n此操作无法撤销。',
+      action: '替换',
     )) {
       await staged.discard();
       return;
@@ -198,7 +198,7 @@ Future<void> runRestore(BuildContext context, LibraryStore store) async {
   }
   if (!context.mounted) return;
   final adding = how != 'replace';
-  unawaited(_progressDialog(context, adding ? 'Adding to your library' : 'Restoring', progress));
+  unawaited(_progressDialog(context, adding ? '正在加入书库' : '正在恢复', progress));
   // A book reading on in the background keeps saving its place and stats:
   // stopped first, it cannot write into the library being swapped or over
   // the files just merged.

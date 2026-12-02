@@ -2863,7 +2863,7 @@ LibraryEntry _ocrImport(_OcrImportJob job) {
     if (e is! UnsupportedDocumentException && e is! ParseException) rethrow;
     // With no page read, OCR was never the reason: the refusal says why.
     if (read.isEmpty) throw ParseException(e is ParseException ? e.message : (e as UnsupportedDocumentException).message);
-    final said = ocrLanguagesOf(languages).map((l) => l.name).join(' and ');
+    final said = ocrLanguagesOf(languages).map((l) => l.displayName).join('、');
     throw ParseException('OCR found nothing to read in “$name”${said.isEmpty ? '' : ' in $said'}. '
         'If its pages are in another language, import it again and pick that one.');
   }

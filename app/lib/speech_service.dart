@@ -175,7 +175,7 @@ class SpeechService {
         'rate': rate,
         'pitch': pitch,
       });
-      if (raw == null) throw Exception('synthesise returned nothing');
+      if (raw == null) throw Exception('合成没有返回任何内容');
       return raw;
     } finally {
       gate.complete();
@@ -461,7 +461,7 @@ class SpeechService {
   /// Read a NovelDokusha backup zip; the path of the JSON it was turned into.
   Future<String> readNovelDokushaBackup(String path) async {
     final out = await _channel.invokeMethod<String>('readNovelDokushaBackup', {'path': path});
-    if (out == null) throw Exception('The backup could not be read');
+    if (out == null) throw Exception('这个备份读不出来');
     return out;
   }
 
@@ -691,7 +691,7 @@ class SpeechService {
       'extractPdf',
       {'path': path},
     );
-    if (raw == null) throw Exception('PDF extraction returned nothing');
+    if (raw == null) throw Exception('PDF 没有提取出内容');
     return raw;
   }
 
@@ -723,7 +723,7 @@ class SpeechService {
         if (crop != null) 'crop': [crop.left, crop.top, crop.right, crop.bottom],
       },
     );
-    if (file == null) throw Exception('Page $page could not be drawn');
+    if (file == null) throw Exception('第 $page 页画不出来');
     return file;
   }
 
@@ -733,14 +733,14 @@ class SpeechService {
   /// look at is never taken for a blank one.
   Future<List<Rect?>> pdfPrint(String path, List<int> pages) async {
     final raw = await _channel.invokeListMethod<Object?>('pdfPrint', {'path': path, 'pages': pages});
-    if (raw == null || raw.length != pages.length) throw Exception('The pages could not be looked at');
+    if (raw == null || raw.length != pages.length) throw Exception('这些页面查看不了');
     return [
       for (final box in raw)
         switch (box) {
           null => null,
           [final num l, final num t, final num r, final num b] =>
             Rect.fromLTRB(l.toDouble(), t.toDouble(), r.toDouble(), b.toDouble()),
-          _ => throw Exception('A page could not be looked at'),
+          _ => throw Exception('有一页查看不了'),
         },
     ];
   }

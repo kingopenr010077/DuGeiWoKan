@@ -59,12 +59,12 @@ class _SyncScreenState extends State<SyncScreen> {
   Future<String?> _address(String raw) async {
     final url = withScheme(raw);
     if (url.isEmpty) {
-      showSnack(context, 'Give the server’s address first.');
+      showSnack(context, '请先填写服务器地址。');
       return null;
     }
     final uri = Uri.tryParse(url);
     if (uri == null || !(uri.isScheme('http') || uri.isScheme('https')) || uri.host.isEmpty) {
-      showSnack(context, 'That is not a web address.');
+      showSnack(context, '这不是一个网址。');
       return null;
     }
     if (await passwordMayGo(url, agreed: _prefs.plainHttpOk)) return url;
@@ -72,9 +72,9 @@ class _SyncScreenState extends State<SyncScreen> {
     final ok = await confirm(
       context,
       title: '以不加密方式发送密码？',
-      body: 'This address starts with http://, not https://. Your password, and the places and quotes synced, '
-          'would cross the internet where anyone on the way could read them. Use https:// if your server has it.',
-      action: 'Use http',
+      body: '这个地址以 http:// 开头，而不是 https://。你的密码以及同步的位置和摘录'
+          '都会以明文穿过互联网，路上任何人都能读到。如果服务器支持，请用 https://。',
+      action: '仍然使用 http',
     );
     if (!ok) return null;
     _prefs.plainHttpOk.add(url);
@@ -98,8 +98,8 @@ class _SyncScreenState extends State<SyncScreen> {
           context,
           r.problem ??
               (r.sent + r.taken == 0
-                  ? 'Everything was already the same.'
-                  : 'Synced: ${r.taken} brought here, ${r.sent} sent.'),
+                  ? '内容本来就完全一致。'
+                  : '已同步：取回 ${r.taken} 处，送出 ${r.sent} 处。'),
           long: r.problem != null,
         );
       });
@@ -121,7 +121,7 @@ class _SyncScreenState extends State<SyncScreen> {
         await (await Secrets.of(widget.store.root)).set('webdav', _davPassword.text);
         final r = await BookSync.instance.syncNow(store: widget.store);
         if (!mounted) return;
-        showSnack(context, r.problem ?? 'Sync is on: places, quotes and reading time go to your server.', long: true);
+        showSnack(context, r.problem ?? '同步已开启：阅读位置、摘录和阅读时间会发到你的服务器。', long: true);
       });
 
   /// Sign in to KOReader's server, making the account first if [create].
@@ -130,7 +130,7 @@ class _SyncScreenState extends State<SyncScreen> {
         final user = _koUser.text.trim();
         if (url == null || !mounted) return;
         if (user.isEmpty || (_koPassword.text.isEmpty && !_koKeyKept)) {
-          showSnack(context, 'Give a user name and a password.');
+          showSnack(context, '请填写用户名和密码。');
           return;
         }
         final secrets = await Secrets.of(widget.store.root);
@@ -138,7 +138,7 @@ class _SyncScreenState extends State<SyncScreen> {
         final client = KosyncClient(Uri.parse(url), user: user, key: key);
         try {
           if (create && !await client.register()) {
-            if (mounted) showSnack(context, 'That user name is taken. If it is yours, sign in instead.');
+            if (mounted) showSnack(context, '这个用户名已被占用。如果是你的，请直接登录。');
             return;
           }
           await client.authorize();
@@ -151,9 +151,9 @@ class _SyncScreenState extends State<SyncScreen> {
           _koKeyKept = true;
           _koPassword.clear();
           final r = await BookSync.instance.syncNow(store: widget.store);
-          if (mounted) showSnack(context, r.problem ?? 'Signed in. Places in your books are synced with KOReader.', long: true);
+          if (mounted) showSnack(context, r.problem ?? '已登录。书中用 KOReader 读到的位置会同步过来。', long: true);
         } on Object catch (e) {
-          if (mounted) showSnack(context, e is KosyncAuthException ? e.message : 'Could not reach the server: $e', long: true);
+          if (mounted) showSnack(context, e is KosyncAuthException ? e.message : '连不上服务器：$e', long: true);
         } finally {
           client.close();
         }
@@ -175,17 +175,17 @@ class _SyncScreenState extends State<SyncScreen> {
                         Gap.page, 0, Gap.page, Gap.xxl + MediaQuery.viewPaddingOf(context).bottom),
                     children: [
                       Text(
-                        '除非在此设置，否则关闭。位置、引用、书签和阅读时间将发送到'
-                        'the server you name, and nowhere else; your books never do. Books on a secret shelf '
-                        'are synced only while it is open.',
+                        '除非在此设置，否则关闭。阅读位置、摘录、书签和阅读时间只会发往'
+                        '你指定的服务器，不会发到别处；书本身从不上传。私密书架上的书'
+                        '只在打开私密书架时才会同步。',
                         style: Skin.ui(size: 14, weight: FontWeight.w400, color: Skin.inkSoftOn(context))
                             .copyWith(height: 1.45),
                       ),
                       const SizedBox(height: Gap.l),
-                      _card(context, 'Your own server (WebDAV)', [
+                      _card(context, '你自己的服务器（WebDAV）', [
                         Text(
-                          'Nextcloud、NAS 或任意 WebDAV 服务器上的文件夹。读给我看 将其文件保存在'
-                          '读给我看 folder there.',
+                          'Nextcloud、NAS 或任意 WebDAV 服务器上的文件夹。读给我看 会把它的文件保存在'
+                          '那里一个叫 读给我看 的文件夹里。',
                           style: Skin.ui(size: 13.5, weight: FontWeight.w400, color: Skin.inkFaintOn(context))
                               .copyWith(height: 1.45),
                         ),
@@ -196,21 +196,21 @@ class _SyncScreenState extends State<SyncScreen> {
                             keyboardType: TextInputType.url,
                             autocorrect: false,
                             decoration: const InputDecoration(
-                              labelText: 'WebDAV address',
+                              labelText: 'WebDAV 地址',
                               hintText: 'https://cloud.example.org/remote.php/dav/files/me/',
                             ),
                           ),
                           TextField(
                             controller: _davUser,
                             autocorrect: false,
-                            decoration: const InputDecoration(labelText: 'User name'),
+                            decoration: const InputDecoration(labelText: '用户名'),
                           ),
                           TextField(
                             controller: _davPassword,
                             obscureText: true,
                             autocorrect: false,
                             enableSuggestions: false,
-                            decoration: const InputDecoration(labelText: 'Password'),
+                            decoration: const InputDecoration(labelText: '密码'),
                           ),
                         ]),
                         const SizedBox(height: Gap.m),
@@ -221,10 +221,10 @@ class _SyncScreenState extends State<SyncScreen> {
                           onChanged: _busy ? (_) {} : (v) => unawaited(_setWebDav(v)),
                         ),
                       ]),
-                      _card(context, 'KOReader sync', [
+                      _card(context, 'KOReader 同步', [
                         Text(
-                          '通过'
-                          'KOReader sync server. Works for EPUB and PDF files that are the same file in both.',
+                          '通过 KOReader 的同步服务器同步阅读位置。'
+                          '对两边是同一个文件的 EPUB 和 PDF 有效。',
                           style: Skin.ui(size: 13.5, weight: FontWeight.w400, color: Skin.inkFaintOn(context))
                               .copyWith(height: 1.45),
                         ),
@@ -235,12 +235,12 @@ class _SyncScreenState extends State<SyncScreen> {
                             keyboardType: TextInputType.url,
                             autocorrect: false,
                             decoration:
-                                const InputDecoration(labelText: 'Server', hintText: 'https://sync.example.org'),
+                                const InputDecoration(labelText: '服务器', hintText: 'https://sync.example.org'),
                           ),
                           TextField(
                             controller: _koUser,
                             autocorrect: false,
-                            decoration: const InputDecoration(labelText: 'User name'),
+                            decoration: const InputDecoration(labelText: '用户名'),
                           ),
                           TextField(
                             controller: _koPassword,
@@ -248,8 +248,8 @@ class _SyncScreenState extends State<SyncScreen> {
                             autocorrect: false,
                             enableSuggestions: false,
                             decoration: InputDecoration(
-                              labelText: 'Password',
-                              hintText: _koKeyKept ? 'Kept (type to change)' : null,
+                              labelText: '密码',
+                              hintText: _koKeyKept ? '已保存（输入可更改）' : null,
                             ),
                           ),
                         ]),
@@ -285,8 +285,8 @@ class _SyncScreenState extends State<SyncScreen> {
                         builder: (context, s, _) => Text(
                           s.problem ??
                               (s.at == null
-                                  ? (BookSync.on ? 'Not synced yet since 读给我看 opened.' : 'Sync is off.')
-                                  : 'Last synced at ${MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay.fromDateTime(s.at!))}.'),
+                                  ? (BookSync.on ? '读给我看 打开后还没同步过。' : '同步已关闭。')
+                                  : '上次同步：${MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay.fromDateTime(s.at!))}。'),
                           style: Skin.ui(
                             size: 13.5,
                             weight: s.problem == null ? FontWeight.w400 : FontWeight.w600,

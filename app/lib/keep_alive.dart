@@ -27,9 +27,9 @@ const keepVoiceDownloadsAlive = true;
 
 /// The kinds of long work the app does itself, in its own Dart.
 enum KeepAliveKind {
-  downloads('Downloading chapters', 'downloading chapters', 'Chapter downloads', 'Downloads'),
-  memory('Building a memory', 'building a memory', 'Memory building', 'Memory building'),
-  voice('Downloading a voice', 'downloading a voice', 'The voice download', 'The voice download');
+  downloads('正在下载章节', '下载章节', '章节下载', '下载'),
+  memory('正在构建记忆', '构建记忆', '记忆构建', '记忆构建'),
+  voice('正在下载语音', '下载语音', '语音下载', '语音下载');
 
   const KeepAliveKind(this.title, this.also, this.noun, this.paused);
 
@@ -100,35 +100,33 @@ KeepAliveNotice keepAliveNotice(List<KeepAliveJob> jobs) {
   if (jobs.isEmpty) return (title: '', text: '', done: 0, total: 0, paused: '');
   final first = jobs.first;
   final also = {for (final j in jobs.skip(1)) j.kind.also}.toList();
-  final text = [if (first.text.isNotEmpty) first.text, if (also.isNotEmpty) 'also ${_and(also)}'].join(' · ');
+  final text = [if (first.text.isNotEmpty) first.text, if (also.isNotEmpty) '同时${_and(also)}'].join(' · ');
   final kinds = {for (final j in jobs) j.kind}.toList();
-  final paused = '${_and([kinds.first.paused, for (final k in kinds.skip(1)) _lower(k.paused)])} paused';
+  final paused = '${_and([kinds.first.paused, for (final k in kinds.skip(1)) k.paused])}已暂停';
   return (title: first.title, text: text, done: first.done, total: first.total, paused: paused);
 }
 
-String _lower(String s) => s.isEmpty ? s : s[0].toLowerCase() + s.substring(1);
+String _lower(String s) => s;
 
 String _and(List<String> items) => switch (items.length) {
   0 => '',
   1 => items.single,
-  _ => '${items.sublist(0, items.length - 1).join(', ')} and ${items.last}',
+  _ => '${items.sublist(0, items.length - 1).join('、')}和${items.last}',
 };
 
 /// "Chapter downloads and memory building go on from where they stopped."
 String pickedUpLine(Iterable<KeepAliveKind> kinds) {
   final k = {...kinds}.toList();
-  final many = k.length > 1 || k.single.plural;
-  return '${_and([k.first.noun, for (final x in k.skip(1)) _lower(x.noun)])} '
-      '${many ? 'go' : 'goes'} on from where ${many ? 'they' : 'it'} stopped.';
+  return '${_and([k.first.noun, for (final x in k.skip(1)) _lower(x.noun)])}'
+      '已从上次中断的地方继续。';
 }
 
 /// "Downloads paused while 读给我看 was away: Android allows six hours a
 /// day. They go on now."
 String heldLine(Iterable<KeepAliveKind> kinds) {
   final k = {...kinds}.toList();
-  final many = k.length > 1 || k.single.plural;
-  return '${_and([k.first.paused, for (final x in k.skip(1)) _lower(x.paused)])} paused while 读给我看 was away: '
-      'Android allows six hours a day. ${many ? 'They go' : 'It goes'} on now.';
+  return '${_and([k.first.paused, for (final x in k.skip(1)) _lower(x.paused)])}'
+      '在 读给我看 离开时被暂停：Android 每天只允许运行六小时。现在已继续。';
 }
 
 /// The platform's half (KeepAlive.kt): the service, its notification and
@@ -514,8 +512,8 @@ class LongJobs {
     _hinted = true;
     unawaited(_save());
     _say(
-      'Battery saving can stop this with the screen off.',
-      action: playBuild ? '设置' : 'Allow',
+      '熄屏后，省电策略可能会停掉这个。',
+      action: playBuild ? '设置' : '允许',
       onAction: () => unawaited(const SpeechService().openBatterySettings(request: !playBuild)),
     );
   }

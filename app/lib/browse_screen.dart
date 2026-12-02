@@ -154,7 +154,7 @@ class _BrowseScreenState extends State<BrowseScreen> {
       final items = await SourceEngine.instance.search(r.plugin, _query, 1).timeout(_patience);
       if (!r.done) r.items = items;
     } on TimeoutException {
-      r.error ??= 'Took too long to answer.';
+      r.error ??= '响应太慢了。';
     } on Object catch (e) {
       r.error ??= e;
     }
@@ -223,7 +223,7 @@ class _BrowseScreenState extends State<BrowseScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(Gap.page, 0, Gap.page, Gap.m),
               child: ChoiceRow<bool>(
-                options: const [(false, 'Web novels'), (true, 'Catalogues')],
+                options: const [(false, '网络小说'), (true, '书库目录')],
                 value: _catalogues,
                 onChanged: (v) => setState(() => _catalogues = v),
               ),
@@ -237,7 +237,7 @@ class _BrowseScreenState extends State<BrowseScreen> {
                 style: Skin.ui(size: 15, weight: FontWeight.w500, color: Skin.inkOn(context)),
                 decoration: InputDecoration(
                   prefixIcon: const Icon(Icons.travel_explore_rounded, size: 20),
-                  hintText: _installed.isEmpty ? 'Install sources to search' : 'Search every source',
+                  hintText: _installed.isEmpty ? '安装书源后即可搜索' : '搜索所有书源',
                   suffixIcon: searching
                       ? IconButton(
                           tooltip: '清除',
@@ -261,12 +261,12 @@ class _BrowseScreenState extends State<BrowseScreen> {
                           icon: Icons.travel_explore_rounded,
                           title: '查找网络小说',
                           body: playBuild
-                              ? '读给我看 comes with no sources. Add a source list you trust in Sources and '
-                                  'install the sites you read; then search them all from here, add novels to '
-                                  'your library, and listen to them like any book.'
-                              : 'Install the sites you read from the list in Sources, or bring your own list. '
-                                  'Then search them all '
-                                  'from here, add novels to your library, and listen to them like any book.',
+                              ? '读给我看 不自带任何书源。在“来源”里添加一个你信任的书源列表，'
+                                  '安装你要看的网站，然后就能在这里一起搜索，把小说加入书库，'
+                                  '像普通书一样听。'
+                              : '在“来源”里安装你要看的网站，或者导入自己的列表。'
+                                  '然后就能在这里一起搜索，把小说加入书库，'
+                                  '像普通书一样听。',
                           action: FilledButton.icon(
                             onPressed: _openSources,
                             icon: const Icon(Icons.extension_outlined),

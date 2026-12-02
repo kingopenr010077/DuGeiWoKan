@@ -15,6 +15,133 @@ import 'package:tomevoice_document/tomevoice_document.dart';
 /// Tesseract reads is turned here into the shape a PDF's own text has, so a
 /// scan becomes a book the way any PDF does: running heads and page numbers
 /// dropped, chapters found, broken words mended (formats/pdf.dart).
+/// The languages' names in Chinese, by Tesseract code.
+const _ocrChineseNames = <String, String>{
+  'afr': '南非荷兰语',
+  'sqi': '阿尔巴尼亚语',
+  'amh': '阿姆哈拉语',
+  'grc': '古希腊语',
+  'ara': '阿拉伯语',
+  'hye': '亚美尼亚语',
+  'asm': '阿萨姆语',
+  'aze': '阿塞拜疆语',
+  'aze_cyrl': '阿塞拜疆语（西里尔字母）',
+  'eus': '巴斯克语',
+  'bel': '白俄罗斯语',
+  'ben': '孟加拉语',
+  'bos': '波斯尼亚语',
+  'bre': '布列塔尼语',
+  'bul': '保加利亚语',
+  'mya': '缅甸语',
+  'cat': '加泰罗尼亚语',
+  'ceb': '宿务语',
+  'chr': '切罗基语',
+  'chi_sim': '中文（简体）',
+  'chi_sim_vert': '中文（简体，竖排）',
+  'chi_tra': '中文（繁体）',
+  'chi_tra_vert': '中文（繁体，竖排）',
+  'cos': '科西嘉语',
+  'hrv': '克罗地亚语',
+  'ces': '捷克语',
+  'dan': '丹麦语',
+  'div': '迪维希语',
+  'nld': '荷兰语',
+  'dzo': '宗喀语',
+  'eng': '英语',
+  'epo': '世界语',
+  'est': '爱沙尼亚语',
+  'fao': '法罗语',
+  'fil': '菲律宾语',
+  'fin': '芬兰语',
+  'fra': '法语',
+  'glg': '加利西亚语',
+  'kat': '格鲁吉亚语',
+  'kat_old': '格鲁吉亚语（古）',
+  'deu': '德语',
+  'deu_latf': '德语（哥特体）',
+  'ell': '希腊语',
+  'guj': '古吉拉特语',
+  'hat': '海地克里奥尔语',
+  'heb': '希伯来语',
+  'hin': '印地语',
+  'hun': '匈牙利语',
+  'isl': '冰岛语',
+  'ind': '印度尼西亚语',
+  'iku': '因纽特语',
+  'gle': '爱尔兰语',
+  'ita': '意大利语',
+  'ita_old': '意大利语（古）',
+  'jpn': '日语',
+  'jpn_vert': '日语（竖排）',
+  'jav': '爪哇语',
+  'kan': '卡纳达语',
+  'kaz': '哈萨克语',
+  'khm': '高棉语',
+  'kor': '韩语',
+  'kor_vert': '韩语（竖排）',
+  'kmr': '库尔德语（库尔曼吉）',
+  'kir': '吉尔吉斯语',
+  'lao': '老挝语',
+  'lat': '拉丁语',
+  'lav': '拉脱维亚语',
+  'lit': '立陶宛语',
+  'ltz': '卢森堡语',
+  'mkd': '马其顿语',
+  'msa': '马来语',
+  'mal': '马拉雅拉姆语',
+  'mlt': '马耳他语',
+  'mri': '毛利语',
+  'mar': '马拉地语',
+  'enm': '中古英语',
+  'frm': '中古法语',
+  'mon': '蒙古语',
+  'nep': '尼泊尔语',
+  'nor': '挪威语',
+  'oci': '奥克语',
+  'ori': '奥里亚语',
+  'pus': '普什图语',
+  'fas': '波斯语',
+  'pol': '波兰语',
+  'por': '葡萄牙语',
+  'pan': '旁遮普语',
+  'que': '克丘亚语',
+  'ron': '罗马尼亚语',
+  'rus': '俄语',
+  'san': '梵语',
+  'gla': '苏格兰盖尔语',
+  'srp': '塞尔维亚语',
+  'srp_latn': '塞尔维亚语（拉丁字母）',
+  'snd': '信德语',
+  'sin': '僧伽罗语',
+  'slk': '斯洛伐克语',
+  'slv': '斯洛文尼亚语',
+  'spa': '西班牙语',
+  'spa_old': '西班牙语（古）',
+  'sun': '巽他语',
+  'swa': '斯瓦希里语',
+  'swe': '瑞典语',
+  'syr': '叙利亚语',
+  'tgk': '塔吉克语',
+  'tam': '泰米尔语',
+  'tat': '鞑靼语',
+  'tel': '泰卢固语',
+  'tha': '泰语',
+  'bod': '藏语',
+  'tir': '提格里尼亚语',
+  'ton': '汤加语',
+  'tur': '土耳其语',
+  'ukr': '乌克兰语',
+  'urd': '乌尔都语',
+  'uig': '维吾尔语',
+  'uzb': '乌兹别克语',
+  'uzb_cyrl': '乌兹别克语（西里尔字母）',
+  'vie': '越南语',
+  'cym': '威尔士语',
+  'fry': '西弗里西语',
+  'yid': '意第绪语',
+  'yor': '约鲁巴语',
+};
+
 class OcrLanguage {
   const OcrLanguage(this.code, this.name, this.bytes, {this.iso, this.native});
 
@@ -33,8 +160,11 @@ class OcrLanguage {
   /// Its name in its own script, shown beside the English one.
   final String? native;
 
-  /// "Bengali · বাংলা", "English".
-  String get label => native == null ? name : '$name · $native';
+  /// Its name in Chinese, "孟加拉语"; the English name where none is known.
+  String get displayName => _ocrChineseNames[code] ?? name;
+
+  /// "孟加拉语 · বাংলা", "英语".
+  String get label => native == null ? displayName : '$displayName · $native';
 
   Uri get url => Uri.parse(
       'https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/$tessdataCommit/$code.traineddata');
@@ -375,7 +505,7 @@ class OcrData extends ChangeNotifier {
         } finally {
           await sink.close();
         }
-        if (got != l.bytes) throw const HttpException('The download was cut short');
+        if (got != l.bytes) throw const HttpException('下载中途中断了');
         break;
       }
       // Whole: a damaged file is not worth going on from.

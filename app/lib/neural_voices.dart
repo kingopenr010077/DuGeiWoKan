@@ -77,7 +77,7 @@ class VoiceLicence {
   final String dataset;
   final String card;
 
-  static const unknown = VoiceLicence(name: 'Not stated', use: LicenceUse.unclear);
+  static const unknown = VoiceLicence(name: '未注明', use: LicenceUse.unclear);
 
   factory VoiceLicence.fromJson(Object? json) {
     if (json is! Map) return unknown;
@@ -94,11 +94,11 @@ class VoiceLicence {
 
   /// What it lets a reader do, in a few words.
   String get summary => switch (use) {
-        LicenceUse.free => 'Free for any use',
-        LicenceUse.credit => 'Free to use, on conditions',
-        LicenceUse.noncommercial => 'Non-commercial use only',
-        LicenceUse.restricted => 'No licence granted',
-        LicenceUse.unclear => 'Licence unclear',
+        LicenceUse.free => '可任意使用',
+        LicenceUse.credit => '有条件免费使用',
+        LicenceUse.noncommercial => '仅限非商业使用',
+        LicenceUse.restricted => '未授予许可',
+        LicenceUse.unclear => '许可不明',
       };
 }
 
@@ -330,7 +330,7 @@ class NeuralCatalog {
         LicenceUse.free || LicenceUse.credit => true,
         LicenceUse.restricted => false,
         LicenceUse.noncommercial || LicenceUse.unclear =>
-          wide && voice.licence.name != 'Not settled' && !voice.id.toLowerCase().contains('glados'),
+          wide && voice.licence.name != '未确定' && !voice.id.toLowerCase().contains('glados'),
       };
 
   static NeuralCatalog parse(String text, {bool openOnly = playBuild, bool? wide}) {
@@ -361,13 +361,13 @@ class NeuralCatalog {
 /// would an app whose catalog could not be read.
 final firstNeuralVoices = [
   for (final (id, name, locale, bytes, blurb) in const [
-    ('en_US-kristin-medium', 'Kristin', 'en-US', 67259230, 'Warm and clear'),
-    ('en_US-norman-medium', 'Norman', 'en-US', 67203672, 'Calm, a little deep'),
-    ('en_GB-alan-medium', 'Alan', 'en-GB', 67220121, 'Steady British reader'),
-    ('en_GB-jenny_dioco-medium', 'Jenny (Dioco)', 'en-GB', 67225842, 'Bright British voice'),
-    ('en_GB-cori-medium', 'Cori', 'en-GB', 67257412, 'Soft and expressive'),
-    ('en_US-lessac-high', 'Lessac', 'en-US', 115545841, 'The richest, needs a faster phone'),
-    ('en_US-ryan-high', 'Ryan', 'en-US', 115630708, 'Deep and full, needs a faster phone'),
+    ('en_US-kristin-medium', 'Kristin', 'en-US', 67259230, '温暖清晰'),
+    ('en_US-norman-medium', 'Norman', 'en-US', 67203672, '平静，略低沉'),
+    ('en_GB-alan-medium', 'Alan', 'en-GB', 67220121, '稳重的英式朗读'),
+    ('en_GB-jenny_dioco-medium', 'Jenny (Dioco)', 'en-GB', 67225842, '明亮的英式音色'),
+    ('en_GB-cori-medium', 'Cori', 'en-GB', 67257412, '柔和、有表现力'),
+    ('en_US-lessac-high', 'Lessac', 'en-US', 115545841, '音质最丰富，需要较快的手机'),
+    ('en_US-ryan-high', 'Ryan', 'en-US', 115630708, '深沉饱满，需要较快的手机'),
   ])
     NeuralVoice(id, name, locale, bytes,
         quality: id.endsWith('-high') ? 'high' : 'medium', blurb: blurb, sample: NeuralVoice.piperSample(id)),
@@ -720,7 +720,7 @@ class NeuralVoices extends ChangeNotifier {
         } finally {
           await sink.close();
         }
-        if (total > 0 && got != total) throw const HttpException('The download was cut short');
+        if (total > 0 && got != total) throw const HttpException('下载中途中断了');
         break;
       }
       downloading[key] = 0.9;
@@ -887,7 +887,7 @@ void _unpack(String archive, String into, String model, {bool shared = false}) {
     final whole = BZip2Decoder().decodeStream(input, plain, verify: true);
     input.closeSync();
     plain.closeSync();
-    if (!whole) throw const FormatException('The voice arrived damaged. Download it again.');
+    if (!whole) throw const FormatException('这个语音下载损坏了，请重新下载。');
     if (work.existsSync()) work.deleteSync(recursive: true);
     final tarIn = InputFileStream(tarPath);
     try {
@@ -912,7 +912,7 @@ void _unpack(String archive, String into, String model, {bool shared = false}) {
         !File('${work.path}/tokens.txt').existsSync() ||
         !(espeak || (lexicon && !shared)) ||
         (shared && !File('${work.path}/voices.bin').existsSync())) {
-      throw const FormatException('The voice arrived incomplete. Download it again.');
+      throw const FormatException('这个语音下载不完整，请重新下载。');
     }
     final out = Directory(into);
     if (out.existsSync()) out.deleteSync(recursive: true);
@@ -1041,9 +1041,9 @@ class NeuralEngine {
         _waiting.remove(msg['id'])?.complete(Map<String, Object?>.from(msg));
       } else if (msg is List) {
         // An error the worker did not catch: it is ending.
-        _died(msg.isEmpty ? 'an error' : '${msg.first}', ready);
+        _died(msg.isEmpty ? '发生错误' : '${msg.first}', ready);
       } else if (msg == null) {
-        _died('it exited', ready);
+        _died('它退出了', ready);
       }
     });
     try {
@@ -1060,7 +1060,7 @@ class NeuralEngine {
         );
       }
     } on Object catch (e) {
-      _died('it could not start: $e', ready);
+      _died('它启动不了：$e', ready);
     }
     return _worker = await ready.future;
   }
@@ -1069,7 +1069,7 @@ class NeuralEngine {
   @visibleForTesting
   void forgetWorkerForTests() {
     _idle?.cancel();
-    _died('let go by a test');
+    _died('测试中已释放');
   }
 
   /// The worker is gone: every sentence waiting on it fails (and is read in
@@ -1087,10 +1087,10 @@ class NeuralEngine {
     final waiting = Map.of(_waiting);
     _waiting.clear();
     for (final done in waiting.values) {
-      done.complete({'error': 'The natural voice stopped working ($why)'});
+      done.complete({'error': '自然语音停止工作了（$why）'});
     }
     if (ready != null && !ready.isCompleted) {
-      ready.completeError(Exception('The natural voice stopped working ($why)'));
+      ready.completeError(Exception('自然语音停止工作了（$why）'));
     }
   }
 
@@ -1107,8 +1107,8 @@ class NeuralEngine {
       return await done.future.timeout(timeout);
     } on TimeoutException {
       _waiting.remove(id);
-      _died('no answer in ${timeout.inSeconds} s');
-      throw Exception('The natural voice took too long and was restarted.');
+      _died('${timeout.inSeconds} 秒内没有回应');
+      throw Exception('自然语音响应太慢，已重新启动。');
     }
   }
 
@@ -1215,7 +1215,7 @@ class NeuralEngine {
           if (said.changed) 'saidSpans': said.spanList,
         };
       }
-      throw StateError('nothing to say');
+      throw StateError('没有可朗读的内容');
     } on Object {
       // What the worker kept of this sentence is not wanted now.
       if (parts.length > 1) _worker?.send({'id': -1, 'op': 'drop', 'job': job});
@@ -1276,7 +1276,7 @@ class NeuralEngine {
     final bytes = await wav.readAsBytes();
     await wav.delete();
     final seconds = wavSeconds(bytes) ?? 0;
-    if (seconds <= 0) throw StateError('The voice made no sound');
+    if (seconds <= 0) throw StateError('这个音色没有发出声音');
     return seconds / (watch.elapsedMilliseconds / 1000);
   }
 
@@ -1467,7 +1467,7 @@ Future<void> _workerMain(SendPort out) async {
     sherpa.initBindings();
   } on Object catch (e) {
     // Said, not thrown: the app falls back to the phone's voice and says why.
-    out.send({'fatal': 'the engine could not start: $e'});
+    out.send({'fatal': '引擎启动不了：$e'});
     inbox.close();
     return;
   }
