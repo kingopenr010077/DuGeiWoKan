@@ -203,7 +203,7 @@ class AutoBackup {
     final p = _prefs;
     final folder = p.backupFolder;
     if (folder == null) {
-      problem.value = 'Choose a folder for the backups.';
+      problem.value = '请选择备份保存的文件夹。';
       return false;
     }
     final at = now ?? DateTime.now();

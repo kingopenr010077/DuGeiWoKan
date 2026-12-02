@@ -61,30 +61,29 @@ class ImportScreen extends StatelessWidget {
                   children: [
                     Text(
                       '多数书店出售的书籍都带 DRM 锁，只能在自家应用阅读，读给我看 从不解锁任何书。'
-                      'What can come out, and how, for each:',
+                      '每种来源能导出什么、怎么导出：',
                       style: soft,
                     ),
                     const SizedBox(height: Gap.l),
-                    const SectionTitle('Books'),
+                    const SectionTitle('书籍'),
                     _Source(
                       name: 'Kindle',
                       steps: const [
-                        'Some Kindle books can now be downloaded as EPUB or PDF, where the author allows it: on '
-                            'amazon.com, Content & Devices, Books, the book\'s More actions, Download EPUB (or PDF).',
-                        'Your own documents sent to Kindle: Content & Devices, Docs, Actions, Download.',
-                        'Other Kindle books are locked to Kindle and cannot come across.',
-                        'If a download comes as a .zip, open it in Files first and choose the EPUB inside.',
+                        '部分 Kindle 书在作者允许的情况下可以下载为 EPUB 或 PDF：在 amazon.com 的“内容与设备 → 图书”里，'
+                            '点书的“更多操作 → 下载 EPUB（或 PDF）”。',
+                        '自己发送到 Kindle 的文档：内容与设备 → 文档 → 操作 → 下载。',
+                        '其他 Kindle 书被锁定在 Kindle 上，无法导出。',
+                        '如果下载的是 .zip，请先在文件管理里解压，再选择里面的 EPUB。',
                       ],
-                      action: 'Choose the downloaded books',
+                      action: '选择下载好的书',
                       onTap: () => unawaited(_books(context)),
                     ),
                     _Source(
                       name: 'Google Play Books',
                       steps: const [
-                        'On play.google.com: Library, Books, the book\'s menu (⋮), Export, Download EPUB (or PDF). '
-                            'Books you uploaded yourself export as they were.',
-                        'If you get an .acsm file instead, the publisher sells that book locked: it cannot be '
-                            'opened here.',
+                        '在 play.google.com：书库 → 图书 → 书的菜单（⋮）→ 导出 → 下载 EPUB（或 PDF）。'
+                            '你自己上传的书会按原样导出。',
+                        '如果得到的是 .acsm 文件，说明出版社把这本书作为锁定销售：这里打不开。',
                       ],
                       action: 'Choose the downloaded books',
                       onTap: () => unawaited(_books(context)),
@@ -92,23 +91,23 @@ class ImportScreen extends StatelessWidget {
                     _Source(
                       name: 'Kobo',
                       steps: const [
-                        'On kobo.com: My Account, My Books, the book\'s Actions, Download. A book without DRM '
-                            'comes as an EPUB; an .acsm means it is locked.',
+                        '在 kobo.com：我的账户 → 我的图书 → 书的“操作 → 下载”。没有 DRM 的书会下载为 EPUB；'
+                            '得到 .acsm 就说明它有锁。',
                       ],
                       action: 'Choose the downloaded books',
                       onTap: () => unawaited(_books(context)),
                     ),
                     _Source(
-                      name: 'AO3, Calibre and other files',
+                      name: 'AO3、Calibre 和其他文件',
                       steps: const [
-                        'AO3: on a work, Download, EPUB.',
-                        'Calibre: copy the books\' files to the phone, or turn on Calibre\'s content server and add '
-                            'it under Catalogues (http://your-computer:8080/opds).',
-                        'Any EPUB, PDF, DjVu, Word, MOBI/AZW without DRM, FB2, RTF, HTML or text file.',
+                        'AO3：在作品页上点“Download → EPUB”。',
+                        'Calibre：把书的文件复制到手机上，或者开启 Calibre 的内容服务器，'
+                            '在“书库目录”里添加（http://你的电脑:8080/opds）。',
+                        '任何 EPUB、PDF、DjVu、Word、无 DRM 的 MOBI/AZW、FB2、RTF、HTML 或文本文件。',
                       ],
-                      action: 'Choose book files',
+                      action: '选择书籍文件',
                       onTap: () => unawaited(_books(context)),
-                      second: 'Catalogues',
+                      second: '书库目录',
                       onSecond: () => Navigator.of(context).push(MaterialPageRoute<void>(
                         builder: (_) => CataloguesScreen(store: store),
                       )),
@@ -116,107 +115,106 @@ class ImportScreen extends StatelessWidget {
                     _Source(
                         name: 'NovelDokusha',
                         steps: const [
-                          'In NovelDokusha: Settings, Backup, Create backup. It saves a .zip: your web novels, '
-                              'where you were in them and the chapters downloaded.',
+                          '在 NovelDokusha 里：设置 → 备份 → 创建备份。它会保存一个 .zip：你的网络小说、'
+                              '阅读位置和已下载的章节。',
                         ],
-                        action: 'Choose the backup',
+                        action: '选择备份文件',
                         onTap: () => unawaited(importFromNovelDokusha(context, store)),
                       ),
                     const SizedBox(height: Gap.l),
-                    const SectionTitle('Highlights and notes'),
+                    const SectionTitle('标注和笔记'),
                     Text(
                       '每处标注都会以引用形式连同笔记放入对应书籍的相应句子处。'
-                      'Add the books first; one whose book is not here, or another edition\'s, is said and left out.',
+                      '请先添加这些书；找不到对应书籍或属于其他版本的标注会被说明并略过。',
                       style: soft,
                     ),
                     const SizedBox(height: Gap.m),
                     _Source(
-                      name: 'Kindle highlights',
+                      name: 'Kindle 标注',
                       steps: const [
-                        'Connect the Kindle to a computer (or the phone, with a USB cable) and copy '
-                            'documents/My Clippings.txt from it. It holds every highlight and note made on that Kindle.',
-                        'Highlights made in the Kindle app on a phone are not in it: there, a book\'s Notebook can be '
-                            'shared, but not yet read here.',
+                        '用数据线把 Kindle 连到电脑（或手机），复制里面的 '
+                            'documents/My Clippings.txt。这台 Kindle 上做过的所有标注和笔记都在里面。',
+                        '在手机 Kindle 应用里做的标注不在其中：那里的“笔记本”可以分享，但目前还不能在这里读取。',
                       ],
-                      action: 'Choose My Clippings.txt',
+                      action: '选择 My Clippings.txt',
                       onTap: () => unawaited(_highlights(context, store, _Kind.kindle)),
                     ),
                     _Source(
-                      name: 'KOReader highlights',
+                      name: 'KOReader 标注',
                       steps: const [
-                        'Beside each book KOReader keeps a folder named like the book with .sdr after it. Copy the '
-                            'metadata file inside (metadata.epub.lua, for an EPUB) to the phone; several at once is fine.',
+                        'KOReader 会在每本书旁边保留一个以书名加 .sdr 命名的文件夹。把里面的 '
+                            '元数据文件（EPUB 是 metadata.epub.lua）复制到手机上；一次选多个也行。',
                       ],
-                      action: 'Choose the metadata files',
+                      action: '选择元数据文件',
                       onTap: () => unawaited(_highlights(context, store, _Kind.koreader)),
                     ),
                     _Source(
-                      name: 'Kobo highlights',
+                      name: 'Kobo 标注',
                       steps: const [
-                        'Connect the Kobo to a computer (or the phone, with a USB cable) and copy the file '
-                            'KoboReader.sqlite from its hidden .kobo folder. It holds every highlight and note made on '
-                            'that Kobo, for its own books and ones you added.',
-                        'Highlights exported from kobo.com come in as text: see the next one.',
+                        '用数据线把 Kobo 连到电脑（或手机），从隐藏的 .kobo 文件夹里复制 '
+                            'KoboReader.sqlite。这台 Kobo 上做过的所有标注和笔记都在里面，'
+                            '包括自带的书和你添加的书。',
+                        '从 kobo.com 导出的标注是文本格式：请看下一项。',
                       ],
-                      action: 'Choose KoboReader.sqlite',
+                      action: '选择 KoboReader.sqlite',
                       onTap: () => unawaited(_highlights(context, store, _Kind.kobo)),
                     ),
                     _Source(
-                      name: 'Kobo highlights from kobo.com (.txt, .md)',
+                      name: '来自 kobo.com 的 Kobo 标注（.txt、.md）',
                       steps: const [
-                        'On kobo.com: My Books, then Export annotations for the book, as text (.txt) or Markdown (.md). '
-                            'Its PDF and HTML exports are not read here.',
-                        'Kobo does not publish how these files are laid out, so this reader is built to be forgiving: '
-                            'each paragraph is a highlight, a line starting "Note:" is its note, and the title at the '
-                            "top (or the file's name) says the book.",
-                        'If a file does not import as it should, tell us with About, Report a problem.',
+                        '在 kobo.com：我的图书，然后为这本书“导出标注”，选文本（.txt）或 Markdown（.md）。'
+                            '它的 PDF 和 HTML 导出这里不支持。',
+                        'Kobo 没有公开这些文件的格式，所以本阅读器尽量宽容地读取：'
+                            '每一段是一条标注，以“Note:”开头的行是它的笔记，'
+                            '顶部的标题（或文件名）就是书名。',
+                        '如果文件导入得不对，可以在“关于 → 报告问题”里告诉我们。',
                       ],
-                      action: 'Choose the .txt or .md file',
+                      action: '选择 .txt 或 .md 文件',
                       onTap: () => unawaited(_highlights(context, store, _Kind.koboText)),
                     ),
                     _Source(
-                      name: 'Google Play Books highlights',
+                      name: 'Google Play 图书标注',
                       steps: const [
-                        'In Play Books: your picture, Play Books settings, turn on "Save notes, highlights and '
-                            'bookmarks in Google Drive". Each book gets a Google Doc in the "Play Books Notes" folder '
-                            '(a book noted before is filled in once you add a note to it).',
-                        "Open the book's Doc in Google Docs, File, Download, Microsoft Word (.docx) or Markdown (.md), "
-                            'and choose that file here.',
+                        '在 Play 图书里：点你的头像 → Play 图书设置，打开“将笔记、标注和'
+                            '书签保存到 Google 云端硬盘”。每本书会在“Play Books Notes”文件夹里'
+                            '对应一个 Google 文档（之前就有笔记的书，在再次添加笔记后才会补全）。',
+                        '在 Google 文档里打开这本书的文档，选择“文件 → 下载 → Microsoft Word（.docx）或 Markdown（.md）”，'
+                            '然后在这里选择那个文件。',
                       ],
-                      action: 'Choose the downloaded Doc',
+                      action: '选择下载的文档',
                       onTap: () => unawaited(_highlights(context, store, _Kind.playBooks)),
                     ),
                     _Source(
-                      name: 'Libby highlights',
+                      name: 'Libby 标注',
                       steps: const [
-                        'In Libby: Shelf, the book (or Timeline, for one returned), Reading Journey, Actions, Export '
-                            "Reading Data, Data. It saves a .json file with the book's highlights and notes.",
-                        'Its Spreadsheet export is read too: see the next one.',
+                        '在 Libby 里：书架 → 这本书（已归还的用时间线）→ 阅读历程 → 操作 → 导出'
+                            '阅读数据 → 数据。它会保存一个 .json 文件，包含这本书的标注和笔记。',
+                        '它的表格导出也能读取：请看下一项。',
                       ],
-                      action: 'Choose the .json file',
+                      action: '选择 .json 文件',
                       onTap: () => unawaited(_highlights(context, store, _Kind.libby)),
                     ),
                     _Source(
-                      name: 'Libby spreadsheet (.csv)',
+                      name: 'Libby 表格（.csv）',
                       steps: const [
-                        'In Libby: the book\'s Reading Journey, Actions, Export Reading Data, Spreadsheet, Highlights. '
-                            'It saves a .csv file of that book\'s highlights and notes.',
-                        'Libby does not publish its columns, so this reader is built to be forgiving: it finds them by '
-                            "their names (Highlight or Quote, Note, Chapter, Date). The book is the one the file names, "
-                            "or the file's own name.",
-                        'If a file does not import as it should, tell us with About, Report a problem.',
+                        '在 Libby 里：这本书的阅读历程 → 操作 → 导出阅读数据 → 表格 → 标注。'
+                            '它会保存一个 .csv 文件，包含这本书的标注和笔记。',
+                        'Libby 没有公开它的列名，所以本阅读器尽量宽容地读取：按名称识别'
+                            '（Highlight 或 Quote、Note、Chapter、Date）。书名取自文件内容，'
+                            '内容没有就用文件名。',
+                        '如果文件导入得不对，可以在“关于 → 报告问题”里告诉我们。',
                       ],
-                      action: 'Choose the .csv file',
+                      action: '选择 .csv 文件',
                       onTap: () => unawaited(_highlights(context, store, _Kind.libbySheet)),
                     ),
                     _Source(
-                      name: 'Any highlights spreadsheet (.csv)',
+                      name: '任意标注表格（.csv）',
                       steps: const [
-                        'A .csv with a column of highlighted words, named Highlight, Quote, Text or Passage. Columns '
-                            'named Note, Chapter, Location or Page, Date, Title and Author are used too; others are left '
-                            'out. Readwise\'s export works as it is.',
-                        'With no Title column, the book is the one the file is named after (Dune.csv).',
-                        'Commas, semicolons or tabs between columns all work.',
+                        '一个包含标注文字列的 .csv，列名可以是 Highlight、Quote、Text 或 Passage。'
+                            '名为 Note、Chapter、Location 或 Page、Date、Title、Author 的列也会用上；'
+                            '其他列忽略。Readwise 的导出可以直接使用。',
+                        '没有 Title 列时，书名取自文件名（如 Dune.csv）。',
+                        '列与列之间用逗号、分号或制表符都可以。',
                       ],
                       action: 'Choose the .csv file',
                       onTap: () => unawaited(_highlights(context, store, _Kind.sheet)),
@@ -240,7 +238,7 @@ Future<void> _highlights(BuildContext context, LibraryStore store, _Kind kind) a
   try {
     files = await _svc.pickDocuments();
   } on Object {
-    if (context.mounted) showSnack(context, 'The file picker could not open. Try again.');
+    if (context.mounted) showSnack(context, '文件选择器打不开。请重试。');
     return;
   }
   if (files.isEmpty || !context.mounted) return;
@@ -271,14 +269,14 @@ Future<void> _highlights(BuildContext context, LibraryStore store, _Kind kind) a
       context,
       problem ??
           switch (kind) {
-            _Kind.kindle => "No highlights in that file. It should be My Clippings.txt from the Kindle's documents folder.",
-            _Kind.koreader => "No highlights in that file. It should be a metadata….lua file from a book's .sdr folder.",
-            _Kind.kobo => "No highlights in that file. It should be KoboReader.sqlite from the Kobo's .kobo folder.",
-            _Kind.koboText => "No highlights in that file. It should be the .txt or .md file kobo.com's Export annotations saves.",
-            _Kind.playBooks => "No highlights in that file. It should be a book's Play Books Notes Doc, downloaded as .docx or .md.",
-            _Kind.libby => "No highlights in that file. It should be the .json file Libby's Export Reading Data saves.",
-            _Kind.libbySheet => "No highlights in that file. It should be the Highlights .csv Libby's Export Reading Data saves.",
-            _Kind.sheet => 'No highlights in that file. It should be a .csv with a column of highlighted words.',
+            _Kind.kindle => '这个文件里没有标注。它应该是 Kindle 的 documents 文件夹里的 My Clippings.txt。',
+            _Kind.koreader => '这个文件里没有标注。它应该是书的 .sdr 文件夹里的 metadata….lua 文件。',
+            _Kind.kobo => '这个文件里没有标注。它应该是 Kobo 的 .kobo 文件夹里的 KoboReader.sqlite。',
+            _Kind.koboText => '这个文件里没有标注。它应该是 kobo.com 的“导出标注”保存的 .txt 或 .md 文件。',
+            _Kind.playBooks => '这个文件里没有标注。它应该是下载为 .docx 或 .md 的 Play 图书笔记文档。',
+            _Kind.libby => '这个文件里没有标注。它应该是 Libby 的“导出阅读数据”保存的 .json 文件。',
+            _Kind.libbySheet => '这个文件里没有标注。它应该是 Libby 的“导出阅读数据”里的标注 .csv。',
+            _Kind.sheet => '这个文件里没有标注。它应该是一个包含标注文字列的 .csv。',
           },
       long: true,
     );
@@ -289,8 +287,8 @@ Future<void> _highlights(BuildContext context, LibraryStore store, _Kind kind) a
   if (unnamed == found.length) {
     showSnack(
       context,
-      "That file does not say which book its highlights are from. Rename it to the book's title, keeping its "
-      'ending (Dune.csv, Dune.txt), and choose it again.',
+      '这个文件没有说明标注来自哪本书。请把它重命名为书名，保留原扩展名'
+      '（如 Dune.csv、Dune.txt），然后重新选择。',
       long: true,
     );
     return;
@@ -355,7 +353,7 @@ Future<void> importBookFiles(BuildContext context, LibraryStore store) async {
   try {
     files = await _svc.pickDocuments();
   } on Object {
-    if (context.mounted) showSnack(context, 'The file picker could not open. Try again.');
+    if (context.mounted) showSnack(context, '文件选择器打不开。请重试。');
     return;
   }
   if (files.isEmpty || !context.mounted) return;
@@ -369,7 +367,7 @@ Future<void> importBookFiles(BuildContext context, LibraryStore store) async {
         added++;
       } on Object catch (e) {
         final message = switch (e) {
-          ScannedPdf() => 'a scanned PDF: add it from the Library to read its pages.',
+          ScannedPdf() => '这是一个扫描版 PDF：请从书库添加它来阅读其中页面。',
           UnsupportedDocumentException(:final message) => message,
           EncryptedDocumentException(:final message) => message,
           ParseException(:final message) => message,
@@ -384,7 +382,7 @@ Future<void> importBookFiles(BuildContext context, LibraryStore store) async {
   showSnack(
     context,
     [
-      if (added > 0) 'Added ${added == 1 ? 'the book' : '$added books'} to your library.',
+      if (added > 0) '已把${added == 1 ? '这本书' : ' $added 本书'}加入你的书库。',
       ...failures.take(2),
     ].join(' '),
     long: true,
@@ -399,7 +397,7 @@ Future<void> importFromNovelDokusha(BuildContext context, LibraryStore store) as
     files = await _svc.pickDocuments();
   } on Object catch (e) {
     debugPrint('File picker failed: $e');
-    if (context.mounted) showSnack(context, 'The file picker could not open. Try again.');
+    if (context.mounted) showSnack(context, '文件选择器打不开。请重试。');
     return;
   }
   if (files.isEmpty || !context.mounted) return;
@@ -412,10 +410,10 @@ Future<void> importFromNovelDokusha(BuildContext context, LibraryStore store) as
   showSnack(
     context,
     report.novels == 0
-        ? 'That backup has no web novels in its library.'
-        : 'Imported ${report.novels} ${report.novels == 1 ? 'novel' : 'novels'} '
-            'with ${report.chapters} downloaded ${report.chapters == 1 ? 'chapter' : 'chapters'}.'
-            '${report.unmatched.isEmpty ? '' : ' Install a source for ${report.unmatched.join(', ')} to get new chapters.'}',
+        ? '这个备份里没有网络小说。'
+        : '已导入 ${report.novels} 本小说，'
+            '包含 ${report.chapters} 个已下载章节。'
+            '${report.unmatched.isEmpty ? '' : ' 请为 ${report.unmatched.join('、')} 安装书源，才能获取新章节。'}',
     long: true,
   );
 }

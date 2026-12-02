@@ -533,7 +533,7 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
     final stats = StatsStore.instance;
     final streak = stats.streak();
     _snack(
-        "Today's ${stats.goal.inMinutes} minutes are done${streak > 1 ? ': $streak days in a row' : ''}.");
+        '今天的 ${stats.goal.inMinutes} 分钟已完成${streak > 1 ? '：连续 $streak 天' : ''}。');
   }
 
   @override
@@ -2995,7 +2995,7 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
     final at = ReadingCursor(sectionIndex: place.section, blockIndex: place.block, sentenceIndex: place.sentence);
     final has = _l.chapters.contains(place.section) || _book.source != SourceKind.web;
     if (!has) {
-      showSnack(context, 'Chapter ${place.chapter + 1} is not open here. Open it from Contents to read it.');
+      showSnack(context, '第 ${place.chapter + 1} 章在这里没有打开。请从目录打开它再读。');
       return;
     }
     _goOrLook(_l.unitForCursor(at, saved: true));

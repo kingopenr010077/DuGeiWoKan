@@ -58,7 +58,7 @@ class RestoreInProgress implements Exception {
   const RestoreInProgress();
 
   @override
-  String toString() => 'A restore is running. Try again when it finishes.';
+  String toString() => '正在恢复备份。请等它结束再试。';
 }
 
 /// On-device library: copied files, parsed books, reading positions.
@@ -904,7 +904,7 @@ class LibraryStore {
     // novel's page and the reader say it, a check notes it as a problem.
     _refuseWhileHeld();
     final info = await _settle(id);
-    if (info == null) return const ListVerdict(ListChange.refused, why: 'This novel is not in the library.');
+    if (info == null) return const ListVerdict(ListChange.refused, why: '这本小说不在书库里。');
     var verdict = judgeChapterList(info.chapters, fresh, complete: complete);
     if (force && fresh.isNotEmpty && verdict.refused) verdict = const ListVerdict(ListChange.taken);
     final now = DateTime.now();
@@ -1679,7 +1679,7 @@ class LibraryStore {
     final entry = (await list()).where((e) => e.id == id).firstOrNull;
     final source = entry?.sourcePath;
     if (source == null || !File(source).existsSync()) {
-      throw const ParseException('This book\'s file is missing. Import it again.');
+      throw const ParseException('这本书的文件不见了。请重新导入。');
     }
     final token = RootIsolateToken.instance;
     return Isolate.run(() => _textOf(source, token));
@@ -2595,23 +2595,23 @@ class ListVerdict {
 /// LibraryStore.useOfferedChapters) rather than the downloads re-filed by
 /// guesswork.
 ListVerdict judgeChapterList(List<ChapterItem> stored, List<ChapterItem> fresh, {bool complete = true}) {
-  if (fresh.isEmpty) return const ListVerdict(ListChange.refused, why: 'The site listed no chapters.');
+  if (fresh.isEmpty) return const ListVerdict(ListChange.refused, why: '网站上没有列出章节。');
   if (!complete) {
     return ListVerdict(ListChange.refused,
-        why: "The site's chapter list came back incomplete (${fresh.length} chapters), so the list on the phone was kept.");
+        why: '网站返回的章节列表不完整（${fresh.length} 章），所以保留了手机上的列表。');
   }
   if (stored.isEmpty) return const ListVerdict(ListChange.taken);
   if (fresh.length < stored.length - math.max(3, stored.length ~/ 50)) {
     return ListVerdict(ListChange.refused,
-        why: 'The site listed ${fresh.length} chapters, fewer than the ${stored.length} on the phone, so those were kept.');
+        why: '网站只列出 ${fresh.length} 章，比手机上的 ${stored.length} 章少，所以保留了手机上的列表。');
   }
   final listed = {for (final c in fresh) c.path};
   final missing = stored.where((c) => !listed.contains(c.path)).length;
   if (missing * 2 > stored.length) {
     return ListVerdict(ListChange.refused,
         offered: true,
-        why: 'The site now lists its chapters under new addresses '
-            '($missing of the ${stored.length} on the phone no longer match), so the list on the phone was kept.');
+        why: '网站把章节改到了新地址 '
+            '（手机上 ${stored.length} 章里有 $missing 章对不上了），所以保留了手机上的列表。');
   }
   if (fresh.length == stored.length) {
     var same = true;
@@ -2715,7 +2715,7 @@ String? _scanNote(Map<String, Object?> pdf) {
   final text = pdf['text'] as String? ?? '';
   final c = pdfTextCoverage(text.split(String.fromCharCode(0x0C)), layout: pdfLayoutFromPlatform(pdf['layout']));
   if (!c.mostlyPictures) return null;
-  return 'Most pages of this PDF are pictures: only ${c.pagesWithText} of ${c.pages} have text to read aloud.';
+  return '这个 PDF 的多数页面是图片：${c.pages} 页里只有 ${c.pagesWithText} 页有文字可朗读。';
 }
 
 Future<_Imported> _import(_ImportJob job) async {
@@ -2780,7 +2780,7 @@ Future<_Imported> _import(_ImportJob job) async {
   return (
     entry: entry,
     note: scan
-        ? 'Its pages are pictures (a scan): it opens as its pages. To listen to it, read it with OCR first.'
+        ? '它的页面是图片（扫描件）：会按原样打开。要听的话，请先用文字识别读出文字。'
         : pdf != null && ocr == null
             ? _scanNote(pdf)
             : null,
@@ -2847,7 +2847,7 @@ LibraryEntry _ocrImport(_OcrImportJob job) {
   final name = info['name'] as String? ?? 'scan.pdf';
   final languages = info['languages'] as String? ?? '';
   final source = File(info['source'] as String? ?? '');
-  if (!source.existsSync()) throw ParseException('“$name” is no longer on the phone.');
+  if (!source.existsSync()) throw ParseException('“$name”已经不在手机上了。');
   final read = <int, String>{};
   for (final p in info['pages'] as List? ?? const []) {
     final page = File('${job.jobDir}/pages/$p.txt');
@@ -2864,8 +2864,8 @@ LibraryEntry _ocrImport(_OcrImportJob job) {
     // With no page read, OCR was never the reason: the refusal says why.
     if (read.isEmpty) throw ParseException(e is ParseException ? e.message : (e as UnsupportedDocumentException).message);
     final said = ocrLanguagesOf(languages).map((l) => l.displayName).join('、');
-    throw ParseException('OCR found nothing to read in “$name”${said.isEmpty ? '' : ' in $said'}. '
-        'If its pages are in another language, import it again and pick that one.');
+    throw ParseException('文字识别没能在“$name”里找到可读的内容${said.isEmpty ? '' : '（$said）'}。'
+        '如果它的页面是别的语言，请重新导入并选择那种语言。');
   }
 
   final dir = Directory('${job.booksDir}/$id')..createSync(recursive: true);
@@ -3207,7 +3207,7 @@ Future<({ReadingLayout layout, bool remade})> _loadLayout(_LoadJob job) async {
   if (book == null) {
     final source = job.sourcePath == null ? null : File(job.sourcePath!);
     if (source == null || !source.existsSync()) {
-      throw const ParseException('This book\'s files are missing. Import it again.');
+      throw const ParseException('这本书的文件不见了。请重新导入。');
     }
     final bytes = source.readAsBytesSync();
     book = await _ingest(bytes, filename: source.path, id: job.id, token: job.token, chapters: chapters);

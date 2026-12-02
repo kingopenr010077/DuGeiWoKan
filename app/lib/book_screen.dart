@@ -247,7 +247,7 @@ class _BookScreenState extends State<BookScreen> with WhenShown<BookScreen> {
 
   Future<void> _preview(String voiceName) async {
     final l = _layout;
-    var text = 'This is how I will sound reading ${_entry.title}.';
+    var text = '这就是我读《${_entry.title}》时的声音。';
     if (l != null && !l.isEmpty) {
       final u = l.unitForCursor(_cursor, saved: true);
       final first = l.units[u].text;
@@ -262,7 +262,7 @@ class _BookScreenState extends State<BookScreen> with WhenShown<BookScreen> {
       );
     } on Object catch (e) {
       debugPrint('Voice sample failed: $e');
-      if (mounted) showSnack(context, 'That voice could not play a sample. Try another.');
+      if (mounted) showSnack(context, '这个音色放不出试听。请换一个。');
     }
   }
 
@@ -547,7 +547,7 @@ class _BookScreenState extends State<BookScreen> with WhenShown<BookScreen> {
                     await _refreshEntry();
                     if (!context.mounted) break;
                     // Long enough to reach: the place is otherwise gone.
-                    showSnack(context, 'Back to the beginning.', long: true, actionLabel: 'Undo', onAction: () async {
+                    showSnack(context, '已回到开头。', long: true, actionLabel: '撤销', onAction: () async {
                       await _store.saveCursor(was.id, place, was.progress, where: was.where);
                       await _refreshEntry();
                     });
@@ -792,20 +792,20 @@ class _BookScreenState extends State<BookScreen> with WhenShown<BookScreen> {
     final plan = finishPlan(wordsLeft: wordsLeft, by: dayOf(by), wpm: wpm);
     final today = stats.minutesToday(e.id);
     final date = dayOf(by);
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    final when = '${date.day} ${months[date.month - 1]}';
+    const months = ['1 月', '2 月', '3 月', '4 月', '5 月', '6 月', '7 月', '8 月', '9 月', '10 月', '11 月', '12 月'];
+    final when = '${date.month} 月 ${date.day} 日';
     final String line;
     final String detail;
     if (plan == null) {
-      line = 'The day to finish by, $when, has passed';
-      detail = 'Pick another, or take it off.';
+      line = '原定 $when 完成的日期已经过去了';
+      detail = '可以另选一个日期，或者干脆取消';
     } else {
-      line = 'Finish by $when: about ${plan.minutesPerDay} min a day';
-      final pace = measured != null ? 'at your own pace, ${measured.round()} words a minute' : 'at about ${wpm.round()} words a minute';
-      final left = plan.daysLeft == 1 ? 'today is the last day' : '${plan.daysLeft} days left';
+      line = '$when 前读完：每天约 ${plan.minutesPerDay} 分钟';
+      final pace = measured != null ? '按你的速度，每分钟 ${measured.round()} 词' : '每分钟约 ${wpm.round()} 词';
+      final left = plan.daysLeft == 1 ? '今天是最后一天' : '还剩 ${plan.daysLeft} 天';
       detail = today >= plan.minutesPerDay
-          ? "Today's done ($today min) · $left"
-          : '$today of ${plan.minutesPerDay} min today · $left · $pace';
+          ? '今天已完成（$today 分钟）· $left'
+          : '今天 $today / ${plan.minutesPerDay} 分钟 · $left · $pace';
     }
     return Padding(
       padding: const EdgeInsets.only(top: Gap.m),
@@ -877,12 +877,12 @@ class _BookScreenState extends State<BookScreen> with WhenShown<BookScreen> {
           final job = jobs.jobs.where((j) => j.id == _entry.id).firstOrNull;
           final reading = job != null && (jobs.running == job.id || jobs.waiting.contains(job.id));
           final line = job == null
-              ? 'Its pages open as they are. To listen, OCR reads their words first.'
+              ? '它的页面按原样打开。要听的话，先用文字识别读出文字。'
               : jobs.making == job.id
-                  ? 'Read: being made ready to listen to…'
+                  ? '已识别：正在整理成可听的书…'
                   : reading
-                      ? 'OCR is reading its pages: ${job.done} of ${job.pages.length}'
-                      : 'OCR stopped at page ${job.done} of ${job.pages.length}. Tap to go on.';
+                      ? '文字识别正在读它的页面：${job.done} / ${job.pages.length}'
+                      : '文字识别停在第 ${job.done} / ${job.pages.length} 页。点一下继续。';
           return Material(
             color: Skin.capsuleOn(context),
             shape: Skin.cardShape(context, Radii.row + 4),
@@ -947,7 +947,7 @@ class _BookScreenState extends State<BookScreen> with WhenShown<BookScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Eyebrow('Voice for this book'),
+                    const Eyebrow('这本书的音色'),
                     const SizedBox(height: 2),
                     Text(
                       controller.narrated
@@ -1038,12 +1038,12 @@ class _BookScreenState extends State<BookScreen> with WhenShown<BookScreen> {
       if (!mounted) return;
       final n = layout.chapters.length;
       showSnack(context,
-          'Split into $n ${n == 1 ? 'chapter' : 'chapters'}. Your place, bookmarks and quotes are where they were.');
+          '已分成 $n 章。你的阅读位置、书签和摘录都没有变。');
     } on Object catch (e) {
       debugPrint('Splitting the book failed: $e');
       if (!mounted) return;
       setState(() => _layout = was);
-      showSnack(context, e is RestoreInProgress ? '$e' : 'The book could not be split again. It is as it was.');
+      showSnack(context, e is RestoreInProgress ? '$e' : '这本书无法重新分章，保持原样。');
     } finally {
       if (mounted) setState(() => _splitting = false);
     }
@@ -1079,7 +1079,7 @@ class _BookScreenState extends State<BookScreen> with WhenShown<BookScreen> {
                     const Eyebrow('角色'),
                     const SizedBox(height: 2),
                     Text(
-                      summary ?? '$n ${n == 1 ? 'speaks' : 'speak'}, all in the dialogue voice',
+                      summary ?? '$n 个角色，全部用对话音色朗读',
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: Skin.ui(size: 15.5, weight: FontWeight.w600, color: Skin.inkOn(context)),

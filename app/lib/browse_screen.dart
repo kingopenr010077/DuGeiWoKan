@@ -682,7 +682,7 @@ class _SourceScreenState extends State<SourceScreen> {
                     padding: const EdgeInsets.only(right: Gap.m),
                     child: RoundButton(
                       icon: Icons.login_rounded,
-                      tooltip: 'Sign in to ${widget.plugin.name}',
+                      tooltip: '登录 ${widget.plugin.name}',
                       onTap: () async {
                         if (await signInToSite(context, widget.plugin) && mounted) await _reset();
                       },

@@ -412,12 +412,12 @@ class OpdsClient {
     }
     if (res.statusCode >= 500) {
       await res.drain<void>();
-      throw HttpException('The catalogue is down or busy right now (HTTP ${res.statusCode}). Try again later.',
+      throw HttpException('书库目录现在打不开或者正忙（HTTP ${res.statusCode}）。请稍后再试。',
           uri: url);
     }
     if (res.statusCode >= 400) {
       await res.drain<void>();
-      throw HttpException('The catalogue answered with an error (HTTP ${res.statusCode}).', uri: url);
+      throw HttpException('书库目录返回了错误（HTTP ${res.statusCode}）。', uri: url);
     }
     return res;
   }

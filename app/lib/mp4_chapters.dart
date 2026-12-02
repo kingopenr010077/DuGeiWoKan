@@ -164,7 +164,7 @@ List<Mp4Box> mp4Children(Uint8List bytes, int from, int to) {
     } else if (size == 0) {
       size = to - at;
     }
-    if (size < header || at + size > to) throw const FormatException('A box runs past the one it is in');
+    if (size < header || at + size > to) throw const FormatException('有一个数据块超出了它所在的数据块范围');
     out.add(Mp4Box(latin1.decode(bytes.sublist(at + 4, at + 8)), at, size, header));
     at += size;
   }

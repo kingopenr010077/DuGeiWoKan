@@ -833,8 +833,8 @@ List<ForeignHighlight> parseHighlightsCsv(String raw, {String fileName = ''}) {
     final header = rows.firstWhere((r) => r.length > 1, orElse: () => rows.first);
     final names = [for (final h in header) if (h.trim().isNotEmpty) h.trim()];
     throw HighlightFileException(
-      'No column of highlighted words in that file. Its columns: ${names.take(12).join(', ')}'
-      '${names.length > 12 ? '…' : ''}. One should be named Highlight, Quote or Text.',
+      '这个文件里没有标记文字的列。它的列有：${names.take(12).join('、')}'
+      '${names.length > 12 ? '…' : ''}。应该有一列名为 Highlight、Quote 或 Text。',
     );
   }
   // Above the header: the book's title and author, labelled or alone.
@@ -1422,12 +1422,12 @@ class HighlightReport {
 
   String get summary {
     final parts = <String>[
-      if (added > 0) 'Added ${_n(added, 'quote')} to ${_n(books, 'book')}.' else 'No new quotes.',
-      if (already > 0) '$already already here.',
-      if (notFound > 0) "${_n(notFound, 'quote')} not found in the book's text (another edition?).",
+      if (added > 0) '已把 ${_n(added, '条摘录')}加入 ${_n(books, '本书')}。' else '没有新的摘录。',
+      if (already > 0) '$already 条已经有了。',
+      if (notFound > 0) '${_n(notFound, '条摘录')}在书的正文里找不到（是不是别的版本？）。',
       if (missingBooks.isNotEmpty)
-        '${_n(missingBooks.length, 'book')} not in your library: ${missingBooks.take(3).join(', ')}'
-            '${missingBooks.length > 3 ? '…' : ''}. Add ${missingBooks.length == 1 ? 'it' : 'them'} and import again.',
+        '${_n(missingBooks.length, '本书')}不在你的书库里：${missingBooks.take(3).join('、')}'
+            '${missingBooks.length > 3 ? '…' : ''}。请添加后重新导入。',
     ];
     return parts.join(' ');
   }

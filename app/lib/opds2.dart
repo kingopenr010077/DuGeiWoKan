@@ -25,16 +25,16 @@ OpdsFeed parseOpds2Feed(String text, Uri url) {
   try {
     json = jsonDecode(text.startsWith(_bom) ? text.substring(1) : text);
   } on FormatException {
-    throw const OpdsFormatException('This catalogue sent something 读给我看 cannot read.');
+    throw const OpdsFormatException('这个书库目录发来了 读给我看 读不懂的内容。');
   }
-  if (json is! Map) throw const OpdsFormatException('That address is not an OPDS catalogue.');
+  if (json is! Map) throw const OpdsFormatException('这个地址不是 OPDS 书库目录。');
   final metadata = json['metadata'];
   final title = _collapse(_name(metadata is Map ? metadata['title'] : null));
   final hasCollections = json['navigation'] is List || json['publications'] is List || json['groups'] is List;
   if (!hasCollections) {
     // A single publication (application/opds-publication+json): one book.
     if (metadata is! Map || json['links'] is! List) {
-      throw const OpdsFormatException('That address is not an OPDS catalogue.');
+      throw const OpdsFormatException('这个地址不是 OPDS 书库目录。');
     }
     return OpdsFeed(url: url, title: title, entries: [_publication(json, url)]);
   }

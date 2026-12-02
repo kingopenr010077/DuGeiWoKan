@@ -63,7 +63,7 @@ Future<JournalEntry?> openJournal(
         chapters: chapters),
   ));
   if (kept != null && context.mounted) {
-    showSnack(context, entry == null ? 'In your journal, ${kept.stamp.label}.' : 'Changed.', margin: snackMargin);
+    showSnack(context, entry == null ? '已写进随笔，${kept.stamp.label}。' : '已修改。', margin: snackMargin);
   }
   return kept;
 }
@@ -355,10 +355,10 @@ class _JournalPageState extends State<JournalPage> {
     final keep = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(old == null ? 'Keep what you wrote?' : 'Keep your changes?'),
+        title: Text(old == null ? '保留你写的内容？' : '保留修改？'),
         content: Text(old == null
-            ? 'Keep puts it in your journal, stamped with where the story is. Throw away deletes these words.'
-            : 'Keep saves the entry as it is now. Throw away leaves it as it was before you opened it.'),
+            ? '“保留”会把它写进随笔，并记下故事读到哪里。“丢弃”会删掉这些文字。'
+            : '“保留”保存现在的样子。“丢弃”让它回到你打开它之前的样子。'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('丢弃')),
           TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('保留')),
@@ -526,7 +526,7 @@ class _JournalPageState extends State<JournalPage> {
                             builder: (context, heard, _) => Padding(
                               padding: const EdgeInsets.fromLTRB(34, Gap.s, Gap.l, Gap.m),
                               child: Text(
-                                heard.isEmpty ? 'Listening… say what you think, then tap the microphone.' : heard,
+                                heard.isEmpty ? '正在听…说出你的想法，然后点麦克风。' : heard,
                                 maxLines: 3,
                                 overflow: TextOverflow.ellipsis,
                                 style: heard.isEmpty
@@ -578,7 +578,7 @@ class _JournalPageState extends State<JournalPage> {
               textInputAction: TextInputAction.next,
               textCapitalization: TextCapitalization.sentences,
               style: handwriting(22, ink.pen),
-              decoration: _onPaper('or in a word of your own…',handwriting(20, soft.withValues(alpha: 0.6))),
+              decoration: _onPaper('或者用你自己的词…', handwriting(20, soft.withValues(alpha: 0.6))),
             ),
           ] else
             TextField(
@@ -761,7 +761,7 @@ Future<void> removeJournalEntry(BuildContext context, JournalEntry entry) async 
   if (!ok) return;
   await JournalStore.instance.remove(entry.id);
   if (!context.mounted) return;
-  showSnack(context, 'Removed from your journal.', actionLabel: 'Undo', onAction: () => unawaited(JournalStore.instance.put(entry)));
+  showSnack(context, '已从随笔中删除。', actionLabel: '撤销', onAction: () => unawaited(JournalStore.instance.put(entry)));
 }
 
 /// On a book's page: its journal, the latest entries on a strip of the
@@ -793,9 +793,9 @@ class BookJournalSection extends StatelessWidget {
           // a line of its own, wrapping, not run together on one cut line);
           // the whole journal a tap away.
           final line = latest == null
-              ? 'Write how the book makes you feel, as you read'
-              : '${entries.length} ${entries.length == 1 ? 'entry' : 'entries'} · '
-                  '${latest.isTalk ? 'a talk' : 'thoughts'} ${latest.stamp.label}, ${savedWhen(latest.created)}';
+              ? '边读边写下这本书给你的感受'
+              : '${entries.length} 条 · '
+                  '${latest.isTalk ? '一次对话' : '感想'} ${latest.stamp.label}，${savedWhen(latest.created)}';
           final words = latest?.preview ?? '';
           return Material(
             color: Skin.capsuleOn(context),
@@ -877,7 +877,7 @@ Future<LibraryEntry?> pickBookToWrite(BuildContext context, LibraryStore store) 
     });
   if (!context.mounted) return null;
   if (books.isEmpty) {
-    showSnack(context, 'Add a book first: the journal is written about one.');
+    showSnack(context, '请先添加一本书：随笔是围绕某本书写的。');
     return null;
   }
   return showModalBottomSheet<LibraryEntry>(
@@ -1051,7 +1051,7 @@ class _ChapterSheetState extends State<_ChapterSheet> {
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(Gap.page, 0, Gap.page, Gap.s),
-            child: SearchField(hint: 'A number, or words of its title', onChanged: (v) => setState(() => _query = v)),
+            child: SearchField(hint: '章节号，或标题里的词', onChanged: (v) => setState(() => _query = v)),
           ),
           Expanded(
             child: shown.isEmpty

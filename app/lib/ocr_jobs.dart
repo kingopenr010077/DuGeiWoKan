@@ -411,7 +411,7 @@ class OcrJobs extends ChangeNotifier {
     try {
       final entry = await store.addOcrBook(job.dir.path);
       jobs.remove(job);
-      _news.add('“${entry.title}” is read and on your shelf. The words may have mistakes.');
+      _news.add('“${entry.title}”已识别完成，放在书架上了。文字可能有错。');
     } on Object catch (e) {
       job.error = e is ParseException ? e.message : '$e';
       if (job.pages.isEmpty) {
@@ -431,7 +431,7 @@ class OcrJobs extends ChangeNotifier {
           // Its folder went.
         }
       }
-      _news.add('“${job.title}” could not be made into a book. ${job.error}');
+      _news.add('“${job.title}”没能做成书。${job.error}');
     } finally {
       making = null;
       notifyListeners();

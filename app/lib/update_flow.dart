@@ -37,9 +37,9 @@ Future<void> offerUpdate(BuildContext context, AppUpdate update, {Directory? roo
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            '${root == null ? '' : '读给我看 ${update.version} is ready. '}'
-            '${size == null ? 'Download' : 'A $size MB download'}, then Android asks you to confirm the update. '
-            'Your library and settings stay as they are.',
+            '${root == null ? '' : '读给我看 ${update.version} 已就绪。'}'
+            '${size == null ? '开始下载' : '需要下载 $size MB'}，之后 Android 会让你确认更新。'
+            '你的书库和设置都会保留。',
           ),
           const SizedBox(height: Gap.s),
           // Links rather than buttons: four buttons do not fit across a phone.
@@ -132,7 +132,7 @@ Future<void> _install(BuildContext context, String path) async {
   final r = await _svc.installApk(path);
   if (!context.mounted) return;
   if (r == 'notOurs') {
-    showSnack(context, 'That download was not a 读给我看 update, so it was not installed.', long: true);
+    showSnack(context, '下载到的不是 读给我看 的更新包，所以没有安装。', long: true);
     return;
   }
   if (r != 'permission') return;

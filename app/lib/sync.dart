@@ -242,8 +242,8 @@ class SyncAuthException implements Exception {
 class SyncPlainException implements Exception {
   const SyncPlainException();
   @override
-  String toString() => 'Not synced: the address starts with http://, so your password would cross the internet '
-      'unencrypted. Use https://, or set it up again in Settings > Sync to allow it.';
+  String toString() => '没有同步：地址以 http:// 开头，密码会在互联网上以未加密的方式传输。'
+      '请改用 https://，或者在“设置 → 同步”里重新设置并允许这样做。';
 }
 
 /// A server's address as the reader typed it: https:// when it names no
@@ -393,7 +393,7 @@ class WebDav {
       if (create && ifMatch == null) 'If-None-Match': '*',
     });
     if (r.status == HttpStatus.preconditionFailed) throw const _Changed();
-    if (r.status < 200 || r.status >= 300) throw HttpException('The server answered HTTP ${r.status} to a write.');
+    if (r.status < 200 || r.status >= 300) throw HttpException('服务器对写入请求返回了 HTTP ${r.status}。');
     return r.etag;
   }
 
@@ -401,7 +401,7 @@ class WebDav {
   Future<void> folder(String path) async {
     final r = await _send('MKCOL', path);
     if (r.status == HttpStatus.created || r.status == HttpStatus.methodNotAllowed) return;
-    if (r.status >= 300) throw HttpException('The server would not make the folder $path (HTTP ${r.status}).');
+    if (r.status >= 300) throw HttpException('服务器无法创建文件夹 $path（HTTP ${r.status}）。');
   }
 }
 

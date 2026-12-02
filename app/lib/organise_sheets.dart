@@ -610,7 +610,7 @@ class _TagsSheetState extends State<_TagsSheet> {
     final ok = await confirm(
       context,
       title: '移除“$name”？',
-      body: '它会从所在的 ${count} 本书上取下来，书本身仍然保留。',
+      body: '它会从所在的 $count 本书上取下来，书本身仍然保留。',
       action: '移除',
     );
     if (!ok) return;

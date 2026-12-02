@@ -383,11 +383,11 @@ String relativeDay(DateTime when, {DateTime? now, int startHour = 0}) {
   final a = DateTime.utc(w.year, w.month, w.day);
   final b = DateTime.utc(today.year, today.month, today.day);
   final days = b.difference(a).inDays;
-  if (days <= 0) return 'today';
-  if (days == 1) return 'yesterday';
-  if (days < 7) return '$days days ago';
-  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  return '${w.day} ${months[w.month - 1]}${w.year == today.year ? '' : ' ${w.year}'}';
+  if (days <= 0) return '今天';
+  if (days == 1) return '昨天';
+  if (days < 7) return '$days 天前';
+  const months = ['1 月', '2 月', '3 月', '4 月', '5 月', '6 月', '7 月', '8 月', '9 月', '10 月', '11 月', '12 月'];
+  return '${w.year} 年 ${months[w.month - 1]}${w.day} 日';
 }
 
 /// "34%". A book that has been started never reads "0%".

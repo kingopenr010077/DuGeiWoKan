@@ -656,11 +656,11 @@ class CloudVoices extends ChangeNotifier {
     } on CloudError {
       rethrow;
     } on TimeoutException {
-      throw CloudError('${s.label} did not answer in time. Check the internet connection.');
+      throw CloudError('${s.label} 没有及时响应。请检查网络连接。');
     } on SocketException {
-      throw CloudError('Could not reach ${s.label}. Check the internet connection.');
+      throw CloudError('连不上 ${s.label}。请检查网络连接。');
     } on HandshakeException {
-      throw CloudError('Could not reach ${s.label} securely. Check the internet connection.');
+      throw CloudError('无法安全连接到 ${s.label}。请检查网络连接。');
     } finally {
       client.close(force: true);
     }

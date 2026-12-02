@@ -601,7 +601,7 @@ class _Quote extends StatelessWidget {
     final where = [if (mark.chapter != null) mark.chapter!, savedWhen(mark.created)].join(' · ');
     return Semantics(
       button: true,
-      hint: 'Opens the book here. Press and hold for a note, Share or Remove.',
+      hint: '在这里打开这本书。长按可写笔记、分享或删除。',
       child: InkWell(
         borderRadius: BorderRadius.circular(6),
         onTap: () => onOpen(mark),

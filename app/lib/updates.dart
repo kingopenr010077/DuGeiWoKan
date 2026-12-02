@@ -464,14 +464,14 @@ class Updates {
     final known = info.plugin;
     final plugin = await SourceEngine.instance.store.installedById(known.id);
     if (plugin == null) {
-      problem(known, CheckProblemKind.missing, '${known.name} is not installed.');
+      problem(known, CheckProblemKind.missing, '${known.name} 没有安装。');
       return (null, null);
     }
     if (background) {
       // Left for the app: a site that needs its web view, and a novel whose
       // downloads an earlier change has still to put in place.
       if (browserSites.any((h) => sameSite(h, plugin.site))) {
-        problem(plugin, CheckProblemKind.challenge, 'Its site wants a browser check, so it waits for the app.');
+        problem(plugin, CheckProblemKind.challenge, '它的网站要求做浏览器检查，所以等应用打开时再检查。');
         return (null, null);
       }
       if (!info.filed) return (null, null);

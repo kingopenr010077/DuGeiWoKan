@@ -58,14 +58,14 @@ class Dictation {
       r = await _ch.invokeMethod<String>('start', {'language': language});
     } on Object {
       _wanted = false;
-      onProblem?.call('Speaking does not work on this phone.');
+      onProblem?.call('这台手机上无法语音输入。');
       return false;
     }
     if (r != 'listening') {
       _wanted = false;
       onProblem?.call(r == 'denied'
-          ? "读给我看 may not use the microphone. Allow it in the phone's settings to speak here."
-          : 'This phone has no speech recogniser. Google\'s speech services (or another) add one.');
+          ? '读给我看 不能使用麦克风。请在手机设置里允许它使用，才能在这里说话。'
+          : '这台手机没有语音识别器。安装 Google 语音服务（或其他类似的）即可。');
       return false;
     }
     if (!_disposed) listening.value = true;
@@ -133,16 +133,15 @@ class Dictation {
   /// say, as when it was stopped).
   @visibleForTesting
   static String? problemOf(int code, String? language) => switch (code) {
-        1 || 2 => "The phone's speech recogniser needs the internet for this language. Download it for offline "
-            "use in the phone's settings (Languages, then Speech).",
-        3 => 'The microphone could not be used. Is another app using it?',
-        4 => 'The speech service did not answer. Try again.',
+        1 || 2 => '手机的语音识别器需要联网才能识别这种语言。请在手机设置（语言 → 语音）里下载离线包。',
+        3 => '麦克风用不了。是不是别的应用正在使用？',
+        4 => '语音服务没有响应。请重试。',
         5 => null,
-        8 => 'The speech recogniser is busy. Try again in a moment.',
-        9 => "读给我看 may not use the microphone. Allow it in the phone's settings to speak here.",
-        12 || 13 => 'The phone cannot hear ${language == null ? 'this language' : 'this book\'s language ($language)'} '
-            "yet. Add it in the phone's settings (Languages, then Speech).",
-        _ => 'Speaking stopped (the recogniser said $code). Try again.',
+        8 => '语音识别器正忙。请稍后再试。',
+        9 => '读给我看 不能使用麦克风。请在手机设置里允许它使用，才能在这里说话。',
+        12 || 13 => '手机还听不了${language == null ? '这种语言' : '这本书的语言（$language）'}。'
+            '请在手机设置（语言 → 语音）里添加。',
+        _ => '语音输入停止了（识别器返回 $code）。请重试。',
       };
 
   /// Stopped and let go.

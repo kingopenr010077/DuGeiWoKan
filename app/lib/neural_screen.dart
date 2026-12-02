@@ -168,8 +168,8 @@ class _NeuralVoicesScreenState extends State<NeuralVoicesScreen> {
         showSnack(
           context,
           pack == null
-              ? '${v.name} is ready. Pick it in a book\'s voices.'
-              : '${pack.name} is on the phone. Testing whether this phone keeps up…',
+              ? '${v.name} 已就绪。可以在书的音色里选择它。'
+              : '${pack.name} 已下载到手机上。正在测试这台手机是否跟得上…',
         );
       }
       unawaited(_test(v));
@@ -212,8 +212,8 @@ class _NeuralVoicesScreenState extends State<NeuralVoicesScreen> {
         showSnack(
           context,
           NeuralVoices.keepsUp(r)
-              ? '${pack.name} keeps up on this phone. Its voices are in a book\'s voices.'
-              : '${pack.name} is too slow for this phone, so it is not offered for reading. Remove it to free the space.',
+              ? '${pack.name} 在这台手机上跟得上。它的音色可以在书的音色里找到。'
+              : '${pack.name} 对这台手机来说太慢，所以不会用来朗读。可以删除它释放空间。',
           long: true,
         );
       }
@@ -301,7 +301,7 @@ class _NeuralVoicesScreenState extends State<NeuralVoicesScreen> {
                           children: [
                             Expanded(
                               child: Text(
-                                'On this phone: ${_onPhone()} · ${(_voices.bytesUsed / 1048576).round()} MB',
+                                '手机上的语音：${_onPhone()} · ${(_voices.bytesUsed / 1048576).round()} MB',
                                 style: Skin.meta(context),
                               ),
                             ),

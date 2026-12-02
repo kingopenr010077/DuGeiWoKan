@@ -77,11 +77,6 @@ const _signIn = ArticleProblem(
 /// "3 March 2026".
 String dateLabel(({int year, int month, int day}) d) => '${d.year} 年 ${d.month} 月 ${d.day} 日';
 
-const _months = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December',
-];
-
 /// Fewer words than this is not an article (a menu, a page drawn by script).
 const _minWords = 30;
 
@@ -1283,7 +1278,7 @@ Future<FetchedFile> _saveFile(HttpClientResponse res, Directory incoming, String
   try {
     await for (final chunk in res.timeout(timeout)) {
       total += chunk.length;
-      if (total > _fileLimit) throw const ArticleProblem('That book is too big to download here.');
+      if (total > _fileLimit) throw const ArticleProblem('这本书太大，无法在这里下载。');
       sink.add(chunk);
     }
     await sink.close();

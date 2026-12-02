@@ -215,7 +215,7 @@ String? progressOf(Book book, ReadingCursor c, {List<String> spine = const []}) 
 
 /// The server took no such user, or no such password.
 class KosyncAuthException implements Exception {
-  const KosyncAuthException([this.message = 'The KOReader sync server did not take that user name and password.']);
+  const KosyncAuthException([this.message = 'KOReader 同步服务器不接受这个用户名和密码。']);
   final String message;
   @override
   String toString() => message;
@@ -275,7 +275,7 @@ class KosyncClient {
     final r = await _call('POST', 'users/create', json: {'username': user, 'password': key}, signed: false);
     if (r.status == 201) return true;
     if (r.status == 402) return false;
-    throw KosyncAuthException(_message(r.body) ?? 'The server would not make that user (HTTP ${r.status}).');
+    throw KosyncAuthException(_message(r.body) ?? '服务器无法创建这个用户（HTTP ${r.status}）。');
   }
 
   /// Check the user name and key.

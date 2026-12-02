@@ -489,15 +489,15 @@ class _LibraryScreenState extends State<LibraryScreen> with WhenShown<LibraryScr
       showSnack(
         context,
         copies.length == 1
-            ? '"${first.first.title}" may already be in your library, as ${first.last.formatLabel}.'
-            : '${copies.length} of these may already be in your library.',
+            ? '“${first.first.title}”可能已经在你的书库里了，格式为 ${first.last.formatLabel}。'
+            : '这些里面有 ${copies.length} 本可能已经在你的书库里了。',
         long: true,
         lift: 84,
-        actionLabel: 'Look',
+        actionLabel: '查看',
         onAction: () => unawaited(_lookAtCopies(copies)),
       );
     } else if (imported.length > 1) {
-      _snack('Added ${imported.length} books.');
+      _snack('已加入 ${imported.length} 本书。');
     }
     // A scan refused outright (no book of it on the shelf) is offered OCR
     // now. One on the shelf opens as its pages: OCR waits until it is
@@ -505,7 +505,7 @@ class _LibraryScreenState extends State<LibraryScreen> with WhenShown<LibraryScr
     for (final scan in scans) {
       if (scan.imported) continue;
       if (mounted && await offerOcr(context, _store, scan)) {
-        _snack('Reading “${scan.title}” with OCR. It goes on with the screen off; the shelf shows how far.', long: true);
+        _snack('正在用文字识别读“${scan.title}”。熄屏后也会继续，书架上会显示进度。', long: true);
       } else if (!mounted) {
         await declineOcr(scan);
       }
@@ -516,10 +516,10 @@ class _LibraryScreenState extends State<LibraryScreen> with WhenShown<LibraryScr
       showSnack(
         context,
         one == null
-            ? '${onShelf.length} of these are scanned pages: they open as they are. To listen, read them with OCR.'
+            ? '其中 ${onShelf.length} 本是扫描页：它们会按原样打开。要听的话，请用文字识别读出文字。'
             : one.scan
-                ? '“${one.title}” is scanned pages: it opens as they are. To listen to it, read it with OCR.'
-                : 'Most pages of “${one.title}” are pictures: only its pages with text read aloud. OCR can read the rest.',
+                ? '“${one.title}”是扫描页：它会按原样打开。要听的话，请用文字识别读出文字。'
+                : '“${one.title}”的多数页面是图片：只有有文字的页面能朗读。其余的可以用文字识别读出来。',
         long: true,
         lift: 84,
         actionLabel: one != null ? '用文字识别读取' : null,

@@ -465,7 +465,7 @@ class _WebNovelReaderState extends State<WebNovelReader> {
         }
         final to = later.reduce((a, b) => a < b ? a : b);
         if (mounted) {
-          showSnack(context, 'Chapter ${next + 1} could not be fetched, so on to chapter ${to + 1}, which is on the phone.');
+          showSnack(context, '第 ${next + 1} 章取不回来，于是跳到手机上已有的第 ${to + 1} 章。');
         }
         next = to;
       }

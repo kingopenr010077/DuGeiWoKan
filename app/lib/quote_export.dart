@@ -205,7 +205,7 @@ Future<void> exportQuotes(BuildContext context, List<BookQuotes> books, {require
       prefs.exportFolder = null;
       prefs.save();
     }
-    if (context.mounted) showSnack(context, 'Could not save the file: ${e.message ?? e.code}', long: true);
+    if (context.mounted) showSnack(context, '文件保存不了：${e.message ?? e.code}', long: true);
   }
 }
 

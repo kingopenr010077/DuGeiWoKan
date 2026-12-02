@@ -226,15 +226,15 @@ class _SecretSheetState extends State<_SecretSheet> {
           children: [
             SheetHeader(
               '私密书架',
-              subtitle: secret.isEmpty ? null : (open ? 'Open until you leave 读给我看' : 'Locked'),
+              subtitle: secret.isEmpty ? null : (open ? '在离开 读给我看 前保持打开' : '已锁定'),
               trailing: Icon(open ? Icons.lock_open_rounded : Icons.lock_rounded, color: Skin.accentInkOf(context)),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(Gap.xl, 0, Gap.xl, Gap.m),
               child: Text(
                 '私密书架中的书需通过指纹、面容或手机密码才能显示，且仅在'
-                'until you leave 读给我看. While it is locked they are left out of the shelves, search, '
-                'History, Saved, Stats, Updates and widgets, and the lock-screen player says only "读给我看".',
+                '在离开 读给我看 前保持打开。锁定期间，它们不会出现在书架、搜索、'
+                '历史、收藏、统计、更新和小组件里，锁屏播放器只显示“读给我看”。',
                 style: body,
               ),
             ),

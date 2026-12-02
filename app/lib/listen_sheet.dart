@@ -1051,7 +1051,7 @@ class _SpeedControlState extends State<SpeedControl> {
         if (widget.bookId != null)
           SwitchRow(
             title: _own
-                ? 'For this book only (others ${trimSpeed(widget.prefs.settings.speedScale)}×)'
+                ? '仅对本书生效（其他书 ${trimSpeed(widget.prefs.settings.speedScale)}×）'
                 : '仅对本书生效',
             value: _own,
             padding: EdgeInsets.zero,
@@ -1236,7 +1236,7 @@ class ReadingControls extends StatelessWidget {
           const SizedBox(height: Gap.s),
           SwitchRow(
             title: '全屏',
-            subtitle: "Hide the phone's status and navigation bars while reading",
+            subtitle: '朗读时隐藏手机的状态栏和导航栏',
             value: prefs.fullScreen,
             padding: EdgeInsets.zero,
             onChanged: (v) => _apply(() => prefs.fullScreen = v),
@@ -1363,7 +1363,7 @@ class _OwnFontRowState extends State<OwnFontRow> {
       unawaited(File(picked.path).parent.delete(recursive: true).then((_) {}, onError: (_) {}));
       if (!mounted) return;
       if (file == null) {
-        showSnack(context, 'That is not a font 读给我看 can use. Pick a .ttf or .otf file.');
+        showSnack(context, '读给我看 用不了这种字体。请选择 .ttf 或 .otf 文件。');
         return;
       }
       final before = _prefs.ownFont;
@@ -1755,8 +1755,8 @@ class _VoicePickerState extends State<_VoicePicker> {
       return Padding(
         padding: const EdgeInsets.all(Gap.xl),
         child: Text(
-          '没有叫“$_query”的音色或语言。试试语言（如“Bengali”）、国家（如“India”）'
-          '或“offline”。',
+          '没有叫“$_query”的音色或语言。试试语言（如“孟加拉语”）、国家（如“印度”）'
+          '或“离线”。',
           textAlign: TextAlign.center,
           style: Skin.label(context, size: 14),
         ),
@@ -1909,7 +1909,7 @@ class _VoicePickerState extends State<_VoicePicker> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('No ${languageName(_language)} voice in this speech engine.',
+            Text('这个语音引擎里没有${languageName(_language)}音色。',
                 style: Skin.ui(size: 16, weight: FontWeight.w600, color: Skin.inkOn(context))),
             // Another engine on the phone with one (Google's, beside
             // Samsung's): a tap away.

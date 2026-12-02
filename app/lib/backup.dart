@@ -243,7 +243,7 @@ Future<void> checkStaged(StagedBackup staged, Directory root) async {
   }
   final index = File('${staged.dir.path}/library.json');
   if (!await index.exists()) {
-    throw const FormatException('That backup has no library in it.');
+    throw const FormatException('这个备份里没有书库。');
   }
   // A backup never holds a dot-file or dot-folder at its top (the unpacker
   // refuses one too): those are a restore's own, and a ".before-restore"
@@ -403,7 +403,7 @@ Future<ReplaceReport> replaceLibrary(Directory root, StagedBackup staged) async 
   } on Object catch (e, st) {
     // The backup is in place all the same; what was not carried over is in
     // the library kept aside (see _dropReplaced).
-    ErrorLog.instance.record('A restore could not carry everything over from the replaced library ($e)', st);
+    ErrorLog.instance.record('恢复时没能把被替换书库里的内容全部带过来（$e）', st);
   }
   await staged.discard();
   await settleSwap(root);
@@ -616,28 +616,28 @@ String replaceWarning({
   required bool chaptersKept,
   int memoriesKept = 0,
 }) {
-  String books(int n) => '$n ${n == 1 ? 'book' : 'books'}';
+  String books(int n) => '$n 本书';
   return [
-    "Your books, places, categories, quotes, journal and settings become the backup's from $made.",
-    if (gone > 0) "${books(gone)} on this phone that the backup doesn't have will be removed.",
-    if (secretKept > 0) 'The backup has no secret shelf, so yours (${books(secretKept)}) is kept.',
-    if (chaptersKept) 'The backup has no downloaded chapters, so those on this phone are kept for the web novels it has.',
+    '你的书、阅读位置、分类、摘录、随笔和设置都会变成备份里 $made 的状态。',
+    if (gone > 0) '这台手机上、备份里没有的 ${books(gone)}会被删除。',
+    if (secretKept > 0) '这个备份没有私密书架，所以你自己的（${books(secretKept)}）会保留。',
+    if (chaptersKept) '这个备份没有已下载的章节，所以这台手机上已下载的章节会为备份里的网络小说保留。',
     if (memoriesKept > 0)
-      'The backup has no memories from removed books, so yours (${_memories(memoriesKept)}) '
-          '${memoriesKept == 1 ? 'stays' : 'stay'} for when those books come back.',
-    'Natural voices and OCR languages stay on this phone.',
+      '这个备份没有已删除书籍的记忆，所以你自己的（${_memories(memoriesKept)}）'
+          '会保留，等那些书回来时使用。',
+    '自然语音和 OCR 语言仍留在这台手机上。',
   ].join('\n\n');
 }
 
 /// The summary after a replace, as the app starts again.
 String replaceSummary(String made, ReplaceReport r) {
   final kept = [
-    if (r.secretBooks > 0) 'your secret shelf (${r.secretBooks} ${r.secretBooks == 1 ? 'book' : 'books'})',
-    if (r.chapters > 0) '${r.chapters} downloaded ${r.chapters == 1 ? 'chapter' : 'chapters'}',
-    if (r.memories > 0) '${_memories(r.memories)} from removed books',
+    if (r.secretBooks > 0) '你的私密书架（${r.secretBooks} 本）',
+    if (r.chapters > 0) '已下载的 ${r.chapters} 章',
+    if (r.memories > 0) '已删除书籍的 ${_memories(r.memories)}',
   ];
-  final list = kept.length < 2 ? kept.join() : '${kept.sublist(0, kept.length - 1).join(', ')} and ${kept.last}';
-  return 'Your library is the backup made $made.${kept.isEmpty ? '' : ' Kept from before: $list.'}';
+  final list = kept.length < 2 ? kept.join() : '${kept.sublist(0, kept.length - 1).join('、')}和${kept.last}';
+  return '你的书库现在就是 $made 的备份。${kept.isEmpty ? '' : ' 之前的内容保留了：$list。'}';
 }
 
 /// What [addToLibrary] did: books added and brought up to date, sources,
@@ -971,21 +971,19 @@ Future<String?> takeRestoreReport(Directory root) async {
 
 /// What [addToLibrary] did, as a sentence.
 String addSummary(AddReport r) {
-  String n(int count, String one, String many) => '$count ${count == 1 ? one : many}';
+  String n(int count, String what) => '$count $what';
   final parts = [
-    if (r.added > 0) n(r.added, 'book', 'books'),
-    if (r.marks > 0) n(r.marks, 'quote or bookmark', 'quotes and bookmarks'),
-    if (r.rules > 0) n(r.rules, 'reading rule', 'reading rules'),
-    if (r.days > 0) n(r.days, 'day of stats', 'days of stats'),
-    if (r.memories > 0) n(r.memories, 'AI memory', 'AI memories'),
-    if (r.sources > 0) n(r.sources, 'source', 'sources'),
+    if (r.added > 0) n(r.added, '本书'),
+    if (r.marks > 0) n(r.marks, '条摘录或书签'),
+    if (r.rules > 0) n(r.rules, '条阅读规则'),
+    if (r.days > 0) n(r.days, '天统计'),
+    if (r.memories > 0) n(r.memories, '份 AI 记忆'),
+    if (r.sources > 0) n(r.sources, '个书源'),
   ];
-  final list = parts.length < 2
-      ? parts.join()
-      : '${parts.sublist(0, parts.length - 1).join(', ')} and ${parts.last}';
-  final head = parts.isEmpty ? 'Nothing new to add from the backup.' : 'Added $list from the backup.';
-  final updated = r.updated > 0 ? ' ${n(r.updated, 'book', 'books')} brought up to date.' : '';
-  final settings = r.settings ? " The backup's settings are in use." : '';
+  final list = parts.join('、');
+  final head = parts.isEmpty ? '备份里没有新的内容可以加入。' : '已从备份加入：$list。';
+  final updated = r.updated > 0 ? ' ${r.updated} 本书已更新到最新。' : '';
+  final settings = r.settings ? ' 正在使用备份里的设置。' : '';
   return '$head$updated$settings';
 }
 

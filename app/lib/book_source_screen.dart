@@ -147,26 +147,26 @@ class _BookSourceScreenState extends State<BookSourceScreen> {
         if (mounted && total > 0) setState(() => _progress = done / total);
       });
       if (!mounted) return;
-      showSnack(context, 'Added to your library.',
-          actionLabel: 'Open', onAction: () => unawaited(openBook(context, widget.store, added)));
+      showSnack(context, '已加入你的书库。',
+          actionLabel: '打开', onAction: () => unawaited(openBook(context, widget.store, added)));
     } on HttpException catch (e) {
       if (!mounted) return;
       final m = e.message;
       // Signed out (never signed in, or the site's sign-in ran out): said
       // so, with the way back in a tap away.
       if (m.contains('HTTP 401') || m.contains('HTTP 403')) {
-        showSnack(context, '${widget.plugin.name} wants you signed in to download.',
+        showSnack(context, '${widget.plugin.name} 需要你先登录才能下载。',
             long: true,
             actionLabel: '登录',
             onAction: () => unawaited(signInToSite(context, widget.plugin)));
       } else if (m.contains('HTTP 429')) {
-        showSnack(context, '${widget.plugin.name} says you have downloaded as much as it allows for now. Try later.',
+        showSnack(context, '${widget.plugin.name} 说你目前的下载量已达上限。请稍后再试。',
             long: true);
       } else {
-        showSnack(context, 'It could not be downloaded: ${friendlyError(e)}');
+        showSnack(context, '下载失败：${friendlyError(e)}');
       }
     } on Object catch (e) {
-      if (mounted) showSnack(context, 'It could not be downloaded: ${friendlyError(e)}');
+      if (mounted) showSnack(context, '下载失败：${friendlyError(e)}');
     } finally {
       if (mounted) setState(() => _getting = null);
     }

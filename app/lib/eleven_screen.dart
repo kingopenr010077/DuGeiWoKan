@@ -123,8 +123,8 @@ class _ElevenLabsScreenState extends State<ElevenLabsScreen> {
   static const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
   String _usageLine(ElevenUsage u) {
-    final resets = u.resets == null ? '' : ' · renews ${u.resets!.day} ${_months[u.resets!.month - 1]}';
-    return '${_thousands(u.left)} of ${_thousands(u.limit)} credits left this month$resets';
+    final resets = u.resets == null ? '' : ' · ${u.resets!.month} 月 ${u.resets!.day} 日重置';
+    return '本月剩余 ${_thousands(u.left)} / ${_thousands(u.limit)} 点额度$resets';
   }
 
   @override
@@ -247,7 +247,7 @@ class _ElevenLabsScreenState extends State<ElevenLabsScreen> {
                           children: [
                             Expanded(
                               child: Text(
-                                'Kept on the phone: ${_thousands(_kept!.sentences)} sentences · '
+                                '已存在手机上：${_thousands(_kept!.sentences)} 句 · '
                                 '${(_kept!.bytes / 1048576).round()} MB',
                                 style: Skin.meta(context),
                               ),

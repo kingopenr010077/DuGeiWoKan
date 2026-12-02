@@ -145,8 +145,8 @@ class _RemoveDialogState extends State<_RemoveDialog> {
   @override
   Widget build(BuildContext context) {
     final built = widget.chapters > 0
-        ? "The AI's notes and cast, built from ${widget.chapters} ${widget.chapters == 1 ? 'chapter' : 'chapters'}."
-        : "The AI's notes and cast of this book.";
+        ? 'AI 的笔记和人物，取自 ${widget.chapters} 章。'
+        : '这本书的 AI 笔记和人物。';
     return AlertDialog(
       title: const Text('移除这本书？'),
       content: SingleChildScrollView(

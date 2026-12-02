@@ -105,7 +105,7 @@ class _UpdatesScreenState extends State<UpdatesScreen> with WidgetsBindingObserv
     final ok = await confirm(
       context,
       title: '清空列表？',
-      body: (n > 1 ? '这 $n 章' : '这一章') +
+      body: '${n > 1 ? '这 $n 章' : '这一章'}'
           '仍会留在各自的小说里，不论是否已下载，之后新章节照样会检查和下载。只清空这个列表。',
       action: '清空',
     );

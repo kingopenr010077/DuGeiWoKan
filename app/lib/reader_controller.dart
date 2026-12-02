@@ -712,7 +712,7 @@ class ReaderController {
       return;
     }
     if (view.mounted) {
-      view.say('Finished. That is the end of the book.');
+      view.say('读完了，这是全书的结尾。');
     }
   }
 

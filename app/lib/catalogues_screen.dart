@@ -350,7 +350,7 @@ class _CataloguesScreenState extends State<CataloguesScreen> {
                             context,
                             icon: Icons.lan_outlined,
                             title: '本网络上的 Calibre 书库',
-                            subtitle: "Your own books, from Calibre's content server",
+                            subtitle: '你自己的书，来自 Calibre 内容服务器',
                             onTap: () => _edit(null, calibre: true),
                           ),
                           if (own.isNotEmpty) ...[
@@ -534,7 +534,7 @@ class _CatalogueFormState extends State<_CatalogueForm> {
       } on Object catch (e) {
         if (mounted) {
           setState(() {
-            _problem = 'It could not be reached: ${friendlyError(e)}';
+            _problem = '连接不上：${friendlyError(e)}';
             _mayForce = true;
           });
         }
@@ -1009,7 +1009,7 @@ class _OpdsBookScreenState extends State<OpdsBookScreen> {
         onAction: () => unawaited(openBook(context, widget.store, added)),
       );
     } on Object catch (e) {
-      if (mounted) showSnack(context, 'Could not add the book: ${_reason(e)}', long: true);
+      if (mounted) showSnack(context, '这本书加不进来：${_reason(e)}', long: true);
     } finally {
       if (mounted) {
         setState(() {

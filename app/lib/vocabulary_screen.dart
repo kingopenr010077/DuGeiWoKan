@@ -339,7 +339,7 @@ class _WordSheetState extends State<_WordSheet> {
                       children: [
                         sentenceWithWord(context, s.sentence, w.word),
                         const SizedBox(height: 2),
-                        Text('${s.bookTitle} · tap to go there', style: Skin.meta(context, size: 10.5)),
+                        Text('${s.bookTitle} · 点一下跳过去', style: Skin.meta(context, size: 10.5)),
                       ],
                     ),
                   ),

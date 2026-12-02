@@ -197,7 +197,7 @@ class _ShareSheetState extends State<_ShareSheet> {
       await _svc.shareImage(file.path, text: '“${widget.mark.text}” — ${widget.mark.bookTitle}');
     } on Object catch (e) {
       debugPrint('Sharing a quote failed: $e');
-      if (mounted) showSnack(context, 'The picture could not be shared. Try again, or copy the words.');
+      if (mounted) showSnack(context, '图片分享不了。请重试，或者复制文字。');
     } finally {
       if (mounted) setState(() => _busy = false);
     }

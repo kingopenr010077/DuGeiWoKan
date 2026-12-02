@@ -250,7 +250,7 @@ class _SearchSheetState extends State<_SearchSheet> {
               child: Text(
                 [
                   if (_busy) 'Searching…' else if (_query.trim().length >= 2) _count(_hits.length),
-                  if (_whole && have < all) 'Searched $have of $all chapters (the ones on the phone)',
+                  if (_whole && have < all) '已搜索 $have / $all 章（仅手机上的章节）',
                 ].join(' · ').toUpperCase(),
                 style: Skin.meta(context, size: 10.5),
               ),
@@ -445,7 +445,7 @@ class _FinderSheetState extends State<_FinderSheet> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: Gap.xl),
               child: SearchField(
-                hint: 'Search the chapters on the phone',
+                hint: '搜索手机上的章节',
                 autofocus: true,
                 onChanged: (v) {
                   _query = v;
@@ -479,7 +479,7 @@ class _FinderSheetState extends State<_FinderSheet> {
                   else if (_query.trim().length >= 2 && result != null)
                     _SearchSheetState._count(found.length),
                   if (!_busy && result != null && result.searched < result.all)
-                    'Searched ${result.searched} of ${result.all} chapters (the ones on the phone)',
+                    '已搜索 ${result.searched} / ${result.all} 章（仅手机上的章节）',
                 ].join(' · ').toUpperCase(),
                 style: Skin.meta(context, size: 10.5),
               ),

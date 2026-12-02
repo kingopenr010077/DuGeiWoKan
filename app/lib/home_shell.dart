@@ -685,7 +685,7 @@ class _HomeShellState extends State<HomeShell> with WhenShown<HomeShell> {
               ? const BrandLockup()
               : Padding(
                   padding: const EdgeInsets.all(Gap.xl),
-                  child: Text('Could not open the library: $_error', textAlign: TextAlign.center),
+                  child: Text('书库打不开：$_error', textAlign: TextAlign.center),
                 ),
         ),
       );

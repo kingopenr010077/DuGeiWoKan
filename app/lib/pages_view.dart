@@ -560,7 +560,7 @@ class _PdfPagesViewState extends State<PdfPagesView> {
               child: Padding(
                 padding: const EdgeInsets.all(28),
                 child: Text(
-                  'This PDF\'s pages cannot be shown here. The text view still works.',
+                  '这个 PDF 的页面无法在这里显示。仍可切换到文字视图阅读。',
                   textAlign: TextAlign.center,
                   style: Skin.label(context, size: 13),
                 ),
@@ -788,7 +788,7 @@ class _PdfPagesViewState extends State<PdfPagesView> {
             },
             child: Semantics(
               button: true,
-              label: 'Page ${index + 1}. Double tap to read from here',
+              label: '第 ${index + 1} 页。双击可从这页读起',
               onTap: () => widget.onTapPage(index),
               child: AnimatedContainer(
                 duration: Motion.of(context, Motion.standard),

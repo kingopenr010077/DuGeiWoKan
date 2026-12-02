@@ -86,7 +86,7 @@ Future<SharedOutcome> readShared(LibraryStore store, String text, {String? subje
 
 Future<SharedOutcome> _read(LibraryStore store, String raw, {String? subject, required CharsetDecoder legacy}) async {
   final text = tidyShared(raw);
-  if (text.isEmpty) throw const ArticleProblem('There is nothing to read in that.');
+  if (text.isEmpty) throw const ArticleProblem('那里面没有可读的内容。');
   final link = sharedLink(text);
   return link == null ? _readText(store, text) : _readLink(store, link, subject: subject, legacy: legacy);
 }

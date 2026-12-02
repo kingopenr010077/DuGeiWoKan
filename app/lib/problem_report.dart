@@ -251,7 +251,7 @@ class ProblemReportSheet extends StatelessWidget {
                     Expanded(
                       child: FilledButton.icon(
                         onPressed: () => unawaited(_open(context)),
-                        icon: const Icon(playBuild ? Icons.mail_outline_rounded : Icons.open_in_new_rounded, size: 18),
+                        icon: Icon(playBuild ? Icons.mail_outline_rounded : Icons.open_in_new_rounded, size: 18),
                         label: Text(playBuild ? '用邮件打开' : '在 GitHub 打开'),
                       ),
                     ),

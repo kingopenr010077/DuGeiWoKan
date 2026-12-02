@@ -261,8 +261,8 @@ class _CloudVoicesScreenState extends State<CloudVoicesScreen> {
                         SwitchRow(
                           title: '所有语言',
                           subtitle: _allLanguages
-                              ? 'All ${all.length} voices'
-                              : '${all.where(_speaks).length} that speak this book\'s language',
+                              ? '全部 ${all.length} 个音色'
+                              : '${all.where(_speaks).length} 个会说这本书语言的音色',
                           value: _allLanguages,
                           padding: EdgeInsets.zero,
                           onChanged: (v) => setState(() => _allLanguages = v),
@@ -290,7 +290,7 @@ class _CloudVoicesScreenState extends State<CloudVoicesScreen> {
                         children: [
                           Expanded(
                             child: Text(
-                              'Kept on the phone: ${_kept!.sentences} sentences · ${(_kept!.bytes / 1048576).round()} MB',
+                              '已存在手机上：${_kept!.sentences} 句 · ${(_kept!.bytes / 1048576).round()} MB',
                               style: Skin.meta(context),
                             ),
                           ),

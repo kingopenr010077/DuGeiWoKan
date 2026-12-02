@@ -131,8 +131,8 @@ class _SourcesScreenState extends State<SourcesScreen> {
         showSnack(
           context,
           problem == null
-              ? '${p.name} is ready in Browse.'
-              : '${p.name} is installed, but its first page did not load: $problem',
+              ? '${p.name} 已在“浏览”里可用。'
+              : '${p.name} 已安装，但它的首页加载不了：$problem',
           long: problem != null,
         );
       }
@@ -279,7 +279,7 @@ class _SourcesScreenState extends State<SourcesScreen> {
                           leading: Icon(_insecure.contains(r) ? Icons.link_off_rounded : Icons.link_rounded),
                           title: Text(_repoName(r), maxLines: 1, overflow: TextOverflow.ellipsis),
                           subtitle: Text(
-                            _insecure.contains(r) ? 'Not read: http:// is not safe for code. Add it again with https://' : r,
+                            _insecure.contains(r) ? '未读取：http:// 对代码来说不安全。请改用 https:// 重新添加' : r,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                           ),

@@ -872,8 +872,8 @@ class _SettingsScreenState extends State<SettingsScreen> with SingleTickerProvid
                         SwitchRow(
                           title: '告知新版本',
                           subtitle: playBuild
-                              ? 'Asks Google Play whether a newer 读给我看 is out, and updates it here'
-                              : 'Asks GitHub every few hours whether a newer 读给我看 is out',
+                              ? '向 Google Play 查询是否有新版本，并在这里更新'
+                              : '每隔几小时向 GitHub 查询是否有新版本',
                           value: _tellUpdates,
                           padding: EdgeInsets.zero,
                           onChanged: (v) {
@@ -1061,7 +1061,7 @@ class _DesignerRow extends StatelessWidget {
     final on = [...Palette.scenes, ...Palette.designer].where((p) => p.id == selected).firstOrNull;
     return Semantics(
       button: true,
-      label: on == null ? '设计师主题' : 'Designer themes, ${on.label} is on',
+      label: on == null ? '设计师主题' : '设计师主题，当前为${on.label}',
       excludeSemantics: true,
       child: Material(
         type: MaterialType.transparency,
@@ -1088,9 +1088,9 @@ class _DesignerRow extends StatelessWidget {
                           const SizedBox(height: 2),
                           Text(
                             on == null
-                                ? '${Palette.scenes.length} scenes (from a dungeon to the sun) and '
-                                    '${Palette.designer.length} more colours. Tap to see them.'
-                                : '${on.label} is on. Tap to see the others.',
+                                ? '${Palette.scenes.length} 种场景（从地牢到太阳），另有 '
+                                    '${Palette.designer.length} 种配色。点一下查看。'
+                                : '当前为${on.label}。点一下查看其他主题。',
                             style: Skin.ui(size: 13.5, weight: FontWeight.w400, color: Skin.inkFaintOn(context)),
                           ),
                         ],
@@ -1651,7 +1651,7 @@ class _ScreenOffRowState extends State<ScreenOffRow> {
     // The Play build may not ask to be left out of battery saving: the
     // list of apps opens, for the reader to change it there.
     if (!await _svc.openBatterySettings(request: !playBuild) && mounted) {
-      showSnack(context, 'This phone has no battery setting 读给我看 can open.');
+      showSnack(context, '这台手机没有 读给我看 能打开的电池设置。');
     }
   }
 
@@ -1742,7 +1742,7 @@ class _AboutScreenState extends State<AboutScreen> {
       final update = await AppUpdates.check(root, force: true);
       if (!mounted) return;
       if (update == null) {
-        showSnack(context, 'This is the latest 读给我看.');
+        showSnack(context, '已经是最新版 读给我看。');
       } else {
         unawaited(offerUpdate(context, update));
       }
@@ -1869,7 +1869,7 @@ class _AboutScreenState extends State<AboutScreen> {
                           applicationName: '读给我看',
                           applicationVersion: _version,
                           applicationLegalese: playBuild
-                              ? 'GPL-3.0. Source code of this version: ${sourceArchiveUrl(_version)}'
+                              ? 'GPL-3.0。本版本的源代码：${sourceArchiveUrl(_version)}'
                               : 'GPL-3.0',
                         ),
                       ),

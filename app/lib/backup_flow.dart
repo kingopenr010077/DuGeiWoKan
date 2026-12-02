@@ -119,7 +119,7 @@ Future<void> runRestore(BuildContext context, LibraryStore store) async {
     await sub.cancel();
     if (!context.mounted) return;
     if (dialogOpen) Navigator.of(context, rootNavigator: true).pop();
-    showSnack(context, 'That backup could not be used: ${_reason(e)}', long: true);
+    showSnack(context, '这个备份用不了：${_reason(e)}', long: true);
     return;
   }
   await sub.cancel();
@@ -233,8 +233,8 @@ Future<void> runRestore(BuildContext context, LibraryStore store) async {
     said = switch (e) {
       // Put back as the app starts again, before anything reads it.
       RestoreUnsettled() => '$e',
-      _ when adding => 'Adding the backup stopped part way, keeping what it had added: ${_reason(e)}',
-      _ => 'The restore failed and your library was left as it was: ${_reason(e)}',
+      _ when adding => '加入备份时中途停止了，已加入的部分会保留：${_reason(e)}',
+      _ => '恢复失败，你的书库保持原样：${_reason(e)}',
     };
   }
   try {

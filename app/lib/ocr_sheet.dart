@@ -45,8 +45,8 @@ Future<void> askForOcr(BuildContext context, LibraryStore store, LibraryEntry e)
       showSnack(
         context,
         jobs.making == job.id
-            ? 'OCR has read its pages: “${e.title}” is being made ready to listen to.'
-            : 'OCR is reading its pages (${job.done} of ${job.pages.length}). You can listen once they are read.',
+            ? '文字识别已读完它的页面：“${e.title}”正在整理成可听的书。'
+            : '文字识别正在读它的页面（${job.done} / ${job.pages.length}）。读完后就能听了。',
         long: true,
       );
       return;

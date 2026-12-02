@@ -62,7 +62,7 @@ Uint8List id3Tag({
   }
   final body = frames.takeBytes();
   final total = math.max(10 + body.length + padding, size);
-  if (total - 10 > _maxTagBytes) throw const FormatException('The tags are too large for an MP3 file');
+  if (total - 10 > _maxTagBytes) throw const FormatException('这些标签对 MP3 文件来说太大了');
   // What is not written is padding: zeros.
   final out = Uint8List(total);
   out.setRange(0, 3, ascii.encode('ID3'));

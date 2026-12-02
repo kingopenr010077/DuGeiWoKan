@@ -393,7 +393,7 @@ class _RulesScreenState extends State<RulesScreen> {
         text: '${list.name}：${list.words.length} 个词已按你的读法，适用于读给我看',
       );
     } on Object catch (e) {
-      if (mounted) showSnack(context, 'The list could not be shared: ${_why(e)}', long: true);
+      if (mounted) showSnack(context, '词表分享不了：${_why(e)}', long: true);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -952,11 +952,11 @@ class _TakeInSheetState extends State<_TakeInSheet> {
               padding: const EdgeInsets.fromLTRB(Gap.xl, Gap.m, Gap.xl, 0),
               child: Text(
                 nothingPicked
-                    ? 'Choose the books it is for: a series’ volumes, say.'
+                    ? '选择它要应用的书籍：比如同一系列的几卷。'
                     : [
                         adds == 0 ? '没有新词可添加' : '要添加 $adds 个词',
-                        if (plan.same.isNotEmpty) '${plan.same.length} said so already',
-                        if (plan.kept.isNotEmpty) '${plan.kept.length} kept as you say ${plan.kept.length == 1 ? 'it' : 'them'}',
+                        if (plan.same.isNotEmpty) '${plan.same.length} 个已经是这个读法',
+                        if (plan.kept.isNotEmpty) '${plan.kept.length} 个保留你的读法',
                       ].join(' · '),
                 style: faint,
               ),
@@ -1080,8 +1080,8 @@ Future<void> _showTakenIn(BuildContext context, ImportPlan plan, String where) =
                   const SizedBox(height: Gap.m),
                   Text(
                     plan.kept.length == 1
-                        ? '1 word you say your own way stays as you have it:'
-                        : '${plan.kept.length} words you say your own way stay as you have them:',
+                        ? '有 1 个词你按自己的读法读，会保留原样：'
+                        : '有 ${plan.kept.length} 个词你按自己的读法读，会保留原样：',
                     style: faint,
                   ),
                   const SizedBox(height: Gap.xs),

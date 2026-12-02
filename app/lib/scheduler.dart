@@ -1610,7 +1610,7 @@ class PlaybackScheduler {
     } on Object catch (e) {
       if (gen != _gen) return true;
       debugPrint('读给我看: the narration of sentence $i could not be played ($e); the voice reads it');
-      notice.value ??= "Part of the book's own narration could not be played on this phone, so the voice reads it.";
+      notice.value ??= '书自带的朗读音轨有一部分在这台手机上播放不了，改由音色朗读。';
       return false;
     }
   }

@@ -172,7 +172,7 @@ String epubFileName(String title) {
 /// What to say once it is saved: its name, unless the novel is on a secret
 /// shelf that has shut meanwhile (the app was left while it was made).
 String epubSaved({required String file, required String folder, required bool hidden}) =>
-    hidden ? 'Saved the EPUB to $folder.' : 'Saved $file to $folder.';
+    hidden ? 'EPUB 已保存到 $folder。' : '已把 $file 保存到 $folder。';
 
 /// Export web novel [entry]'s downloaded chapters as an EPUB, to a folder
 /// the reader picks (remembered for next time, as quotes' Markdown is). A
@@ -186,7 +186,7 @@ Future<void> exportNovelEpub(BuildContext context, LibraryStore store, LibraryEn
   final total = (await store.webNovel(entry.id))?.chapters.length ?? count;
   if (!context.mounted) return;
   if (count == 0) {
-    showSnack(context, 'Download some chapters first: the EPUB holds the chapters on the phone.');
+    showSnack(context, '请先下载一些章节：EPUB 里只会放手机上的章节。');
     return;
   }
   final prefs = ListeningPrefs.loaded ?? ListeningPrefs.memory;
@@ -204,16 +204,16 @@ Future<void> exportNovelEpub(BuildContext context, LibraryStore store, LibraryEn
           SheetHeader(
             '导出为 EPUB',
             subtitle: count != total
-                ? '$count of $total chapters: those on the phone'
+                ? '共 $total 章，这里放的是手机上的 $count 章'
                 : count == 1
-                    ? 'Its one chapter'
-                    : 'All $count chapters',
+                    ? '它仅有的一章'
+                    : '全部 $count 章',
           ),
           SheetAction(
             icon: Icons.save_alt_rounded,
-            label: known == null ? 'Save as a file' : 'Save to ${known.name}',
-            logName: known == null ? null : 'Save to a folder',
-            detail: known == null ? 'In a folder on your phone or in Drive' : name,
+            label: known == null ? '保存为文件' : '保存到 ${known.name}',
+            logName: known == null ? null : '保存到文件夹',
+            detail: known == null ? '保存到手机上的文件夹或云端硬盘' : name,
             onTap: () => Navigator.pop(ctx, 'save'),
           ),
           if (known != null)
@@ -268,7 +268,7 @@ Future<void> exportNovelEpub(BuildContext context, LibraryStore store, LibraryEn
       // Not one chapter on the phone could be read: no book to save.
       done();
       if (context.mounted) {
-        showSnack(context, 'No EPUB was made: none of the chapters on the phone could be read. Download them again.',
+        showSnack(context, '没有生成 EPUB：手机上的章节一章都读不了。请重新下载。',
             long: true);
       }
       return;
@@ -286,10 +286,10 @@ Future<void> exportNovelEpub(BuildContext context, LibraryStore store, LibraryEn
       prefs.save();
     }
     done();
-    if (context.mounted) showSnack(context, 'Could not save the EPUB: ${e.message ?? e.code}', long: true);
+    if (context.mounted) showSnack(context, 'EPUB 保存不了：${e.message ?? e.code}', long: true);
   } on Object catch (e) {
     done();
-    if (context.mounted) showSnack(context, 'Could not make the EPUB: $e', long: true);
+    if (context.mounted) showSnack(context, 'EPUB 无法生成：$e', long: true);
   } finally {
     done();
     try {

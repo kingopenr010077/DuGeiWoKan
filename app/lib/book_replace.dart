@@ -100,10 +100,10 @@ Future<LibraryEntry?> askReplaceBookFile(BuildContext context, LibraryStore stor
   final ok = await confirm(
     context,
     title: '替换文件？',
-    body: 'Pick another file of this book, a corrected edition say. It takes this one\'s place: your place, '
-        'quotes, bookmarks, voices, shelf and memory go with it, found again by their sentences. The file it replaces '
-        'is removed from 读给我看.',
-    action: 'Pick a file',
+    body: '另选一个这本书的文件，比如修正版。它会取代当前文件：你的阅读位置、'
+        '摘录、书签、音色、书架和记忆都会按句子重新对应过来。'
+        '被替换的文件会从“读给我看”中移除。',
+    action: '选择文件',
   );
   if (!ok || !context.mounted) return null;
   final picked = await const SpeechService().pickDocuments();
@@ -112,11 +112,11 @@ Future<LibraryEntry?> askReplaceBookFile(BuildContext context, LibraryStore stor
     final fresh = await replaceBookFile(store, old, picked.first,
         onNote: (n) => context.mounted ? showSnack(context, n) : null);
     if (!context.mounted) return fresh;
-    showSnack(context, fresh == null ? 'That is the same file: nothing changed.' : 'Replaced. Your place and notes came with it.');
+    showSnack(context, fresh == null ? '是同一个文件，没有变化。' : '已替换。你的阅读位置和笔记也跟过来了。');
     return fresh;
   } on Object catch (e) {
     if (context.mounted) {
-      showSnack(context, e is RestoreInProgress ? '$e' : 'That file could not be read: ${'$e'.split('\n').first}');
+      showSnack(context, e is RestoreInProgress ? '$e' : '这个文件读不了：${'$e'.split('\n').first}');
     }
     return null;
   }

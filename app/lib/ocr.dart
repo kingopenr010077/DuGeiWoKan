@@ -480,13 +480,13 @@ class OcrData extends ChangeNotifier {
         final resumed = res.statusCode == HttpStatus.partialContent && have > 0;
         if (res.statusCode != HttpStatus.ok && !resumed) {
           await res.drain<void>().catchError((Object _) {});
-          throw HttpException('The ${l.name} language data could not be fetched (${res.statusCode})');
+          throw HttpException('${l.displayName}的语言数据取不回来（${res.statusCode}）');
         }
         final from = resumed ? have : 0;
         final total = resumed ? _totalOf(res.headers.value(HttpHeaders.contentRangeHeader)) : res.contentLength;
         if (total > 0 && total != l.bytes) {
           keepPart = false;
-          throw FormatException('The ${l.name} language data is not the size it should be ($total bytes).');
+          throw FormatException('${l.displayName}的语言数据大小不对（$total 字节）。');
         }
         final sink = part.openWrite(mode: resumed ? FileMode.append : FileMode.write);
         var got = from;
@@ -495,7 +495,7 @@ class OcrData extends ChangeNotifier {
             if (_cancelled.contains(l.code)) throw const OcrDownloadCancelled();
             if (got + chunk.length > l.bytes) {
               keepPart = false;
-              throw FormatException('The ${l.name} language data is longer than it should be.');
+              throw FormatException('${l.displayName}的语言数据比应有的长度更长。');
             }
             sink.add(chunk);
             got += chunk.length;
@@ -511,7 +511,7 @@ class OcrData extends ChangeNotifier {
       // Whole: a damaged file is not worth going on from.
       keepPart = false;
       if (!await _isTraineddata(part, l.bytes)) {
-        throw FormatException('The ${l.name} language data arrived damaged. Try again.');
+        throw FormatException('${l.displayName}的语言数据下载时损坏了。请重试。');
       }
       await part.rename(fileOf(l).path);
       downloading.remove(l.code);

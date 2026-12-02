@@ -39,7 +39,7 @@ Future<bool> passBrowserCheck(BuildContext context, ChallengeException e) async 
 Future<bool> signInToSite(BuildContext context, PluginInfo plugin) async {
   final site = plugin.site;
   if (!Net.isWebAddress(site)) {
-    showSnack(context, '${plugin.name} names no web page to sign in on.');
+    showSnack(context, '${plugin.name} 没有提供可以登录的网页地址。');
     return false;
   }
   final page = Uri.parse(site);
@@ -50,8 +50,8 @@ Future<bool> signInToSite(BuildContext context, PluginInfo plugin) async {
     showSnack(
       context,
       kept == 0
-          ? 'Nothing was kept: ${plugin.name} set no cookies there.'
-          : 'Signed in to ${plugin.name}. Clear its cookies in Sources to sign out.',
+          ? '没有保存任何内容：${plugin.name} 在那里没有设置 Cookie。'
+          : '已登录 ${plugin.name}。要退出登录，可在“来源”里清除它的 Cookie。',
       long: kept == 0,
     );
   }
@@ -202,7 +202,7 @@ Future<bool> installMissingSource(BuildContext context, MissingSourceException e
         (await store.available(refresh: true)).where((p) => p.id == e.pluginId).firstOrNull;
     if (listed == null) {
       if (context.mounted) {
-        showSnack(context, 'None of your source lists has ${e.name}. Add one that does in Sources.', long: true);
+        showSnack(context, '你的书源列表里都没有 ${e.name}。请在“来源”里添加一个包含它的列表。', long: true);
       }
       return false;
     }

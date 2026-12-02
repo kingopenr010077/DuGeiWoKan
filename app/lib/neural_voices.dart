@@ -696,7 +696,7 @@ class NeuralVoices extends ChangeNotifier {
         }
         final resumed = res.statusCode == HttpStatus.partialContent && have > 0;
         if (res.statusCode != HttpStatus.ok && !resumed) {
-          throw HttpException('The voice could not be fetched (${res.statusCode})');
+          throw HttpException('音色文件取不回来（${res.statusCode}）');
         }
         final from = resumed ? have : 0;
         final total = resumed ? _totalOf(res.headers.value(HttpHeaders.contentRangeHeader)) : res.contentLength;

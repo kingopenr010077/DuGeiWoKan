@@ -53,7 +53,7 @@ Map<String, ZipEntry> _entries(RandomAccessFile f) {
       break;
     }
   }
-  if (at < 0) throw const FormatException('Not a zip: it has no directory');
+  if (at < 0) throw const FormatException('不是 zip 文件：找不到目录');
   var count = _u16(end, at + 10);
   var dirSize = _u32(end, at + 12);
   var dirOffset = _u32(end, at + 16);
@@ -69,7 +69,7 @@ Map<String, ZipEntry> _entries(RandomAccessFile f) {
       }
     }
   }
-  if (dirOffset < 0 || dirOffset + dirSize > length) throw const FormatException('Not a zip: its directory is cut short');
+  if (dirOffset < 0 || dirOffset + dirSize > length) throw const FormatException('不是 zip 文件：目录不完整');
   final dir = _read(f, dirOffset, dirSize);
   final out = <String, ZipEntry>{};
   var p = 0;
@@ -123,7 +123,7 @@ Map<String, ZipEntry> _entries(RandomAccessFile f) {
 int zipDataOffset(RandomAccessFile f, ZipEntry entry) {
   final header = _read(f, entry.headerOffset, 30);
   if (header.length < 30 || _u32(header, 0) != 0x04034b50) {
-    throw FormatException('${entry.name} is damaged in the book');
+    throw FormatException('${entry.name} 在书中已损坏');
   }
   return entry.headerOffset + 30 + _u16(header, 26) + _u16(header, 28);
 }
@@ -156,7 +156,7 @@ void zipUnpack(String path, ZipEntry entry, String to) {
     var left = entry.compressedSize;
     while (left > 0) {
       final piece = input.readSync(math.min(left, 1 << 20));
-      if (piece.isEmpty) throw FormatException('${entry.name} is cut short in the book');
+      if (piece.isEmpty) throw FormatException('${entry.name} 在书中不完整');
       left -= piece.length;
       if (inflate == null) {
         out.writeFromSync(piece);

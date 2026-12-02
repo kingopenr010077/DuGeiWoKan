@@ -363,7 +363,7 @@ class BookNarrationReader implements BookNarration {
     if (had != null) return had;
     final epub = _epub;
     final plan = _current;
-    if (epub == null || plan == null) throw const FileSystemException("The book's file is not on the phone");
+    if (epub == null || plan == null) throw const FileSystemException('这本书的文件不在手机上');
     final name = plan.narration.audio[file];
     final cache = '${Directory.systemTemp.path}/narration';
     final keep = '$bookId-$file';
@@ -394,7 +394,7 @@ class _Window {
 /// the copies of the book being read are kept.
 ({String path, int offset, int length}) narrationSource(String epub, String name, String cache, String keep) {
   final entry = zipEntries(epub)[name];
-  if (entry == null) throw FileSystemException('The narration names a file the book does not have', name);
+  if (entry == null) throw FileSystemException('朗读音轨提到一个书中没有的文件', name);
   if (entry.stored) {
     final f = File(epub).openSync();
     try {

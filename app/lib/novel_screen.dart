@@ -942,11 +942,11 @@ class _NovelScreenState extends State<NovelScreen> {
     final text = [
       if (waiting)
         q.paused
-            ? 'Paused · ${d.waiting} to go'
+            ? '已暂停 · 还有 ${d.waiting} 章'
             : d.resting
-                ? 'Waiting to try again (the site asked for a rest) · ${d.waiting} to go'
-                : 'Downloading · ${d.done + 1} of $total${d.current == null ? '' : ' · ${d.current}'}',
-      if (d.failed > 0) '${d.failed} could not be downloaded${d.problem == null ? '' : ': ${d.problem}'}',
+                ? '等待重试（网站要求先歇一会儿）· 还有 ${d.waiting} 章'
+                : '正在下载 · ${d.done + 1} / $total${d.current == null ? '' : ' · ${d.current}'}',
+      if (d.failed > 0) '${d.failed} 章下载失败${d.problem == null ? '' : '：${d.problem}'}',
     ].join('\n');
     return Padding(
       padding: const EdgeInsets.only(bottom: Gap.s),
