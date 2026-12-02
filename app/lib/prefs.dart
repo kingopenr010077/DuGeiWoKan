@@ -42,6 +42,7 @@ class ListeningPrefs {
     this.justify = false,
     this.indent = false,
     this.pages = false,
+    this.webPages = false,
     this.pageTurn = 'curl',
     this.pageTone = 'app',
     this.tapToTurn = true,
@@ -300,6 +301,10 @@ class ListeningPrefs {
 
   /// A tap near the left or right edge turns the page.
   bool tapToTurn;
+
+  /// An HTML book shown as its own page (pictures and layout) rather than
+  /// as text laid out by the reader. The voice reads the text either way.
+  bool webPages;
 
   /// The volume keys turn pages (while nothing is being read aloud, when
   /// they still change the volume).
@@ -605,6 +610,7 @@ class ListeningPrefs {
         'justify': justify,
         'indent': indent,
         'pages': pages,
+        if (webPages) 'webPages': true,
         'pageTurn': pageTurn,
         'pageTone': pageTone,
         'tapToTurn': tapToTurn,
@@ -734,6 +740,7 @@ class ListeningPrefs {
         justify: json['justify'] == true,
         indent: json['indent'] == true,
         pages: json['pages'] == true,
+        webPages: json['webPages'] == true,
         pageTurn: json['pageTurn'] as String? ?? 'curl',
         pageTone: json['pageTone'] as String? ?? 'app',
         tapToTurn: json['tapToTurn'] != false,

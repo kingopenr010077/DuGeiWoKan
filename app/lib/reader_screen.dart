@@ -28,6 +28,7 @@ import 'cast_sheet.dart';
 import 'chapter_finder.dart';
 import 'export_audio_sheet.dart';
 import 'fast_scroller.dart';
+import 'html_view.dart';
 import 'highlights.dart';
 import 'interview.dart';
 import 'journal.dart' show JournalEntry, JournalStamp, JournalStore, journalQuestionsOf;
@@ -495,6 +496,11 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
 
   bool get _isPdf => _book.source == SourceKind.pdf && widget.sourcePath != null;
 
+  /// An HTML file the reader imported: its own page can be shown as it is,
+  /// pictures and layout and all, while the voice reads the text.
+  bool get _isHtml => _book.source == SourceKind.html && widget.sourcePath != null;
+  bool get _showWeb => _isHtml && _prefs.webPages;
+
   /// A scan not read with OCR: only its real pages to show, nothing to say.
   late final bool _scan = isScanPagesBook(widget.layout.book);
   bool get _showPages => _isPdf && (_prefs.pdfPages || _scan);
@@ -896,7 +902,7 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
   }
 
   /// The book in pages (not a PDF's real pages).
-  bool get _inPages => _prefs.pages && !_showPages && !_l.isEmpty;
+  bool get _inPages => _prefs.pages && !_showPages && !_showWeb && !_l.isEmpty;
 
   /// A PDF's real pages, turned as a book's: the page keys turn them too.
   bool get _pdfBook => _prefs.pages && _showPages && !_l.isEmpty;
@@ -2416,10 +2422,12 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
               Positioned.fill(
                 // Pages and text fade into each other's place.
                 child: FadeIn(
-                  key: ValueKey(_showPages),
+                  key: ValueKey(_showPages || _showWeb),
                   child: _showPages
                       ? _pdfPages()
-                      : ValueListenableBuilder<bool>(
+                      : _showWeb
+                          ? _htmlPages()
+                          : ValueListenableBuilder<bool>(
                           valueListenable: _veiled,
                           builder: (context, veiled, text) => AnimatedOpacity(
                             opacity: veiled ? 0 : 1,
@@ -2470,6 +2478,14 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
   /// the bars away or brings them back, as on the text (once it is plain it
   /// was not the first of two taps, which zoom); [inset] is the room the
   /// bars laid over them take.
+  /// An HTML book's own page (see [HtmlOriginalView]), scrolled as a web
+  /// page is; the voice reads on, and the bars stay for the tap back.
+  Widget _htmlPages() => HtmlOriginalView(
+        path: widget.sourcePath!,
+        dark: _style.tone.isApp ? Skin.isDark(context) : _style.tone.dark,
+        background: Theme.of(context).scaffoldBackgroundColor,
+      );
+
   Widget _pdfPages({EdgeInsets inset = EdgeInsets.zero}) => NotificationListener<ScrollUpdateNotification>(
         onNotification: (n) {
           _lastMove = DateTime.now();
@@ -2537,7 +2553,9 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
     return Stack(
       children: [
         Positioned.fill(
-          child: _showPages
+          child: _showWeb
+              ? FadeIn(key: const ValueKey('html'), child: _htmlPages())
+              : _showPages
               ? FadeIn(
                   key: const ValueKey('pdf'),
                   child: ValueListenableBuilder<double>(
@@ -3334,10 +3352,19 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
         chapterNumber: _chapterNumber,
         positionOf: widget.positionOf,
         bookmarked: _bookmarkedHere,
-        // A scan has only its pages: no text to turn them into yet.
-        realPages: _isPdf && !_scan ? _showPages : null,
+        // A scan has only its pages: no text to turn them into yet. An
+        // HTML file can be shown as its own page beside the text.
+        realPages: _isPdf && !_scan ? _showPages : (_isHtml ? _showWeb : null),
         onRealPages: () {
           _auto.stop();
+          if (_isHtml && !_isPdf) {
+            setState(() => _prefs.webPages = !_prefs.webPages);
+            _prefs.save();
+            // Its own page has its own scrolling: the bars stay for the
+            // tap that brings the text back.
+            _scrollBars.value = true;
+            return;
+          }
           setState(() => _prefs.pdfPages = !_prefs.pdfPages);
           _prefs.save();
           _detached.value = false;

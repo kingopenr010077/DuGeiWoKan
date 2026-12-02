@@ -47,6 +47,9 @@ dependencies:
     git:
       url: https://github.com/kodjodevf/flutter_qjs.git
       ref: b64d2e3a8b2bf3b32ab4c3acef34a11636d5b87f
+  # An HTML file as its own page (pictures, layout and all) beside the text
+  # read aloud. BSD-3-Clause (Flutter team).
+  webview_flutter: ^4.10.0
 
 dev_dependencies:
   flutter_test:
