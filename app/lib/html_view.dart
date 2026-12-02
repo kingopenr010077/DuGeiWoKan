@@ -68,7 +68,6 @@ class _HtmlOriginalViewState extends State<HtmlOriginalView> {
     final web = _web;
     if (web == null) return;
     final ink = widget.dark ? '#EDE6D8' : '#1B1A17';
-    final paper = widget.dark ? '#141416' : '#F6F1E7';
     try {
       await web.runJavaScript('''
         (() => {
