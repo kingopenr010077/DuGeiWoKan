@@ -792,7 +792,6 @@ class _BookScreenState extends State<BookScreen> with WhenShown<BookScreen> {
     final plan = finishPlan(wordsLeft: wordsLeft, by: dayOf(by), wpm: wpm);
     final today = stats.minutesToday(e.id);
     final date = dayOf(by);
-    const months = ['1 月', '2 月', '3 月', '4 月', '5 月', '6 月', '7 月', '8 月', '9 月', '10 月', '11 月', '12 月'];
     final when = '${date.month} 月 ${date.day} 日';
     final String line;
     final String detail;

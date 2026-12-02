@@ -120,8 +120,6 @@ class _ElevenLabsScreenState extends State<ElevenLabsScreen> {
 
   static String _thousands(int n) => n.toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ',');
 
-  static const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
   String _usageLine(ElevenUsage u) {
     final resets = u.resets == null ? '' : ' · ${u.resets!.month} 月 ${u.resets!.day} 日重置';
     return '本月剩余 ${_thousands(u.left)} / ${_thousands(u.limit)} 点额度$resets';
