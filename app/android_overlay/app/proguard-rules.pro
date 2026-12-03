@@ -21,6 +21,16 @@
 # it calls Flutter's and Android's APIs), so R8 shrinks and renames it like
 # any code. No JNI calls into it, and it uses no reflection.
 
+# libmsc.so, the 讯飞 offline voices (IflyTts.kt), finds its Java side by
+# name, not through Java calls: MSCSessionInfo's fields through GetFieldID
+# (errorcode, sesstatus, buflen, epstatues…), and MSC's native methods.
+# R8, not seeing any Java use of those fields, emptied the class — the
+# release APK's MSCSessionInfo had no fields at all — and the first
+# synthesis (a voice's sample) aborted the app. Kept whole.
+-keep class com.iflytek.msc.** { *; }
+# JNI_OnLoad asks for com.iflytek.idata.extension.IFlyCollectorExt too.
+-keep class com.iflytek.idata.** { *; }
+
 # WorkManager (the check for new chapters with the app closed,
 # NovelCheckWorker.kt) makes its Room database by reflection. R8 took that
 # constructor away, and every launch crashed in androidx.startup with
