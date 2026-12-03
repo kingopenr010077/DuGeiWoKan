@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -41,6 +42,7 @@ class PageCurl extends StatefulWidget {
     this.crease,
     this.spiral,
     this.onTapMiddle,
+    this.onDoubleTapAt,
     this.tapToTurn = true,
     this.held = false,
   });
@@ -67,6 +69,10 @@ class PageCurl extends StatefulWidget {
   /// The wire of a spiral binding across the gutter (see Crease).
   final Color? spiral;
   final VoidCallback? onTapMiddle;
+
+  /// A double tap on the page, at [pos] in its own space: read from the
+  /// sentence there. A single tap waits a moment for it (see [_onTapUp]).
+  final void Function(Offset pos)? onDoubleTapAt;
   final bool tapToTurn;
 
   /// The leaf held still (a page zoomed in on): a drag moves what is on it
@@ -106,6 +112,14 @@ class _PageCurlState extends State<PageCurl> with SingleTickerProviderStateMixin
   Offset? _dragStart;
   Size _size = Size.zero;
 
+  /// A tap waits this long for a second one: a double tap reads from the
+  /// sentence under it; a single one turns the page (or shows the bars).
+  Timer? _tapTimer;
+  DateTime? _tapAt;
+  Offset? _tapWhere;
+  static const _doubleTap = Duration(milliseconds: 300);
+  static const _tapWait = Duration(milliseconds: 320);
+
   /// The leaves of the turn under way, made once at its start: each frame
   /// of the turn moves them, and Flutter passes over a widget it was given
   /// before, where calling [PageCurl.leaf] again built every piece of each
@@ -133,6 +147,7 @@ class _PageCurlState extends State<PageCurl> with SingleTickerProviderStateMixin
   @override
   void dispose() {
     if (widget.controller._state == this) widget.controller._state = null;
+    _tapTimer?.cancel();
     _anim.dispose();
     super.dispose();
   }
@@ -219,7 +234,38 @@ class _PageCurlState extends State<PageCurl> with SingleTickerProviderStateMixin
 
   void _onTapUp(TapUpDetails d) {
     if (_turn != null) return;
-    final x = d.localPosition.dx / _size.width;
+    final now = DateTime.now();
+    final last = _tapWhere;
+    final again = last != null &&
+        _tapAt != null &&
+        now.difference(_tapAt!) <= _doubleTap &&
+        (d.localPosition - last).distance <= 48;
+    if (again) {
+      _tapTimer?.cancel();
+      _tapTimer = null;
+      _tapAt = null;
+      _tapWhere = null;
+      final at = widget.onDoubleTapAt;
+      if (at != null) {
+        at(d.localPosition);
+      } else {
+        _tapSingle(d.localPosition);
+      }
+      return;
+    }
+    _tapAt = now;
+    _tapWhere = d.localPosition;
+    _tapTimer?.cancel();
+    _tapTimer = Timer(_tapWait, () {
+      _tapTimer = null;
+      _tapAt = null;
+      _tapWhere = null;
+      if (mounted) _tapSingle(d.localPosition);
+    });
+  }
+
+  void _tapSingle(Offset pos) {
+    final x = pos.dx / _size.width;
     final sides = widget.tapToTurn && !widget.held;
     if (sides && x < 0.28) {
       _step(-1, byHand: true);

@@ -973,6 +973,7 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
     _peopleTimer?.cancel();
     _autoWait?.cancel();
     _autoPage?.cancel();
+    _textTapTimer?.cancel();
     // Off before it goes: the voice ending as the page closes asks it to stop.
     _auto.removeListener(_onAuto);
     _auto.stop();
@@ -2665,52 +2666,45 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
         ),
       );
 
-  /// A tap on a paragraph holding a saved quote. On the quote, while the
-  /// voice is not reading, its note and actions; anywhere else, the bars.
-  /// A second tap on the page while a voice is reading (or waiting paused)
-  /// and the bars are on their way: the voice goes on from the sentence
-  /// tapped, as the held menu's "从这里读" would, without the menu.
+  /// A tap on a paragraph: on a saved quote, while the voice is not
+  /// reading, its note and actions; anywhere else, the bars.
+  /// A second tap on any sentence, whether a voice is reading or not: the
+  /// voice starts from the sentence tapped, as the held menu's "从这里读"
+  /// would, without the menu. A single tap waits a moment for that second
+  /// tap, so the bars do not flash up under a double tap.
   DateTime? _lastTextTapAt;
-  int? _lastTextTapUnit;
-  static const _doubleTap = Duration(milliseconds: 700);
-
-  bool _twiceTapped(int unit) {
-    if (!_listening) {
-      _lastTextTapAt = null;
-      _lastTextTapUnit = null;
-      return false;
-    }
-    final now = DateTime.now();
-    final again = _lastTextTapAt != null &&
-        _lastTextTapUnit != null &&
-        (unit - _lastTextTapUnit!).abs() <= 2 &&
-        now.difference(_lastTextTapAt!) <= _doubleTap;
-    if (again) {
-      _lastTextTapAt = null;
-      _lastTextTapUnit = null;
-      return true;
-    }
-    _lastTextTapAt = now;
-    _lastTextTapUnit = unit;
-    return false;
-  }
+  Timer? _textTapTimer;
+  static const _doubleTap = Duration(milliseconds: 300);
 
   void _onTapText(int unit) {
-    if (_tapStopsScroll) return;
-    if (_twiceTapped(unit)) {
-      _detached.value = false;
-      _snack('从这里继续朗读');
+    final now = DateTime.now();
+    final again = _lastTextTapAt != null && now.difference(_lastTextTapAt!) <= _doubleTap;
+    _textTapTimer?.cancel();
+    _textTapTimer = null;
+    if (again) {
+      _lastTextTapAt = null;
+      if (_listening) _detached.value = false;
+      _snack('从这里朗读');
       unawaited(_reader.goTo(unit, play: true));
       return;
     }
-    final m = _player.isPlaying ? null : _highlights.at(unit);
-    if (m == null) {
-      _scrollBars.value = !_scrollBars.value;
-      return;
-    }
-    unawaited(showQuoteActions(context, m, cover: _cover, author: _book.metadata.authorLine).then((read) {
-      if (read && mounted) unawaited(_reader.goTo(_highlights.startOf(m) ?? unitOfMark(_l, m), play: true));
-    }));
+    _lastTextTapAt = now;
+    // A tap that only stopped a fling does not bring the bars up; a second
+    // one still reads from here.
+    if (_tapStopsScroll) return;
+    _textTapTimer = Timer(const Duration(milliseconds: 320), () {
+      _textTapTimer = null;
+      _lastTextTapAt = null;
+      if (!mounted) return;
+      final m = _player.isPlaying ? null : _highlights.at(unit);
+      if (m == null) {
+        _scrollBars.value = !_scrollBars.value;
+        return;
+      }
+      unawaited(showQuoteActions(context, m, cover: _cover, author: _book.metadata.authorLine).then((read) {
+        if (read && mounted) unawaited(_reader.goTo(_highlights.startOf(m) ?? unitOfMark(_l, m), play: true));
+      }));
+    });
   }
 
   // ------------------------------------------------------------ bookmarks
@@ -3158,6 +3152,11 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
             chapterLabel: (c) => _digit.hasMatch(_l.chapterTitle(c)) ? '' : 'CHAPTER ${_chapterNumber(c)}',
             onPage: _onPage,
             onTapMiddle: () => _chrome.value = !_chrome.value,
+            onDoubleTapUnit: (u) {
+              if (_listening) _detached.value = false;
+              _snack('从这里朗读');
+              unawaited(_reader.goTo(u, play: true));
+            },
             onHold: _onHoldAt,
             pictureOf: (b, size) => _pictureImage(context, b, size.width, size.height),
             turn: PageTurn.byName(_prefs.pageTurn),

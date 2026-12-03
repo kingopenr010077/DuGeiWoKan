@@ -173,11 +173,10 @@ class _BlockTextState extends State<BlockText> {
             valueListenable: widget.word,
             builder: (context, w, _) => _span(context, w.unit == _current ? w : WordMark.none),
           );
-    // A tap does nothing: taps while scrolling kept sending the voice
-    // somewhere else. Press and hold, then Read from here. A screen reader's
-    // double tap still reads from the paragraph. Only a paragraph holding a
-    // saved quote takes a tap (for the quote's note and actions); elsewhere
-    // the page has it, for the bars.
+    // A tap goes to the reader: one shows or hides the bars, two read from
+    // the sentence tapped (the reader waits a moment to tell them apart).
+    // Press and hold still offers the word and Read from here; a screen
+    // reader's double tap reads from the paragraph.
     final tap = widget.onTapAt;
     return Semantics(
       button: true,
@@ -185,7 +184,7 @@ class _BlockTextState extends State<BlockText> {
       onTap: () => widget.onTapUnit(widget.item.firstUnit),
       child: GestureDetector(
         onLongPressStart: _onLongPress,
-        onTapUp: tap == null || _quotes.isEmpty
+        onTapUp: tap == null
             ? null
             : (d) {
                 final hit = _hit(d.globalPosition);

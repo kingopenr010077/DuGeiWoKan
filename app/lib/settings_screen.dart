@@ -15,6 +15,7 @@ import 'brand.dart';
 import 'categories_screen.dart';
 import 'folders.dart';
 import 'guide.dart';
+import 'ifly_offline.dart';
 import 'import_screen.dart';
 import 'library_store.dart';
 import 'listen_sheet.dart';
@@ -1721,6 +1722,9 @@ class _AboutScreenState extends State<AboutScreen> {
   String? _version;
   bool _checking = false;
 
+  /// The 讯飞 offline voices this install carries: null while asked.
+  bool? _iflyAvailable;
+
   Future<void> _checkForUpdate() async {
     final root = widget.root;
     if (root == null || _checking) return;
@@ -1758,6 +1762,11 @@ class _AboutScreenState extends State<AboutScreen> {
     super.initState();
     _svc.appVersion().then((v) {
       if (mounted) setState(() => _version = v);
+    });
+    // The 讯飞 engine is asked once, so this page can say plainly whether
+    // the voices are in this install (the 32-bit build has none).
+    IflyOffline.instance.load().then((_) {
+      if (mounted) setState(() => _iflyAvailable = IflyOffline.instance.available);
     });
   }
 
@@ -1834,6 +1843,40 @@ class _AboutScreenState extends State<AboutScreen> {
                           subtitle: playBuild ? '新版本来自 Google Play' : '新版本发布在 GitHub',
                           onTap: _checkForUpdate,
                         ),
+                      // The 讯飞 voices are inside the APK: say whether this
+                      // install has them, so a missing voice is not a guess.
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: Gap.s, horizontal: 4),
+                        child: Row(
+                          children: [
+                            Icon(Icons.record_voice_over_outlined, color: Skin.inkSoftOn(context)),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    _iflyAvailable == null
+                                        ? '讯飞离线引擎：检查中…'
+                                        : _iflyAvailable!
+                                            ? '讯飞离线引擎：可用（17 个音色）'
+                                            : '讯飞离线引擎：不可用',
+                                    style: Skin.ui(size: 16, weight: FontWeight.w600, color: Skin.inkOn(context)),
+                                  ),
+                                  Text(
+                                    _iflyAvailable == null
+                                        ? '正在确认这版安装包是否内置离线声音'
+                                        : _iflyAvailable!
+                                            ? '17 个音色已内置，无需联网，也无需另外安装'
+                                            : '这版安装包没有内置引擎：32 位版不提供，请安装 64 位版',
+                                    style: Skin.ui(size: 13.5, weight: FontWeight.w400, color: Skin.inkFaintOn(context)),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                       _Link(
                         icon: Icons.privacy_tip_outlined,
                         title: '隐私',

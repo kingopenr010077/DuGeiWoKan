@@ -355,7 +355,7 @@ class _ReaderSettingsSheetState extends State<_ReaderSettingsSheet> {
           },
         ),
         const SizedBox(height: Gap.xl),
-        SectionTitle('Voice', note: 'Book: ${languageName(widget.controller.language)}'),
+        SectionTitle('声音', note: '本书：${languageName(widget.controller.language)}'),
         const SizedBox(height: Gap.m),
         _voiceCard(context),
         if (widget.controller.bookId != null) ...[
@@ -1615,7 +1615,7 @@ class _VoicePickerState extends State<_VoicePicker> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const SheetHeader('Voices', subtitle: '播放试听，点击名称即可使用'),
+          const SheetHeader('声音', subtitle: '播放试听，点击名称即可使用'),
           Padding(
             padding: const EdgeInsets.fromLTRB(Gap.xl, 0, Gap.xl, Gap.m),
             child: SearchField(

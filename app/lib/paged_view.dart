@@ -189,6 +189,7 @@ class PagedBook extends StatefulWidget {
     required this.chapterName,
     required this.onPage,
     required this.onTapMiddle,
+    this.onDoubleTapUnit,
     required this.onHold,
     required this.pictureOf,
     this.chapterLabel,
@@ -228,6 +229,10 @@ class PagedBook extends StatefulWidget {
   /// turned to it (rather than the voice or a jump).
   final void Function(int unit, {required bool byHand}) onPage;
   final VoidCallback onTapMiddle;
+
+  /// A double tap on a sentence: read from there, whether a voice is
+  /// reading or not. The place on the page is turned into the sentence.
+  final void Function(int unit)? onDoubleTapUnit;
 
   /// Press and hold on text: the item and the offset in its block's text.
   final void Function(int item, int offset) onHold;
@@ -292,6 +297,14 @@ class _PagedBookState extends State<PagedBook> {
   int _index = 0;
   bool _turningByHand = false;
   Size _size = Size.zero;
+
+  /// A tap on a page waits this long for a second one: a double tap reads
+  /// from the sentence under it, a single one turns the page (or the bars).
+  Timer? _tapTimer;
+  DateTime? _tapAt;
+  Offset? _tapWhere;
+  static const _doubleTap = Duration(milliseconds: 300);
+  static const _tapWait = Duration(milliseconds: 320);
 
   /// Set when a page is to be shown once the size is known.
   int? _pendingUnit;
@@ -367,6 +380,7 @@ class _PagedBookState extends State<PagedBook> {
     if (widget.controller._state == this) widget.controller._state = null;
     _pages?.dispose();
     _lookTimer?.cancel();
+    _tapTimer?.cancel();
     _forgetLaid();
     super.dispose();
   }
@@ -714,6 +728,84 @@ class _PagedBookState extends State<PagedBook> {
   int _followed(int c, int unit, int at) =>
       _pageOfPlace(_pagesOf(c), _l.unitItem[unit], _l.unitOffset[unit] + at) ~/ _per;
 
+  /// A tap on the page: a second one nearby, soon, reads from the sentence
+  /// under it; a single one turns the page at the sides or shows the bars
+  /// in the middle. The single tap waits a moment, so a double tap does not
+  /// first turn the page out from under the second one.
+  void _onTapUp(TapUpDetails d, Size size) {
+    final now = DateTime.now();
+    final last = _tapWhere;
+    final again = last != null &&
+        _tapAt != null &&
+        now.difference(_tapAt!) <= _doubleTap &&
+        (d.localPosition - last).distance <= 48;
+    if (again) {
+      final unit = _unitAtPoint(d.localPosition);
+      _tapTimer?.cancel();
+      _tapTimer = null;
+      _tapAt = null;
+      _tapWhere = null;
+      if (unit != null && widget.onDoubleTapUnit != null) {
+        widget.onDoubleTapUnit!(unit);
+        return;
+      }
+      // No sentence under the second tap (a picture, a heading, the
+      // margin): it was a single tap after all.
+      _tapSingle(d.localPosition, size);
+      return;
+    }
+    _tapAt = now;
+    _tapWhere = d.localPosition;
+    _tapTimer?.cancel();
+    _tapTimer = Timer(_tapWait, () {
+      _tapTimer = null;
+      _tapAt = null;
+      _tapWhere = null;
+      if (mounted) _tapSingle(d.localPosition, size);
+    });
+  }
+
+  void _tapSingle(Offset pos, Size size) {
+    final across = pos.dx / size.width;
+    // Back is on the right in a right-to-left book.
+    final x = _rtl ? 1 - across : across;
+    if (widget.tapToTurn && x < 0.28) {
+      _turn(-1);
+    } else if (widget.tapToTurn && x > 0.72) {
+      _turn(1);
+    } else {
+      widget.onTapMiddle();
+    }
+  }
+
+  /// The sentence at [pos] on the page shown, or null over a picture, a
+  /// heading, a note, or the page's margins. The paragraph's own painter
+  /// turns the place into a character, and the layout into a sentence.
+  int? _unitAtPoint(Offset pos) {
+    if (_size == Size.zero) return null;
+    final leaf = _leafWidth;
+    final side = widget.spread && pos.dx >= leaf ? 1 : 0;
+    final x = widget.spread ? pos.dx - side * leaf : pos.dx;
+    final y = pos.dy - _top;
+    final margin = _sideFor;
+    if (x < margin || x > margin + _columnWidth || y < 0 || y > _pageHeight) return null;
+    final page = _leafPage(_index, side);
+    if (page == null) return null;
+    var top = 0.0;
+    for (final p in page.pieces) {
+      if (y >= top && y < top + p.height) {
+        if (p.kind != _Kind.text) return null;
+        final item = _l.items[p.item];
+        if (item.displayOnly || item.block == null) return null;
+        final laid = _lay(p.item);
+        final at = laid.painter.getPositionForOffset(Offset(x - margin, y - top + p.top)).offset;
+        return _unitAt(p.item, math.max(0, at - laid.shift));
+      }
+      top += p.height + p.gapAfter;
+    }
+    return null;
+  }
+
   void _turn(int delta) {
     if (widget.turn == PageTurn.curl) {
       _curl.step(delta);
@@ -847,6 +939,12 @@ class _PagedBookState extends State<PagedBook> {
               spiral: widget.spiral,
               tapToTurn: widget.tapToTurn,
               onTapMiddle: widget.onTapMiddle,
+              onDoubleTapAt: widget.onDoubleTapUnit == null
+                  ? null
+                  : (pos) {
+                      final unit = _unitAtPoint(pos);
+                      if (unit != null) widget.onDoubleTapUnit!(unit);
+                    },
               onSettled: (i, {required byHand}) {
                 _index = i;
                 _settled(byHand: byHand);
@@ -874,18 +972,7 @@ class _PagedBookState extends State<PagedBook> {
               // TalkBack turns pages by the actions in _turnable: its double
               // tap arrives here with no place on the page, read as "back".
               excludeFromSemantics: true,
-              onTapUp: (d) {
-                final across = d.localPosition.dx / size.width;
-                // Back is on the right in a right-to-left book.
-                final x = _rtl ? 1 - across : across;
-                if (widget.tapToTurn && x < 0.28) {
-                  _turn(-1);
-                } else if (widget.tapToTurn && x > 0.72) {
-                  _turn(1);
-                } else {
-                  widget.onTapMiddle();
-                }
-              },
+              onTapUp: (d) => _onTapUp(d, size),
               child: PageView.builder(
                 key: ValueKey(_row),
                 controller: _pages,

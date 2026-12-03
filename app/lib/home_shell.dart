@@ -754,6 +754,8 @@ class _HomeShellState extends State<HomeShell> with WhenShown<HomeShell> {
               ),
               // One list, the way a reader looks for things: everything the
               // app keeps and does, with no group headings over it.
+              _item(context, Icons.library_books_outlined, Icons.library_books_rounded, '书库',
+                  selected: on(_Place.library), onTap: () => _go(_Place.library)),
               _item(context, Icons.folder_copy_outlined, Icons.folder_copy_rounded, '分类',
                   selected: current == '分类', onTap: () => _push('分类', (s) => CategoriesScreen(store: s))),
               _item(context, Icons.history_rounded, Icons.history_rounded, '历史',
