@@ -119,9 +119,17 @@ object IflyTts {
             loadTried = true
             try {
                 System.loadLibrary("msc")
-            } catch (t: Throwable) {
-                loadError = "这版安装包没有内置讯飞离线引擎（仅 64 位版提供）：${t.message}"
-                Log.w(TAG, "libmsc.so did not load", t)
+            } catch (first: Throwable) {
+                // Some installs keep the library only in the app's own
+                // native directory; ask for that path before giving up.
+                try {
+                    val dir = app?.applicationInfo?.nativeLibraryDir
+                    if (dir == null) throw first
+                    System.load(File(dir, "libmsc.so").absolutePath)
+                } catch (t: Throwable) {
+                    loadError = "这版安装包没有内置讯飞离线引擎（仅 64 位版提供）：${t.message ?: first.message}"
+                    Log.w(TAG, "libmsc.so did not load", t)
+                }
             }
         }
         return loadError

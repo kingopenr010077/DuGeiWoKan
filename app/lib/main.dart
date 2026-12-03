@@ -10,6 +10,7 @@ import 'brand.dart';
 import 'error_log.dart';
 import 'frame_print.dart';
 import 'home_shell.dart';
+import 'ifly_offline.dart';
 import 'launcher_icon.dart';
 import 'listening_session.dart';
 import 'own_colours.dart';
@@ -36,6 +37,12 @@ void main() {
     _registerFontLicences();
     _listen();
     _show();
+    // Ask once at every start, so the log says whether this install has the
+    // 讯飞 voices even when the reader never opens About.
+    unawaited(IflyOffline.instance.load().then((_) {
+      debugPrint('IflyOffline available=${IflyOffline.instance.available} '
+          'error=${IflyOffline.instance.error}');
+    }));
   }, zoneError);
 }
 
