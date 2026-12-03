@@ -501,6 +501,14 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
   bool get _isHtml => _book.source == SourceKind.html && widget.sourcePath != null;
   bool get _showWeb => _isHtml && _prefs.webPages;
 
+  /// The page shown as itself: a web article's own page, kept beside its
+  /// words when it was read (original.html), else the file imported.
+  String get _htmlPagePath {
+    final source = widget.sourcePath!;
+    final original = File('${File(source).parent.path}/original.html');
+    return original.existsSync() ? original.path : source;
+  }
+
   /// A scan not read with OCR: only its real pages to show, nothing to say.
   late final bool _scan = isScanPagesBook(widget.layout.book);
   bool get _showPages => _isPdf && (_prefs.pdfPages || _scan);
@@ -2489,7 +2497,7 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
               ? null
               : _l.units[unit.clamp(0, _l.units.length - 1).toInt()].text;
           return HtmlOriginalView(
-            path: widget.sourcePath!,
+            path: _htmlPagePath,
             dark: _style.tone.isApp ? Skin.isDark(context) : _style.tone.dark,
             background: Theme.of(context).scaffoldBackgroundColor,
             highlight: text,

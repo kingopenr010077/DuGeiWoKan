@@ -1524,6 +1524,7 @@ class LibraryStore {
     required Uint8List bytes,
     String? category,
     BookMetadata? details,
+    String? originalPage,
   }) async {
     _refuseWhileHeld();
     await ensure();
@@ -1534,6 +1535,7 @@ class LibraryStore {
       name: name,
       bytes: bytes,
       details: details,
+      originalPage: originalPage,
       token: RootIsolateToken.instance,
     ));
     late LibraryEntry merged;
@@ -2957,6 +2959,9 @@ typedef _MadeJob = ({
   String name,
   Uint8List bytes,
   BookMetadata? details,
+  /// A web article's page as it came (article.dart), kept beside the words
+  /// so the reader can show the page itself, pictures and all.
+  String? originalPage,
   RootIsolateToken? token,
 });
 
@@ -2969,6 +2974,9 @@ Future<LibraryEntry> _made(_MadeJob job) async {
   final dir = Directory(job.dir)..createSync(recursive: true);
   final dest = File('${dir.path}/source${_ext(job.name)}');
   dest.writeAsBytesSync(job.bytes, flush: true);
+  if (job.originalPage case final page?) {
+    File('${dir.path}/original.html').writeAsStringSync(page, flush: true);
+  }
   _writeParsed(dir.path, book);
   return LibraryEntry(
     id: job.id,

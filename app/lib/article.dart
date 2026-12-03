@@ -18,6 +18,7 @@ class Article {
     required this.site,
     required this.url,
     required this.html,
+    required this.original,
     required this.text,
     this.byline,
     this.published,
@@ -41,6 +42,11 @@ class Article {
   /// when (shown, not read), then the article's headings, paragraphs,
   /// lists, quotes and captioned figures.
   final String html;
+
+  /// The page as it came, pictures, styles and all, kept beside the
+  /// article's words: it is shown as the page it was, the voice reading
+  /// the words and the page following it.
+  final String original;
 
   /// The article's words, a paragraph a line.
   final String text;
@@ -125,7 +131,55 @@ Article extractArticle(String page, {required Uri url, String? fallbackTitle}) {
     url: url,
     text: text,
     html: _document(meta.title, meta.byline, _dateline(meta.site, meta.published), _xhtml(root, url)),
+    original: originalPage(page, url),
   );
+}
+
+/// The page as it came, made to show from the phone's own copy: its
+/// pictures and stylesheets are found from the address it was read at (a
+/// base), and its words read as UTF-8, which is how the copy is written
+/// (the page's own charset may be another).
+String originalPage(String page, Uri url) {
+  final base = '<base href="${const HtmlEscape(HtmlEscapeMode.attribute).convert(url.toString())}">';
+  const charset = '<meta charset="utf-8">';
+  final shown = _wakeImages(page);
+  final head = RegExp(r'<head\b[^>]*>', caseSensitive: false).firstMatch(shown);
+  if (head != null) return shown.replaceRange(head.end, head.end, '$charset$base');
+  final html = RegExp(r'<html\b[^>]*>', caseSensitive: false).firstMatch(shown);
+  if (html != null) return shown.replaceRange(html.end, html.end, '<head>$charset$base</head>');
+  return '<head>$charset$base</head>$shown';
+}
+
+final _imgTag = RegExp(r'<img\b[^>]*>', caseSensitive: false);
+final _imgSrc = RegExp(r'''\ssrc\s*=\s*["']([^"']*)["']''', caseSensitive: false);
+final _imgLazy = RegExp(
+  r'''\s(?:data-(?:src|original|lazy-src|actualsrc|url|echo)|_src)\s*=\s*["']([^"']+)["']''',
+  caseSensitive: false,
+);
+final _imgEnd = RegExp(r'\s*/?>$');
+
+/// Pictures a page would have fetched on scrolling (a `data-src` or the
+/// like, with a blank or a placeholder `src`) are put where the browser
+/// looks, so the copy of the page shows them without its scripts.
+String _wakeImages(String page) {
+  return page.replaceAllMapped(_imgTag, (m) {
+    final tag = m[0]!;
+    final lazy = _imgLazy.firstMatch(tag);
+    if (lazy == null) return tag;
+    final src = _imgSrc.firstMatch(tag);
+    final current = src?.group(1) ?? '';
+    final empty = current.isEmpty ||
+        current.startsWith('data:') ||
+        current.contains('blank') ||
+        current.contains('loading') ||
+        current.contains('placeholder') ||
+        current.contains('grey.') ||
+        current.contains('transparent');
+    if (!empty) return tag;
+    final wanted = ' src="${const HtmlEscape(HtmlEscapeMode.attribute).convert(lazy.group(1)!)}"';
+    if (src != null) return tag.replaceRange(src.start, src.end, wanted);
+    return tag.replaceFirst(_imgEnd, '$wanted>');
+  });
 }
 
 String _dateline(String site, ({int year, int month, int day})? published) =>

@@ -112,7 +112,12 @@ Future<SharedOutcome> _readLink(
   required CharsetDecoder legacy,
 }) async {
   final known = await _known(store, articleIdOf(link));
-  if (known != null) return SharedBook(known, existing: true);
+  if (known != null) {
+    // Kept before its page was: the page is fetched once more, so the
+    // article opens as the page it is, pictures and all.
+    await _keepPage(store, known, link, legacy: legacy);
+    return SharedBook(known, existing: true);
+  }
   final got = await fetchLink(link, incoming: Directory('${store.root.path}/incoming'), legacy: legacy);
   if (got case FetchedFile(:final path, :final name, :final mime)) {
     return SharedFile(PickedFile(path: path, name: name, mime: mime));
@@ -122,7 +127,10 @@ Future<SharedOutcome> _readLink(
   // read from its own address.
   final id = articleIdOf(page.url);
   final again = await _known(store, id);
-  if (again != null) return SharedBook(again, existing: true);
+  if (again != null) {
+    await _keepPage(store, again, page.url, legacy: legacy);
+    return SharedBook(again, existing: true);
+  }
   final url = cleanUrl(page.url);
   final article = await _extract(page.html, url, subject);
   final title = bookTitle(article.title);
@@ -131,6 +139,9 @@ Future<SharedOutcome> _readLink(
     name: '$title.html',
     bytes: Uint8List.fromList(utf8.encode(article.html)),
     category: await articleShelf(store),
+    // Its own page, pictures and all: the reader shows that, the voice on
+    // its words.
+    originalPage: article.original,
     details: BookMetadata(
       title: title,
       authors: [if (article.byline != null) article.byline!],
@@ -140,6 +151,25 @@ Future<SharedOutcome> _readLink(
     ),
   );
   return SharedBook(entry);
+}
+
+/// An article kept before its own page was: the page is fetched once and
+/// put beside its words (original.html), so it opens as the page it was.
+/// Unreachable, the article still opens, its words alone.
+Future<void> _keepPage(
+  LibraryStore store,
+  LibraryEntry entry,
+  Uri link, {
+  required CharsetDecoder legacy,
+}) async {
+  final kept = File('${store.bookDir(entry.id)}/original.html');
+  if (kept.existsSync()) return;
+  try {
+    final got = await fetchLink(link, incoming: Directory('${store.root.path}/incoming'), legacy: legacy);
+    if (got is FetchedPage) await kept.writeAsString(originalPage(got.html, got.url));
+  } on Object {
+    // Offline, or the site will not answer now: the words are here.
+  }
 }
 
 // Top-level, so the closure sent to the isolate holds only these three.
