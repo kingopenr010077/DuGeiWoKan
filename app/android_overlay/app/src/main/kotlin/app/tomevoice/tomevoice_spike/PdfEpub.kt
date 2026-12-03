@@ -9,7 +9,6 @@ import com.tom_roush.pdfbox.pdmodel.PDResources
 import com.tom_roush.pdfbox.pdmodel.graphics.form.PDFormXObject
 import com.tom_roush.pdfbox.pdmodel.graphics.image.PDImage
 import com.tom_roush.pdfbox.pdmodel.graphics.image.PDImageXObject
-import com.tom_roush.pdfbox.pdmodel.graphics.image.PDInlineImage
 import com.tom_roush.pdfbox.text.PDFTextStripper
 import java.io.BufferedOutputStream
 import java.io.ByteArrayOutputStream
@@ -208,7 +207,6 @@ object PdfEpub {
             } ?: continue
             when (x) {
                 is PDImageXObject -> if (!x.isStencil) out.add(x)
-                is PDInlineImage -> out.add(x)
                 is PDFormXObject -> x.resources?.let { collectImages(it, depth + 1, out) }
             }
         }
