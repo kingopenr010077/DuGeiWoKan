@@ -41,6 +41,9 @@ object PdfEpub {
 
     private const val FIXED_TIME = 315532800000L // 1980-01-01, ZIP's epoch
 
+    /** How long pictures are looked for; the words take the rest. */
+    private const val IMAGE_BUDGET_MS = 120_000L
+
     fun convert(ctx: Context, path: String, out: String, fallbackTitle: String?): Map<String, Any?> {
         PDFBoxResourceLoader.init(ctx.applicationContext)
         val file = File(path)
@@ -69,6 +72,10 @@ object PdfEpub {
             // A picture seen on a page already (a header's mark, repeated):
             // kept once, so a book of 300 pages does not carry it 300 times.
             val seen = HashSet<Int>()
+            // Pictures give way to the words after a while: a long, picture
+            // heavy book still becomes an EPUB, rather than keeping the
+            // reader waiting on a page of photographs no one may see.
+            val started = System.currentTimeMillis()
             val html = StringBuilder()
             var inFile = 0
 
@@ -90,7 +97,11 @@ object PdfEpub {
             for (p in 0 until pages) {
                 val page = d.getPage(p)
                 val text = pageTexts.getOrNull(p)?.trim().orEmpty()
-                val pictures = pageImages(page, seen)
+                val pictures = if (System.currentTimeMillis() - started < IMAGE_BUDGET_MS) {
+                    pageImages(page, seen)
+                } else {
+                    emptyList()
+                }
                 html.append("""<section class="page" id="p${p + 1}">""" + "\n")
                 if (text.isNotEmpty()) html.append(paragraphs(text))
                 for ((suffix, bytes) in pictures) {
