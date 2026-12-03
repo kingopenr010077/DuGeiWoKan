@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show PlatformException;
 
 import 'speech_service.dart';
 
@@ -72,6 +73,10 @@ class IflyOffline {
   /// True when the engine loaded and its resources are in this install.
   bool get available => loaded && _available;
 
+  /// Why the voices are not there (the 32-bit build, or the engine not
+  /// loading), for the About page to show as it is.
+  String? error;
+
   bool _available = false;
   Future<void>? _loading;
 
@@ -81,8 +86,13 @@ class IflyOffline {
     try {
       final list = await _svc.iflyVoices();
       _available = list.isNotEmpty;
-    } on Object {
+      if (!_available) error = '这版安装包没有内置讯飞离线引擎。';
+    } on PlatformException catch (e) {
       _available = false;
+      error = e.message ?? e.code;
+    } on Object catch (e) {
+      _available = false;
+      error = '$e';
     } finally {
       loaded = true;
     }

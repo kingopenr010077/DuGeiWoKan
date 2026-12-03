@@ -1724,6 +1724,7 @@ class _AboutScreenState extends State<AboutScreen> {
 
   /// The 讯飞 offline voices this install carries: null while asked.
   bool? _iflyAvailable;
+  String? _iflyError;
 
   Future<void> _checkForUpdate() async {
     final root = widget.root;
@@ -1766,7 +1767,12 @@ class _AboutScreenState extends State<AboutScreen> {
     // The 讯飞 engine is asked once, so this page can say plainly whether
     // the voices are in this install (the 32-bit build has none).
     IflyOffline.instance.load().then((_) {
-      if (mounted) setState(() => _iflyAvailable = IflyOffline.instance.available);
+      if (mounted) {
+        setState(() {
+          _iflyAvailable = IflyOffline.instance.available;
+          _iflyError = IflyOffline.instance.error;
+        });
+      }
     });
   }
 
@@ -1868,7 +1874,7 @@ class _AboutScreenState extends State<AboutScreen> {
                                         ? '正在确认这版安装包是否内置离线声音'
                                         : _iflyAvailable!
                                             ? '17 个音色已内置，无需联网，也无需另外安装'
-                                            : '这版安装包没有内置引擎：32 位版不提供，请安装 64 位版',
+                                            : _iflyError ?? '这版安装包没有内置引擎：32 位版不提供，请安装 64 位版',
                                     style: Skin.ui(size: 13.5, weight: FontWeight.w400, color: Skin.inkFaintOn(context)),
                                   ),
                                 ],

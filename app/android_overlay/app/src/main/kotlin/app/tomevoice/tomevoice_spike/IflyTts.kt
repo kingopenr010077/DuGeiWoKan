@@ -81,8 +81,14 @@ object IflyTts {
         }
         return when (call.method) {
             "iflyVoices" -> {
-                // A 32-bit install has no libmsc.so and lists nothing.
-                result.success(if (available() == null) voiceList() else emptyList<Map<String, Any?>>())
+                // A 32-bit install has no libmsc.so: say why, so the app can
+                // show it rather than only "unavailable".
+                val err = available()
+                if (err != null) {
+                    result.error("IFLY_UNAVAILABLE", err, null)
+                } else {
+                    result.success(voiceList())
+                }
                 true
             }
             "iflySynthesise" -> {
