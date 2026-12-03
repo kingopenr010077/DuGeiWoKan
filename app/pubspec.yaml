@@ -4,7 +4,7 @@ description: >-
   HTML, Markdown and text, and reads them aloud with the owned audio pipeline.
   See docs/README.md.
 publish_to: none
-version: 1.4.1+6
+version: 1.4.2+7
 
 environment:
   sdk: ^3.5.0

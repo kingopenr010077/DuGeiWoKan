@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import 'category_books_screen.dart';
 import 'library_store.dart';
 import 'theme.dart';
 import 'ui.dart';
@@ -41,6 +42,14 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
     if (name == null) return;
     await widget.store.addCategory(name);
     await _load();
+  }
+
+  /// Into the shelf itself: its books, one opened to read.
+  Future<void> _open(Category c) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => CategoryBooksScreen(store: widget.store, category: c)),
+    );
+    if (mounted) await _load();
   }
 
   Future<void> _rename(Category c) async {
@@ -115,7 +124,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(Gap.page, 0, Gap.page, Gap.m),
                 child: Text(
-                  '拖动以排序。新书进入默认分类。',
+                  '点分类进入书架，长按改名。拖动以排序，新书进入默认分类。',
                   style: Skin.label(context, size: 14, color: Skin.inkFaintOn(context)),
                 ),
               ),
@@ -144,6 +153,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                                 isDefault: c.id == idx.defaultCategory,
                                 index: i,
                                 canDelete: idx.categories.length > 1,
+                                onOpen: () => _open(c),
                                 onRename: () => _rename(c),
                                 onDefault: () => _save(idx.categories, defaultCategory: c.id),
                                 onDelete: () => _delete(c),
@@ -176,6 +186,7 @@ class _CategoryRow extends StatelessWidget {
     required this.isDefault,
     required this.index,
     required this.canDelete,
+    required this.onOpen,
     required this.onRename,
     required this.onDefault,
     required this.onDelete,
@@ -186,6 +197,7 @@ class _CategoryRow extends StatelessWidget {
   final bool isDefault;
   final int index;
   final bool canDelete;
+  final VoidCallback onOpen;
   final VoidCallback onRename;
   final VoidCallback onDefault;
   final VoidCallback onDelete;
@@ -196,7 +208,9 @@ class _CategoryRow extends StatelessWidget {
         shape: Skin.cardShape(context, Radii.row),
         child: InkWell(
           borderRadius: BorderRadius.circular(Radii.row),
-          onTap: onRename,
+          // A tap goes into the shelf; a hold renames it.
+          onTap: onOpen,
+          onLongPress: onRename,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(Gap.xs, Gap.xs, Gap.xs, Gap.xs),
             child: Row(
@@ -216,10 +230,10 @@ class _CategoryRow extends StatelessWidget {
                       const SizedBox(height: 2),
                       Row(
                         children: [
-                          Text('$count ${count == 1 ? 'BOOK' : 'BOOKS'}', style: Skin.meta(context)),
+                          Text('$count 本', style: Skin.meta(context)),
                           if (isDefault) ...[
                             const SizedBox(width: Gap.s),
-                            const TagChip('Default', accent: true),
+                            const TagChip('默认', accent: true),
                           ],
                         ],
                       ),
@@ -227,7 +241,7 @@ class _CategoryRow extends StatelessWidget {
                   ),
                 ),
                 PopupMenuButton<String>(
-                  tooltip: 'Options for ${category.name}',
+                  tooltip: '${category.name} 的选项',
                   icon: Icon(Icons.more_vert_rounded, color: Skin.inkSoftOn(context)),
                   onSelected: (v) => switch (v) {
                     'rename' => onRename(),
