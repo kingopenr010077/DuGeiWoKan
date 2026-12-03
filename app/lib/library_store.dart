@@ -5,7 +5,7 @@ import 'dart:isolate';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart' show ValueNotifier, visibleForTesting;
+import 'package:flutter/foundation.dart' show ValueNotifier, debugPrint, visibleForTesting;
 import 'package:flutter/services.dart' show BackgroundIsolateBinaryMessenger, MethodChannel, RootIsolateToken;
 import 'package:tomevoice_document/tomevoice_document.dart';
 
@@ -1263,6 +1263,8 @@ class LibraryStore {
     final source = File(file.path);
     // A scan's file stays, for OCR.
     var keep = false;
+    // The EPUB a PDF was turned into, when it was: gone once imported.
+    String? converted;
     try {
       final head = await _head(source);
       final isPdf = head.startsWith('%PDF-') ||
@@ -1282,12 +1284,41 @@ class LibraryStore {
         }
       }
 
+      // A PDF with a text layer becomes an EPUB first (PdfEpub.kt): its
+      // words reflowed and its pictures among them, read and shown as a
+      // book, its voice on the line the page shows. A scan (no text to
+      // take) keeps the way it had, OCR and all. A conversion that fails
+      // leaves the PDF imported as it was.
+      var importPath = file.path;
+      var importName = file.name;
+      var importMime = file.mime;
+      Map<String, Object?>? importPdf = pdf;
+      if (pdf != null) {
+        final pages = (pdf['text'] as String? ?? '').split(String.fromCharCode(0x0C));
+        final coverage = pdfTextCoverage(pages, layout: pdfLayoutFromPlatform(pdf['layout']));
+        if (!coverage.mostlyPictures) {
+          try {
+            final made = await _svc.pdfToEpub(file.path, title: pdf['title'] as String?);
+            final path = made?['path'] as String?;
+            if (path != null && File(path).existsSync() && File(path).lengthSync() > 1024) {
+              converted = path;
+              importPath = path;
+              importName = '${file.name.replaceFirst(RegExp(r'\.pdf$', caseSensitive: false), '')}.epub';
+              importMime = 'application/epub+zip';
+              importPdf = null;
+            }
+          } on Object catch (e) {
+            debugPrint('PDF to EPUB failed: $e');
+          }
+        }
+      }
+
       final job = (
         booksDir: _booksDir.path,
-        sourcePath: file.path,
-        name: file.name,
-        mime: file.mime,
-        pdf: pdf,
+        sourcePath: importPath,
+        name: importName,
+        mime: importMime,
+        pdf: importPdf,
         token: RootIsolateToken.instance,
       );
       final _Imported made;
@@ -1349,6 +1380,13 @@ class LibraryStore {
       // scan's is kept for OCR, and goes when OCR is declined (or is swept
       // with the rest of incoming/ an hour on).
       if (!keep) await _dropIncoming(source);
+      if (converted != null) {
+        try {
+          await File(converted).delete();
+        } on Object {
+          // The cache sweeps it otherwise.
+        }
+      }
     }
   }
 
@@ -3689,7 +3727,7 @@ class Category {
   final bool secret;
 
   /// The two the library starts with. Both can be renamed or deleted.
-  static const defaults = [Category('reading', 'Reading'), Category('later', 'Later')];
+  static const defaults = [Category('reading', '在读'), Category('later', '待读')];
 
   static String newId(String name) {
     final slug = name.toLowerCase().replaceAll(RegExp('[^a-z0-9]+'), '-');
@@ -3703,11 +3741,31 @@ class Category {
 
   Map<String, Object?> toJson() => {'id': id, 'name': name, if (secret) 'secret': true};
 
-  static Category fromJson(Map<String, Object?> json) => Category(
-        json['id'] as String? ?? newId('shelf'),
-        json['name'] as String? ?? 'Shelf',
-        secret: json['secret'] == true,
-      );
+  static Category fromJson(Map<String, Object?> json) {
+    final id = json['id'] as String? ?? newId('shelf');
+    final stored = json['name'] as String?;
+    return Category(id, _migratedName(id, stored), secret: json['secret'] == true);
+  }
+
+  /// A shelf's name as it is kept on this version. The first two were
+  /// "Reading" and "Later" (and articles' "Articles"), so a library saved
+  /// before they were Chinese is renamed once, unless the reader had given
+  /// it a name of their own.
+  static String _migratedName(String id, String? stored) {
+    switch (stored) {
+      case 'Reading':
+        return '在读';
+      case 'Later':
+        return '待读';
+      case 'Articles':
+        return '文章';
+      case 'Shelf':
+      case null:
+        return id == 'reading' ? '在读' : id == 'later' ? '待读' : '书架';
+      default:
+        return stored;
+    }
+  }
 
   @override
   bool operator ==(Object other) =>

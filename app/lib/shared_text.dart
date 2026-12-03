@@ -155,9 +155,12 @@ Future<LibraryEntry?> _known(LibraryStore store, String id) async =>
 Future<String> articleShelf(LibraryStore store) async {
   final idx = await store.index(all: true);
   for (final c in idx.categories) {
-    if (!c.secret && c.name.trim().toLowerCase() == 'articles') return c.id;
+    // "文章" now; "Articles" was its name before, and an old library keeps
+    // that shelf's id.
+    final n = c.name.trim().toLowerCase();
+    if (!c.secret && (n == '文章' || n == 'articles')) return c.id;
   }
-  return (await store.addCategory('Articles')).id;
+  return (await store.addCategory('文章')).id;
 }
 
 Future<String> _platformCharset(Uint8List bytes, String charset) async {

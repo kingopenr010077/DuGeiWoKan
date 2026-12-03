@@ -2480,11 +2480,23 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
   /// was not the first of two taps, which zoom); [inset] is the room the
   /// bars laid over them take.
   /// An HTML book's own page (see [HtmlOriginalView]), scrolled as a web
-  /// page is; the voice reads on, and the bars stay for the tap back.
-  Widget _htmlPages() => HtmlOriginalView(
-        path: widget.sourcePath!,
-        dark: _style.tone.isApp ? Skin.isDark(context) : _style.tone.dark,
-        background: Theme.of(context).scaffoldBackgroundColor,
+  /// page is; the voice reads on, and the bars stay for the tap back. The
+  /// sentence being read is passed on, so the page follows the voice.
+  Widget _htmlPages() => ValueListenableBuilder<int>(
+        valueListenable: _cursor,
+        builder: (context, unit, _) {
+          final text = _l.isEmpty
+              ? null
+              : _l.units[unit.clamp(0, _l.units.length - 1).toInt()].text;
+          return HtmlOriginalView(
+            path: widget.sourcePath!,
+            dark: _style.tone.isApp ? Skin.isDark(context) : _style.tone.dark,
+            background: Theme.of(context).scaffoldBackgroundColor,
+            highlight: text,
+            onReadFrom: _readFromPage,
+            onToggleBars: () => _scrollBars.value = !_scrollBars.value,
+          );
+        },
       );
 
   Widget _pdfPages({EdgeInsets inset = EdgeInsets.zero}) => NotificationListener<ScrollUpdateNotification>(
@@ -2676,8 +2688,7 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
   Timer? _textTapTimer;
   static const _doubleTap = Duration(milliseconds: 300);
 
-  void _onTapText(int unit) {
-    final now = DateTime.now();
+  void _onTapText(int unit) {    final now = DateTime.now();
     final again = _lastTextTapAt != null && now.difference(_lastTextTapAt!) <= _doubleTap;
     _textTapTimer?.cancel();
     _textTapTimer = null;
@@ -2705,6 +2716,65 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
         if (read && mounted) unawaited(_reader.goTo(_highlights.startOf(m) ?? unitOfMark(_l, m), play: true));
       }));
     });
+  }
+
+  // ------------------------------------------------------- page reading
+
+  /// A double tap on the HTML book's own page: the voice starts from the
+  /// sentence under the finger, as it does on a paragraph in the text view.
+  /// [text] is the words of the block tapped, [offset] how many (spaces
+  /// left out) come before the finger.
+  void _readFromPage(String text, int offset) {
+    if (_l.isEmpty) return;
+    final unit = _unitInPage(text, offset);
+    if (unit == null) return;
+    if (_listening) _detached.value = false;
+    _snack('从这里朗读');
+    unawaited(_reader.goTo(unit, play: true));
+  }
+
+  /// Which sentence of the book [text] (from the browser) holds, counting
+  /// [offset] characters in; the block nearest the voice wins when two
+  /// blocks say the same thing (a repeated line).
+  int? _unitInPage(String text, int offset) {
+    String flat(String s) => s.replaceAll(RegExp(r'\s+'), '');
+    final wanted = flat(text);
+    if (wanted.isEmpty) return null;
+    final cursor = _cursor.value.clamp(0, _l.units.length - 1);
+    final here = _l.unitItem[cursor].clamp(0, _l.items.length - 1);
+    final hereChapter = _l.items[here].chapter;
+    // When the browser and the parser split a block differently (a line
+    // break they read another way), its first few words still find it.
+    final head = wanted.substring(0, math.min(10, wanted.length));
+    var best = -1;
+    var bestScore = 0;
+    var bestDistance = 1 << 30;
+    for (var i = 0; i < _l.items.length; i++) {
+      final item = _l.items[i];
+      final block = item.block;
+      if (block == null || item.unitCount == 0) continue;
+      final have = flat(block.text);
+      if (have.isEmpty) continue;
+      final exact = wanted.startsWith(have) || have.startsWith(wanted);
+      if (!exact && (have.length < head.length || !have.contains(head))) continue;
+      final score = exact ? have.length : head.length;
+      final distance = (item.chapter - hereChapter).abs() * 4 + (i - here).abs();
+      if (score > bestScore || (score == bestScore && distance < bestDistance)) {
+        best = i;
+        bestScore = score;
+        bestDistance = distance;
+      }
+    }
+    if (best < 0) return null;
+    final item = _l.items[best];
+    final at = offset.clamp(0, wanted.length);
+    var seen = 0;
+    for (var u = item.firstUnit; u < item.firstUnit + item.unitCount; u++) {
+      final len = flat(_l.units[u].text).length;
+      if (seen + len > at) return u;
+      seen += len;
+    }
+    return item.firstUnit + item.unitCount - 1;
   }
 
   // ------------------------------------------------------------ bookmarks

@@ -229,6 +229,25 @@ class MainActivity : FlutterActivity() {
                     pendingShare = null
                 }
                 "extractPdf" -> extractPdf(call.argument<String>("path"), result)
+                // A PDF with a text layer, as an EPUB: text and pictures
+                // laid out by the reader (PdfEpub.kt).
+                "pdfToEpub" -> {
+                    val path = call.argument<String>("path").orEmpty()
+                    val title = call.argument<String>("title")
+                    io.execute {
+                        val priority = android.os.Process.getThreadPriority(android.os.Process.myTid())
+                        android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND)
+                        try {
+                            val out = java.io.File(cacheDir, "pdf2epub-${System.currentTimeMillis()}.epub")
+                            val made = PdfEpub.convert(this, path, out.absolutePath, title)
+                            main.post { result.success(made) }
+                        } catch (e: Throwable) {
+                            main.post { result.error("PDF_EPUB", e.message ?: "Could not turn this PDF into an EPUB", null) }
+                        } finally {
+                            android.os.Process.setThreadPriority(priority)
+                        }
+                    }
+                }
                 "pdfInfo" -> {
                     val path = call.argument<String>("path").orEmpty()
                     pages.execute {

@@ -42,7 +42,7 @@ class ListeningPrefs {
     this.justify = false,
     this.indent = false,
     this.pages = false,
-    this.webPages = false,
+    this.webPages = true,
     this.pageTurn = 'curl',
     this.pageTone = 'app',
     this.tapToTurn = true,
@@ -610,7 +610,7 @@ class ListeningPrefs {
         'justify': justify,
         'indent': indent,
         'pages': pages,
-        if (webPages) 'webPages': true,
+        'webPages': webPages,
         'pageTurn': pageTurn,
         'pageTone': pageTone,
         'tapToTurn': tapToTurn,
@@ -740,7 +740,9 @@ class ListeningPrefs {
         justify: json['justify'] == true,
         indent: json['indent'] == true,
         pages: json['pages'] == true,
-        webPages: json['webPages'] == true,
+        // HTML books open as their own page now; only an explicit "no"
+        // (a reader who turned it off) keeps the text view.
+        webPages: json['webPages'] != false,
         pageTurn: json['pageTurn'] as String? ?? 'curl',
         pageTone: json['pageTone'] as String? ?? 'app',
         tapToTurn: json['tapToTurn'] != false,

@@ -695,6 +695,15 @@ class SpeechService {
     return raw;
   }
 
+  /// A PDF with a text layer made into an EPUB (PdfEpub.kt): the text
+  /// reflowed and the pages' pictures among it, so the reader can show and
+  /// read it as a book. Null when it could not be made.
+  Future<Map<String, Object?>?> pdfToEpub(String path, {String? title}) =>
+      _channel.invokeMapMethod<String, Object?>('pdfToEpub', {
+        'path': path,
+        if (title != null) 'title': title,
+      });
+
   // ----------------------------------------------------------- page view
 
   /// Page count and page sizes (in points) of a PDF, for the page view.
