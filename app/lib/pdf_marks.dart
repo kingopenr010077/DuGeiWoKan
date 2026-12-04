@@ -78,25 +78,30 @@ class PdfMarks {
     }
     if (pages.isEmpty) return null;
 
-    // Every page's words as one stream, each character knowing its page and
-    // line, so the sentences are found in the order they are read.
+    // Every page's words as one stream, so the sentences are found in the
+    // order they are read; where each page and each of its lines begins in
+    // it, so a place in it is a page and a line again.
     final words = StringBuffer();
-    final pageAt = <int>[];
-    final lineAt = <int>[];
+    final pageStart = <int>[];
+    final lineStart = <List<int>>[];
     for (var p = 0; p < pages.length; p++) {
       final lines = pages[p];
+      pageStart.add(words.length);
+      final starts = <int>[];
+      lineStart.add(starts);
       if (lines == null) continue;
       for (var i = 0; i < lines.texts.length; i++) {
+        starts.add(words.length);
         final line = lines.texts[i];
         for (var k = 0; k < line.length; k++) {
           if (_skipped(line.codeUnitAt(k))) continue;
           words.writeCharCode(line.codeUnitAt(k));
-          pageAt.add(p);
-          lineAt.add(i);
         }
       }
     }
     final hay = words.toString();
+    int pageAt(int i) => _index(pageStart, i);
+    int lineAt(int page, int i) => _index(lineStart[page], i);
     final ranges = List<_Range?>.filled(layout.units.length, null);
     var from = 0;
     for (var u = 0; u < layout.units.length; u++) {
@@ -104,8 +109,10 @@ class PdfMarks {
       if (key.length < 2) continue;
       final found = _find(hay, key, from);
       if (found == null) continue;
-      final last = math.min(found.$1 + found.$2 - 1, hay.length - 1);
-      ranges[u] = _Range(pageAt[found.$1], lineAt[found.$1], pageAt[last], lineAt[last]);
+      final at = found.$1;
+      final last = math.min(at + found.$2 - 1, hay.length - 1);
+      final toPage = pageAt(last);
+      ranges[u] = _Range(pageAt(at), lineAt(pageAt(at), at), toPage, lineAt(toPage, last));
       from = last + 1;
     }
     return PdfMarks._(layout, ranges, pages);
@@ -202,6 +209,22 @@ class PdfMarks {
     final lines = page >= 0 && page < _pages.length ? _pages[page] : null;
     return lines?.boxes.length ?? 0;
   }
+}
+
+/// The index of the last of [starts] at or before [at] (0 when it is before
+/// them all).
+int _index(List<int> starts, int at) {
+  var lo = 0, hi = starts.length - 1;
+  if (hi < 0) return 0;
+  while (lo < hi) {
+    final mid = (lo + hi + 1) >> 1;
+    if (starts[mid] <= at) {
+      lo = mid;
+    } else {
+      hi = mid - 1;
+    }
+  }
+  return lo;
 }
 
 /// A sentence's place: from [fromLine] on [fromPage] to [toLine] on
