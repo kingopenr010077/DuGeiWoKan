@@ -45,6 +45,7 @@ import 'own_fonts.dart';
 import 'page_light.dart';
 import 'page_style.dart';
 import 'page_tone.dart';
+import 'pdf_marks.dart';
 import 'paged_view.dart';
 import 'pages_view.dart';
 import 'player_controls.dart';
@@ -123,7 +124,7 @@ class BookLoader extends StatefulWidget {
 class _BookLoaderState extends State<BookLoader> {
   // The place is read after the layout: loading may re-parse the book and
   // carry the saved place over to the new structure first.
-  late final Future<(ReadingLayout, ReadingCursor, ReadingCursor?)> _load = () async {
+  late final Future<(ReadingLayout, ReadingCursor, ReadingCursor?, PdfMarks?)> _load = () async {
     var layout = await widget.store.loadLayout(widget.entry.id);
     // An article kept before its pictures were: the page is read once more
     // as it opens, so it shows them in its text (the words show meanwhile,
@@ -140,12 +141,32 @@ class _BookLoaderState extends State<BookLoader> {
         }
       }
     }
+    final marks = await _marksOf(layout);
     final cursor = await widget.store.cursorFor(widget.entry.id);
     final at = widget.at;
     // A mark opened: looked at, the place kept (see ReaderScreen.lookAt).
-    if (at != null && !layout.isEmpty) return (layout, cursor, cursorOf(layout.units[unitOfMark(layout, at)]));
-    return (layout, cursor, null);
+    if (at != null && !layout.isEmpty) {
+      return (layout, cursor, cursorOf(layout.units[unitOfMark(layout, at)]), marks);
+    }
+    return (layout, cursor, null, marks);
   }();
+
+  /// Where the sentences are printed on a PDF's pages, kept beside it when
+  /// it was imported (pdftext.json): the page can then mark the sentence
+  /// being read. Null for any other book, a scan, or one kept before the
+  /// file was written.
+  Future<PdfMarks?> _marksOf(ReadingLayout layout) async {
+    if (widget.entry.source != SourceKind.pdf) return null;
+    try {
+      final file = File('${widget.store.bookDir(widget.entry.id)}/pdftext.json');
+      if (!file.existsSync()) return null;
+      final raw = jsonDecode(await file.readAsString());
+      if (raw is! Map) return null;
+      return PdfMarks.from(layout, Map<String, Object?>.from(raw));
+    } on Object {
+      return null;
+    }
+  }
 
   /// The reader's first frame is heavy (every paragraph on screen laid
   /// out): it waits for the page to finish sliding in, so the two do not
@@ -195,6 +216,7 @@ class _BookLoaderState extends State<BookLoader> {
                     bookDir: widget.store.bookDir(widget.entry.id),
                     sourcePath: widget.entry.sourcePath,
                     scanned: widget.entry.scan || widget.entry.ocr != null,
+                    pdfMarks: data.$4,
                   )
                 : _ReaderSkeleton(
                     title: widget.entry.title,
@@ -310,6 +332,7 @@ class ReaderScreen extends StatefulWidget {
     this.layouts,
     this.link,
     this.scanned = false,
+    this.pdfMarks,
   });
 
   /// Lets the page holding this reader ask it to save its place.
@@ -318,6 +341,12 @@ class ReaderScreen extends StatefulWidget {
   /// A scanned PDF (its pages photographs of paper, read by OCR or not):
   /// shown dark as printed, only dimmed, not inverted into a negative.
   final bool scanned;
+
+  /// Where the sentences read are printed on a PDF's own pages
+  /// (pdf_marks.dart): the page shows the sentence being read marked on
+  /// it. Null for a book that is not a PDF, a scan, or one kept before its
+  /// pages' words were recorded.
+  final PdfMarks? pdfMarks;
 
   final ReadingLayout layout;
 
@@ -427,6 +456,10 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
   /// A PDF's real pages, turned from outside (the page keys).
   final _pdf = PdfPagesController();
 
+  /// Where the sentences are printed on this PDF's pages, when it was kept
+  /// with them (see ReaderScreen.pdfMarks).
+  PdfMarks? get _pdfMarks => widget.pdfMarks;
+
   /// The scroll's top bar and player: there until a tap on the text puts
   /// them away for reading alone, and back with another.
   final _scrollBars = ValueNotifier<bool>(true);
@@ -514,7 +547,8 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
 
   /// A scan not read with OCR: only its real pages to show, nothing to say.
   late final bool _scan = isScanPagesBook(widget.layout.book);
-  bool get _showPages => _isPdf && (_prefs.pdfPages || _scan);
+  bool get _showPages =>
+      _isPdf && (_scan || _prefs.pdfPages || (_pdfMarks != null && !_prefs.pdfPagesPicked));
 
   /// Play on a scan not read yet: OCR offered, or how far it is.
   Future<void> _askOcr() async {
@@ -1467,7 +1501,10 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
         await _askOcr();
       case 'text':
         _auto.stop();
-        setState(() => _prefs.pdfPages = false);
+        setState(() {
+          _prefs.pdfPagesPicked = true;
+          _prefs.pdfPages = false;
+        });
         _prefs.save();
         // Listening, the voice reads on where it is; the text shows this page.
         if (_looking) {
@@ -2515,9 +2552,25 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
             inset: inset,
             onTap: _tapPdf,
             startUnit: _pdfStartUnit,
+            marks: _pdfMarks,
+            onReadAt: _readPdfAt,
           )),
         ),
       );
+
+  /// Two taps on a PDF's page: the sentence printed there, read from it.
+  /// A page whose words were not found (a scan, a two-column page) reads
+  /// from its top, as its long press does.
+  void _readPdfAt(int page, Offset point) {
+    final unit = _pdfMarks?.unitAt(page, point);
+    if (unit == null) {
+      unawaited(_reader.goTo(_l.unitForPage(page), play: true));
+      return;
+    }
+    if (_listening) _detached.value = false;
+    _snack('从这里朗读');
+    unawaited(_reader.goTo(unit, play: true));
+  }
 
   /// A tap on a PDF's page, held a double tap's time: a second tap in that
   /// time was a double tap, which zooms, and the bars stay as they are.
@@ -3353,7 +3406,10 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
         realPages: _isPdf && !_scan ? _showPages : null,
         onRealPages: () {
           _auto.stop();
-          setState(() => _prefs.pdfPages = !_prefs.pdfPages);
+          setState(() {
+            _prefs.pdfPagesPicked = true;
+            _prefs.pdfPages = !_prefs.pdfPages;
+          });
           _prefs.save();
           _detached.value = false;
         },

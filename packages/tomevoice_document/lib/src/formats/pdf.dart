@@ -28,7 +28,10 @@ const pdfParagraphMark = '\u2029';
 /// out and every page after it came one early; 8: a number raised after a
 /// single letter or in a sum, "mc²", "50 m²", is said: only a note's mark
 /// is not).
-const pdfParserVersion = 8;
+/// The PDF reader's version. Raised to 9: the same words, and every line's
+/// place kept beside the book (pdftext.json), so a page can mark the
+/// sentence being read on it.
+const pdfParserVersion = 9;
 
 /// One outline (bookmark) entry: a title and the 0-based page it points at.
 typedef PdfOutlineEntry = ({String title, int page});

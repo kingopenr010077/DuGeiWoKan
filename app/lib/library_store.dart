@@ -1239,6 +1239,12 @@ class LibraryStore {
   Future<void> forgetOpened(String id) =>
       _change((entries) => [for (final e in entries) e.id == id ? e.copyWith(clearOpened: true) : e]);
 
+  /// A PDF with a text layer is kept as a PDF: its own pages are shown, the
+  /// sentence being read marked on the page it is printed on (see
+  /// pdf_marks.dart and PdfPagesView). Set false to reflow it into an EPUB
+  /// instead (PdfEpub.kt): its words and pictures laid out by the reader.
+  static const pdfKeptAsPages = true;
+
   /// Import [file]: parse it off the UI thread, store the source and the
   /// parsed book, and add it to the index. Re-importing a book keeps its
   /// reading position.
@@ -1293,7 +1299,7 @@ class LibraryStore {
       var importName = file.name;
       var importMime = file.mime;
       Map<String, Object?>? importPdf = pdf;
-      if (pdf != null) {
+      if (pdf != null && !pdfKeptAsPages) {
         final pages = (pdf['text'] as String? ?? '').split(String.fromCharCode(0x0C));
         final coverage = pdfTextCoverage(pages, layout: pdfLayoutFromPlatform(pdf['layout']));
         if (!coverage.mostlyPictures) {
@@ -1641,6 +1647,18 @@ class LibraryStore {
       chapters: rule,
     );
     final (:layout, :remade) = await _runLoad(job);
+    // Its words read again (a newer PDF reader): where each line sits on
+    // its pages is kept beside it anew, for the page to mark the sentence
+    // being read on (see pdf_marks.dart).
+    if (pdf != null && entry?.ocr == null) {
+      try {
+        await File('${bookDir(id)}/pdftext.json').writeAsString(
+          jsonEncode({'v': 1, 'text': pdf['text'], 'layout': pdf['layout']}),
+        );
+      } on Object {
+        // The page view falls back to the reflowed words; the words read.
+      }
+    }
     // Made again as it opened: a layout loaded before is the old making's.
     if (remade) _remade[id] = (_remade[id] ?? 0) + 1;
     _madeAt[layout] = _remade[id] ?? 0;
@@ -2799,6 +2817,15 @@ Future<_Imported> _import(_ImportJob job) async {
   dest.writeAsBytesSync(bytes, flush: true);
   _writeParsed(dir.path, book, chapters: chapters);
   _writeImages(dir.path, bytes, book);
+  // Where every line sits on a PDF's pages: the sentence being read is
+  // marked there, on the page as it was printed (see pdf_marks.dart). A
+  // scan's pages are pictures with no text to place.
+  if (pdf != null && !scan && ocr == null) {
+    _writeWholeSync(
+      File('${dir.path}/pdftext.json'),
+      jsonEncode({'v': 1, 'text': pdf['text'], 'layout': pdf['layout']}),
+    );
+  }
   // What OCR starts from when it is asked for (see LibraryStore.ocrOfferFor).
   if (scan) _writeWholeSync(File('${dir.path}/pdf.json'), jsonEncode(pdf));
 

@@ -707,7 +707,7 @@ class SpeechService {
   // ----------------------------------------------------------- page view
 
   /// Page count and page sizes (in points) of a PDF, for the page view.
-  Future<({int pages, List<double> aspects})> pdfInfo(String path) async {
+  Future<({int pages, List<double> aspects, List<double> sizes})> pdfInfo(String path) async {
     final raw = await _channel.invokeMapMethod<String, Object?>('pdfInfo', {'path': path});
     final sizes = [for (final v in (raw?['sizes'] as List? ?? const [])) (v as num).toDouble()];
     final pages = raw?['pages'] as int? ?? 0;
@@ -717,6 +717,9 @@ class SpeechService {
         for (var i = 0; i + 1 < sizes.length; i += 2)
           sizes[i + 1] <= 0 ? 1.414 : sizes[i] / sizes[i + 1],
       ],
+      // Every page's size in points, [w0, h0, w1, h1, ...]: where a
+      // sentence's mark goes on the page (see pdf_marks.dart).
+      sizes: sizes,
     );
   }
 

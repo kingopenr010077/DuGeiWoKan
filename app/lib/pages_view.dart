@@ -11,6 +11,7 @@ import 'package:tomevoice_document/tomevoice_document.dart';
 
 import 'page_crop.dart';
 import 'page_curl.dart';
+import 'pdf_marks.dart';
 import 'paged_view.dart' show InstantPagePhysics, PageTurn;
 import 'prefs.dart';
 import 'speech_service.dart';
@@ -99,6 +100,8 @@ class PdfPagesView extends StatefulWidget {
     this.onTap,
     this.inset = EdgeInsets.zero,
     this.startUnit,
+    this.marks,
+    this.onReadAt,
   });
 
   final String path;
@@ -148,17 +151,26 @@ class PdfPagesView extends StatefulWidget {
   /// as the reader opened (a chapter from the book's page, a mark).
   final int? startUnit;
 
+  /// Where the sentences the voice reads sit on the pages (pdf_marks.dart):
+  /// the sentence being read is marked on the page it is printed on. Null
+  /// for a scan, or a book kept before the page's words were recorded.
+  final PdfMarks? marks;
+
+  /// A double tap on a page, at a point in points from its top left: read
+  /// from the sentence there. Null keeps the double tap for zooming.
+  final void Function(int page, Offset point)? onReadAt;
+
   @override
   State<PdfPagesView> createState() => _PdfPagesViewState();
 }
 
 class _PdfPagesViewState extends State<PdfPagesView> {
-  late final Future<({int pages, List<double> aspects})> _info =
+  late final Future<({int pages, List<double> aspects, List<double> sizes})> _info =
       _svc.pdfInfo(widget.path);
 
   /// The pages known, and cut if Crop margins is on as they open, so they
   /// first show as they stay.
-  late final Future<({int pages, List<double> aspects})> _opened = _open();
+  late final Future<({int pages, List<double> aspects, List<double> sizes})> _opened = _open();
   final _scroll = ItemScrollController();
   final _positions = ItemPositionsListener.create();
 
@@ -175,6 +187,8 @@ class _PdfPagesViewState extends State<PdfPagesView> {
   bool _gone = false;
   int _pageCount = 0;
   List<double> _aspects = const [];
+  /// Every page's size in points, [w0, h0, ...] (see pdf_marks.dart).
+  List<double> _sizes = const [];
   int _current = 0;
   bool _programmatic = false;
 
@@ -197,6 +211,10 @@ class _PdfPagesViewState extends State<PdfPagesView> {
   /// Pages zoomed in just now. While any is, a finger moves the page and
   /// does not turn or scroll the book.
   final _zoomed = <int>{};
+
+  /// The part of each page its drawing shows (null: the whole page), for
+  /// putting a tap on the page back where it was printed.
+  final _crops = <int, Rect?>{};
 
   /// Changed to bring every page back to its whole size.
   final _unzoom = ValueNotifier<int>(0);
@@ -233,8 +251,9 @@ class _PdfPagesViewState extends State<PdfPagesView> {
     super.dispose();
   }
 
-  Future<({int pages, List<double> aspects})> _open() async {
+  Future<({int pages, List<double> aspects, List<double> sizes})> _open() async {
     final info = await _info;
+    _sizes = info.sizes;
     if (_cropOn) {
       final plan = await _planFor(info);
       if (_cropOn) _plan = plan;
@@ -266,9 +285,10 @@ class _PdfPagesViewState extends State<PdfPagesView> {
   }
 
   /// The book's cut, found once from a few of its pages.
-  Future<CropPlan?> _planFor(({int pages, List<double> aspects}) info) => _planned ??= _findPlan(info);
+  Future<CropPlan?> _planFor(({int pages, List<double> aspects, List<double> sizes}) info) =>
+      _planned ??= _findPlan(info);
 
-  Future<CropPlan?> _findPlan(({int pages, List<double> aspects}) info) async {
+  Future<CropPlan?> _findPlan(({int pages, List<double> aspects, List<double> sizes}) info) async {
     final sample = cropSample(info.pages);
     try {
       final prints = await _svc.pdfPrint(widget.path, sample);
@@ -433,14 +453,25 @@ class _PdfPagesViewState extends State<PdfPagesView> {
     final l = widget.layout;
     if (l.units.isEmpty || _pageCount == 0) return 0;
     final u = unit.clamp(0, l.units.length - 1);
+    // Where its words are printed, when they were found (a paragraph that
+    // runs over a page break is kept on the page it began on).
+    final found = widget.marks?.pageOf(u);
+    if (found != null) return found.clamp(0, _pageCount - 1);
     if (l.hasPages) return l.unitPage[u].clamp(0, _pageCount - 1);
     // Parsed before page numbers were kept: place by position in the book.
     return (u * _pageCount ~/ l.units.length).clamp(0, _pageCount - 1);
   }
 
+  /// The sentence being read, and where it is printed.
+  PdfMark? get _mark => widget.marks?.markFor(widget.cursor.value);
+
   void _onCursor() {
     final page = _pageOf(widget.cursor.value);
-    if (page == _current) return;
+    if (page == _current) {
+      // The sentence moved within the page: its mark did too.
+      if (mounted) setState(() {});
+      return;
+    }
     setState(() => _current = page);
     if (!widget.detached.value) _reveal(page);
   }
@@ -652,6 +683,9 @@ class _PdfPagesViewState extends State<PdfPagesView> {
                   final x = (side + at.dx / size.width) / per;
                   return x >= 0.28 && x <= 0.72;
                 },
+                onDoubleTap: widget.onReadAt == null
+                    ? null
+                    : (at, size) => widget.onReadAt!(page, _toPoints(page, at, size, _crops[page])),
                 child: _ink(_image(context, page, w / per)),
               ),
             );
@@ -741,6 +775,45 @@ class _PdfPagesViewState extends State<PdfPagesView> {
         child: child,
       );
 
+  /// [point] on a page drawn [size] big, back where it was printed: in
+  /// points from the page's top left, [crop] being the part of the page the
+  /// drawing shows (null: all of it).
+  Offset _toPoints(int page, Offset point, Size size, Rect? crop) {
+    if (_sizes.length < (page + 1) * 2 || size.width <= 0 || size.height <= 0) return Offset.zero;
+    final w = _sizes[page * 2], h = _sizes[page * 2 + 1];
+    final c = crop ?? const Rect.fromLTWH(0, 0, 1, 1);
+    return Offset(
+      (c.left + point.dx / size.width * c.width) * w,
+      (c.top + point.dy / size.height * c.height) * h,
+    );
+  }
+
+  /// [page] with the sentence being read marked on it, where the page shows
+  /// it. A page whose words were not found (or a scan) is the page alone.
+  Widget _marked(BuildContext context, int page, Widget child, Rect? crop) {
+    final mark = _mark;
+    if (mark == null || mark.page != page || _sizes.length < (page + 1) * 2) return child;
+    final w = _sizes[page * 2], h = _sizes[page * 2 + 1];
+    if (w <= 0 || h <= 0) return child;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        child,
+        IgnorePointer(
+          child: CustomPaint(
+            painter: _MarkPainter(
+              boxes: mark.boxes,
+              pageWidth: w,
+              pageHeight: h,
+              crop: crop,
+              color: Skin.accentMarkOf(context).withValues(alpha: 0.20),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   /// Page [index] rendered for a width of [width], fading in over its number.
   /// A page shown whole in a cut page's leaf sits in the middle of it.
   Widget _image(BuildContext context, int index, double width) {
@@ -754,12 +827,18 @@ class _PdfPagesViewState extends State<PdfPagesView> {
           child: Text('${index + 1}', style: Skin.meta(context, color: Skin.inkFaint, size: 11)),
         );
         if (shown == null) return number;
-        return Image.file(
-          File(shown.file),
-          fit: BoxFit.contain,
-          gaplessPlayback: true,
-          filterQuality: FilterQuality.medium,
-          frameBuilder: fadeInOver(number),
+        _crops[index] = shown.crop;
+        return _marked(
+          context,
+          index,
+          Image.file(
+            File(shown.file),
+            fit: BoxFit.contain,
+            gaplessPlayback: true,
+            filterQuality: FilterQuality.medium,
+            frameBuilder: fadeInOver(number),
+          ),
+          shown.crop,
         );
       },
     );
@@ -810,6 +889,9 @@ class _PdfPagesViewState extends State<PdfPagesView> {
                     onZoom: _onZoom,
                     // A tap on the scrolling pages does nothing else.
                     quiet: (_, __) => true,
+                    onDoubleTap: widget.onReadAt == null
+                        ? null
+                        : (at, size) => widget.onReadAt!(index, _toPoints(index, at, size, _crops[index])),
                     child: _ink(_PageImage(
                       id: _keyOf(index, px),
                       want: () => _want(index, px),
@@ -819,14 +901,20 @@ class _PdfPagesViewState extends State<PdfPagesView> {
                           child: Text('${index + 1}', style: Skin.meta(context, color: Skin.inkFaint, size: 11)),
                         );
                         if (shown == null) return number;
+                        _crops[index] = shown.crop;
                         // The page fades in over its number as it decodes,
                         // instead of popping over it.
-                        return Image.file(
-                          File(shown.file),
-                          fit: cut != null && shown.crop == null ? BoxFit.contain : BoxFit.fill,
-                          gaplessPlayback: true,
-                          filterQuality: FilterQuality.medium,
-                          frameBuilder: fadeInOver(number),
+                        return _marked(
+                          context,
+                          index,
+                          Image.file(
+                            File(shown.file),
+                            fit: cut != null && shown.crop == null ? BoxFit.contain : BoxFit.fill,
+                            gaplessPlayback: true,
+                            filterQuality: FilterQuality.medium,
+                            frameBuilder: fadeInOver(number),
+                          ),
+                          shown.crop,
                         );
                       },
                     )),
@@ -954,6 +1042,7 @@ class _ZoomPage extends StatefulWidget {
     required this.unzoom,
     required this.onZoom,
     required this.quiet,
+    this.onDoubleTap,
     required this.child,
   });
 
@@ -968,6 +1057,10 @@ class _ZoomPage extends StatefulWidget {
   /// Whether a tap at [at] on the page (of [size]) does nothing else, so two
   /// of them zoom: a tap at a side turns the page instead.
   final bool Function(Offset at, Size size) quiet;
+
+  /// Two taps on the page at its whole size, at [at] on the page of [size]:
+  /// read from there. Null zooms instead.
+  final void Function(Offset at, Size size)? onDoubleTap;
   final Widget child;
 
   @override
@@ -1136,7 +1229,14 @@ class _ZoomPageState extends State<_ZoomPage> with SingleTickerProviderStateMixi
     _tapAt = null;
     if (!tap) return;
     if (_second && before != null && (e.localPosition - before).distance <= kDoubleTapSlop) {
-      _toggle(e.localPosition);
+      final read = widget.onDoubleTap;
+      // A page at its whole size: two taps read from there. Zoomed in, they
+      // bring it back out, as before.
+      if (read != null && _zoom.value.getMaxScaleOnAxis() <= 1.01) {
+        read(e.localPosition, size);
+      } else {
+        _toggle(e.localPosition);
+      }
       return;
     }
     _tapAt = e.localPosition;
@@ -1339,4 +1439,53 @@ class PictureViewer extends StatelessWidget {
           ],
         ),
       );
+}
+
+/// The sentence being read, drawn over the page where it is printed: each
+/// line's box, from points into the drawing's pixels ([crop] being the part
+/// of the page the drawing shows).
+class _MarkPainter extends CustomPainter {
+  _MarkPainter({
+    required this.boxes,
+    required this.pageWidth,
+    required this.pageHeight,
+    required this.crop,
+    required this.color,
+  });
+
+  final List<Rect> boxes;
+  final double pageWidth;
+  final double pageHeight;
+  final Rect? crop;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = crop ?? const Rect.fromLTWH(0, 0, 1, 1);
+    final w = pageWidth * c.width, h = pageHeight * c.height;
+    if (w <= 0 || h <= 0 || size.width <= 0 || size.height <= 0) return;
+    final sx = size.width / w, sy = size.height / h;
+    final paint = Paint()..color = color;
+    for (final box in boxes) {
+      final rect = Rect.fromLTWH(
+        (box.left - pageWidth * c.left) * sx,
+        (box.top - pageHeight * c.top) * sy,
+        box.width * sx,
+        box.height * sy,
+      );
+      if (rect.width <= 0 || rect.height <= 0) continue;
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(rect, Radius.circular(rect.height.clamp(0.0, 8.0) / 2)),
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_MarkPainter old) =>
+      old.boxes != boxes ||
+      old.color != color ||
+      old.crop != crop ||
+      old.pageWidth != pageWidth ||
+      old.pageHeight != pageHeight;
 }
