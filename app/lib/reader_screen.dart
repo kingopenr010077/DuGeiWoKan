@@ -60,6 +60,7 @@ import 'rules_screen.dart';
 import 'share_card.dart';
 import 'sources/source_engine.dart';
 import 'scheduler.dart';
+import 'shared_text.dart' show fillArticlePictures;
 import 'speakers.dart' show Character;
 import 'speech_service.dart';
 import 'stats.dart';
@@ -123,7 +124,22 @@ class _BookLoaderState extends State<BookLoader> {
   // The place is read after the layout: loading may re-parse the book and
   // carry the saved place over to the new structure first.
   late final Future<(ReadingLayout, ReadingCursor, ReadingCursor?)> _load = () async {
-    final layout = await widget.store.loadLayout(widget.entry.id);
+    var layout = await widget.store.loadLayout(widget.entry.id);
+    // An article kept before its pictures were: the page is read once more
+    // as it opens, so it shows them in its text (the words show meanwhile,
+    // and are here to read if the site cannot be reached).
+    if (widget.entry.source == SourceKind.html) {
+      final url = Uri.tryParse(layout.book.metadata.identifier ?? '');
+      if (url != null && (url.scheme == 'http' || url.scheme == 'https')) {
+        try {
+          final filled = await fillArticlePictures(widget.store, widget.entry, url)
+              .timeout(const Duration(seconds: 12));
+          if (filled) layout = await widget.store.loadLayout(widget.entry.id);
+        } on Object {
+          // Offline now: the words are here, the pictures come next time.
+        }
+      }
+    }
     final cursor = await widget.store.cursorFor(widget.entry.id);
     final at = widget.at;
     // A mark opened: looked at, the place kept (see ReaderScreen.lookAt).

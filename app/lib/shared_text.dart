@@ -151,7 +151,11 @@ Future<SharedOutcome> _readLink(
       description: article.description,
     ),
   );
-  await _markPictures(store, entry.id, pictures.length);
+  // A picture that would not come is looked for again when the article is
+  // next opened, not written off on its first try.
+  if (pictures.length == article.pictures.length) {
+    await _markPictures(store, entry.id, pictures.length);
+  }
   return SharedBook(entry);
 }
 
@@ -159,19 +163,19 @@ Future<SharedOutcome> _readLink(
 /// more, its pictures downloaded, and its text made again with them where
 /// they were (the place read so far kept). Unreachable, the article still
 /// opens, its words alone.
-Future<void> _fillPictures(
+Future<bool> _fillPictures(
   LibraryStore store,
   LibraryEntry entry,
   Uri link, {
   required CharsetDecoder legacy,
   FetchedPage? page,
 }) async {
-  if (entry.source != SourceKind.html) return;
+  if (entry.source != SourceKind.html) return false;
   final mark = File('${store.bookDir(entry.id)}/pictures.json');
-  if (mark.existsSync()) return;
+  if (mark.existsSync()) return false;
   try {
     final got = page ?? await fetchLink(link, incoming: Directory('${store.root.path}/incoming'), legacy: legacy);
-    if (got is! FetchedPage) return;
+    if (got is! FetchedPage) return false;
     final url = cleanUrl(got.url);
     final article = await _extract(got.html, url, entry.title);
     final pictures = await fetchPictures(article.pictures, referer: url);
@@ -188,11 +192,22 @@ Future<void> _fillPictures(
         description: article.description,
       ),
     );
-    await _markPictures(store, entry.id, pictures.length);
+    if (pictures.length == article.pictures.length) {
+      await _markPictures(store, entry.id, pictures.length);
+    }
+    return true;
   } on Object {
     // Offline, or the site will not answer now: the words are here.
+    return false;
   }
 }
+
+/// An article opened from the library that was kept before its text had
+/// its pictures: the page is read once more and the article made again
+/// with them. True when it was, so the reader opens it afresh; false when
+/// it already has its pictures, or the page cannot be reached now.
+Future<bool> fillArticlePictures(LibraryStore store, LibraryEntry entry, Uri url) =>
+    _fillPictures(store, entry, url, legacy: _platformCharset);
 
 /// Says the article's pictures were looked for, and how many were kept:
 /// the page is not fetched again for them.
