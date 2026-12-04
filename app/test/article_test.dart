@@ -75,6 +75,21 @@ void main() {
       expect(voice, isNot(contains('From The Daily Planet')));
     });
 
+    test('pictures stay where the page had them, lazy ones included', () {
+      final page = '<html><head><title>A picture story</title></head><body><article>'
+          '<h1>A picture story</h1>'
+          '<p>${'The first paragraph of the story, with enough words to be read. ' * 3}</p>'
+          '<img class="lazyImg" _src="/pictures/one.jpg" alt="A hill">'
+          '<p>${'The second paragraph carries on after the picture. ' * 3}</p>'
+          '<figure><img src="two.png"><figcaption>The second picture</figcaption></figure>'
+          '</article></body></html>';
+      final a = extractArticle(page, url: Uri.parse('https://pics.example/story'));
+      expect(a.pictures.map((u) => u.toString()),
+          ['https://pics.example/pictures/one.jpg', 'https://pics.example/two.png']);
+      expect(a.html, contains('<img src="images/0.img" alt="A hill"/>'));
+      expect(a.html, contains('<img src="images/1.img" alt=""/>'));
+    });
+
     test('a blog with a sidebar and comments: the post alone', () {
       final a = extractArticle(blogPage, url: Uri.parse('https://janes-allotment.example/2026/04/12/slow-garden/'));
       expect(a.title, 'Notes from a slow garden', reason: '"– Jane\'s Allotment" is the site');

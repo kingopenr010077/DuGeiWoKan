@@ -1517,14 +1517,16 @@ class LibraryStore {
   /// ".txt"), kept as its source like a picked file. [id] makes it the same
   /// book whenever it comes again (an article's is its address); a new one
   /// goes on [category], never on a secret shelf. [details] are what the
-  /// file cannot say: a page's byline, site and address.
+  /// file cannot say: a page's byline, site and address. [images] are a
+  /// page's pictures, keyed by the path its HTML gives them
+  /// (`images/0.img`): kept under the book's img/ so it shows them.
   Future<LibraryEntry> importMade({
     required String id,
     required String name,
     required Uint8List bytes,
     String? category,
     BookMetadata? details,
-    String? originalPage,
+    Map<String, Uint8List> images = const {},
   }) async {
     _refuseWhileHeld();
     await ensure();
@@ -1535,7 +1537,7 @@ class LibraryStore {
       name: name,
       bytes: bytes,
       details: details,
-      originalPage: originalPage,
+      images: images,
       token: RootIsolateToken.instance,
     ));
     late LibraryEntry merged;
@@ -2959,9 +2961,9 @@ typedef _MadeJob = ({
   String name,
   Uint8List bytes,
   BookMetadata? details,
-  /// A web article's page as it came (article.dart), kept beside the words
-  /// so the reader can show the page itself, pictures and all.
-  String? originalPage,
+  /// A web article's pictures (article.dart), keyed by the path its HTML
+  /// gives them, kept under img/ so the page shows them.
+  Map<String, Uint8List> images,
   RootIsolateToken? token,
 });
 
@@ -2974,8 +2976,41 @@ Future<LibraryEntry> _made(_MadeJob job) async {
   final dir = Directory(job.dir)..createSync(recursive: true);
   final dest = File('${dir.path}/source${_ext(job.name)}');
   dest.writeAsBytesSync(job.bytes, flush: true);
-  if (job.originalPage case final page?) {
-    File('${dir.path}/original.html').writeAsStringSync(page, flush: true);
+  if (job.images.isNotEmpty) {
+    final img = Directory('${dir.path}/img')..createSync(recursive: true);
+    for (final e in job.images.entries) {
+      File('${img.path}/${imageFileName(e.key)}').writeAsBytesSync(e.value, flush: true);
+    }
+    // A picture's pixel size lets the page reserve its place before it is
+    // drawn (the HTML parser cannot see the bytes).
+    book = Book(
+      id: book.id,
+      metadata: book.metadata,
+      toc: book.toc,
+      source: book.source,
+      sourceName: book.sourceName,
+      wordCount: book.wordCount,
+      narration: book.narration,
+      sections: [
+        for (final section in book.sections)
+          Section(
+            id: section.id,
+            index: section.index,
+            title: section.title,
+            href: section.href,
+            blocks: [
+              for (final b in section.blocks)
+                if (b.image != null && job.images[b.image] != null)
+                  switch (imageSize(job.images[b.image!]!)) {
+                    final size? => b.withImageSize(size.width, size.height),
+                    null => b,
+                  }
+                else
+                  b,
+            ],
+          ),
+      ],
+    );
   }
   _writeParsed(dir.path, book);
   return LibraryEntry(

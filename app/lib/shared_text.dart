@@ -7,7 +7,7 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/services.dart' show MethodChannel;
 import 'package:tomevoice_document/tomevoice_document.dart'
-    show BookMetadata, LegacyEncodingException, bookIdOf, countWords;
+    show BookMetadata, LegacyEncodingException, SourceKind, bookIdOf, countWords;
 
 import 'article.dart';
 import 'library_store.dart';
@@ -113,9 +113,9 @@ Future<SharedOutcome> _readLink(
 }) async {
   final known = await _known(store, articleIdOf(link));
   if (known != null) {
-    // Kept before its page was: the page is fetched once more, so the
-    // article opens as the page it is, pictures and all.
-    await _keepPage(store, known, link, legacy: legacy);
+    // Kept before its pictures were: the page is fetched once more, so
+    // the article opens with its pictures in its text.
+    await _fillPictures(store, known, link, legacy: legacy);
     return SharedBook(known, existing: true);
   }
   final got = await fetchLink(link, incoming: Directory('${store.root.path}/incoming'), legacy: legacy);
@@ -128,20 +128,21 @@ Future<SharedOutcome> _readLink(
   final id = articleIdOf(page.url);
   final again = await _known(store, id);
   if (again != null) {
-    await _keepPage(store, again, page.url, legacy: legacy);
+    await _fillPictures(store, again, page.url, legacy: legacy, page: page);
     return SharedBook(again, existing: true);
   }
   final url = cleanUrl(page.url);
   final article = await _extract(page.html, url, subject);
   final title = bookTitle(article.title);
+  // Its pictures, kept beside its words: the page shows them, the voice
+  // reads on without them.
+  final pictures = await fetchPictures(article.pictures, referer: url);
   final entry = await store.importMade(
     id: id,
     name: '$title.html',
     bytes: Uint8List.fromList(utf8.encode(article.html)),
+    images: pictures,
     category: await articleShelf(store),
-    // Its own page, pictures and all: the reader shows that, the voice on
-    // its words.
-    originalPage: article.original,
     details: BookMetadata(
       title: title,
       authors: [if (article.byline != null) article.byline!],
@@ -150,25 +151,57 @@ Future<SharedOutcome> _readLink(
       description: article.description,
     ),
   );
+  await _markPictures(store, entry.id, pictures.length);
   return SharedBook(entry);
 }
 
-/// An article kept before its own page was: the page is fetched once and
-/// put beside its words (original.html), so it opens as the page it was.
-/// Unreachable, the article still opens, its words alone.
-Future<void> _keepPage(
+/// An article kept before its pictures were: the page is fetched once
+/// more, its pictures downloaded, and its text made again with them where
+/// they were (the place read so far kept). Unreachable, the article still
+/// opens, its words alone.
+Future<void> _fillPictures(
   LibraryStore store,
   LibraryEntry entry,
   Uri link, {
   required CharsetDecoder legacy,
+  FetchedPage? page,
 }) async {
-  final kept = File('${store.bookDir(entry.id)}/original.html');
-  if (kept.existsSync()) return;
+  if (entry.source != SourceKind.html) return;
+  final mark = File('${store.bookDir(entry.id)}/pictures.json');
+  if (mark.existsSync()) return;
   try {
-    final got = await fetchLink(link, incoming: Directory('${store.root.path}/incoming'), legacy: legacy);
-    if (got is FetchedPage) await kept.writeAsString(originalPage(got.html, got.url));
+    final got = page ?? await fetchLink(link, incoming: Directory('${store.root.path}/incoming'), legacy: legacy);
+    if (got is! FetchedPage) return;
+    final url = cleanUrl(got.url);
+    final article = await _extract(got.html, url, entry.title);
+    final pictures = await fetchPictures(article.pictures, referer: url);
+    await store.importMade(
+      id: entry.id,
+      name: '${bookTitle(article.title)}.html',
+      bytes: Uint8List.fromList(utf8.encode(article.html)),
+      images: pictures,
+      details: BookMetadata(
+        title: bookTitle(article.title),
+        authors: [if (article.byline != null) article.byline!],
+        publisher: article.site,
+        identifier: url.toString(),
+        description: article.description,
+      ),
+    );
+    await _markPictures(store, entry.id, pictures.length);
   } on Object {
     // Offline, or the site will not answer now: the words are here.
+  }
+}
+
+/// Says the article's pictures were looked for, and how many were kept:
+/// the page is not fetched again for them.
+Future<void> _markPictures(LibraryStore store, String id, int count) async {
+  try {
+    await File('${store.bookDir(id)}/pictures.json')
+        .writeAsString(jsonEncode({'v': 1, 'n': count}), flush: true);
+  } on Object {
+    // Looked for again next time.
   }
 }
 

@@ -231,7 +231,9 @@ Book parseTextString(
     return assembleBook(
       id: id,
       metadata: metadata,
-      sections: [(title: title, blocks: blocksFromHtml(raw))],
+      // Pictures the page keeps beside itself (`<img src="images/a.jpg">`)
+      // are found from where the file is, as a browser finds them.
+      sections: [(title: title, blocks: blocksFromHtml(raw, href: filename))],
       source: SourceKind.html,
       filename: filename,
     );

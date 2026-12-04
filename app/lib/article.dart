@@ -18,7 +18,7 @@ class Article {
     required this.site,
     required this.url,
     required this.html,
-    required this.original,
+    required this.pictures,
     required this.text,
     this.byline,
     this.published,
@@ -43,10 +43,10 @@ class Article {
   /// lists, quotes and captioned figures.
   final String html;
 
-  /// The page as it came, pictures, styles and all, kept beside the
-  /// article's words: it is shown as the page it was, the voice reading
-  /// the words and the page following it.
-  final String original;
+  /// The article's pictures, in the order its [html] puts them (the first
+  /// is `images/0.img` there): downloaded beside its words so the page
+  /// shows them, and the voice reads on without them.
+  final List<Uri> pictures;
 
   /// The article's words, a paragraph a line.
   final String text;
@@ -113,6 +113,7 @@ Article extractArticle(String page, {required Uri url, String? fallbackTitle}) {
   final scores = _Scores(doc);
   final root = scores.content(doc);
   _tidy(root, meta, keep: scores.best);
+  final pictures = <Uri>[];
   final text = _plainText(root);
 
   final words = countWords(text);
@@ -130,67 +131,20 @@ Article extractArticle(String page, {required Uri url, String? fallbackTitle}) {
     published: meta.published,
     url: url,
     text: text,
-    html: _document(meta.title, meta.byline, _dateline(meta.site, meta.published), _xhtml(root, url)),
-    original: originalPage(page, url),
+    html: _document(meta.title, meta.byline, _dateline(meta.site, meta.published), _xhtml(root, url, pictures)),
+    pictures: pictures,
   );
-}
-
-/// The page as it came, made to show from the phone's own copy: its
-/// pictures and stylesheets are found from the address it was read at (a
-/// base), and its words read as UTF-8, which is how the copy is written
-/// (the page's own charset may be another).
-String originalPage(String page, Uri url) {
-  final base = '<base href="${const HtmlEscape(HtmlEscapeMode.attribute).convert(url.toString())}">';
-  const charset = '<meta charset="utf-8">';
-  final shown = _wakeImages(page);
-  final head = RegExp(r'<head\b[^>]*>', caseSensitive: false).firstMatch(shown);
-  if (head != null) return shown.replaceRange(head.end, head.end, '$charset$base');
-  final html = RegExp(r'<html\b[^>]*>', caseSensitive: false).firstMatch(shown);
-  if (html != null) return shown.replaceRange(html.end, html.end, '<head>$charset$base</head>');
-  return '<head>$charset$base</head>$shown';
-}
-
-final _imgTag = RegExp(r'<img\b[^>]*>', caseSensitive: false);
-final _imgSrc = RegExp(r'''\ssrc\s*=\s*["']([^"']*)["']''', caseSensitive: false);
-final _imgLazy = RegExp(
-  r'''\s(?:data-(?:src|original|lazy-src|actualsrc|url|echo)|_src)\s*=\s*["']([^"']+)["']''',
-  caseSensitive: false,
-);
-final _imgEnd = RegExp(r'\s*/?>$');
-
-/// Pictures a page would have fetched on scrolling (a `data-src` or the
-/// like, with a blank or a placeholder `src`) are put where the browser
-/// looks, so the copy of the page shows them without its scripts.
-String _wakeImages(String page) {
-  return page.replaceAllMapped(_imgTag, (m) {
-    final tag = m[0]!;
-    final lazy = _imgLazy.firstMatch(tag);
-    if (lazy == null) return tag;
-    final src = _imgSrc.firstMatch(tag);
-    final current = src?.group(1) ?? '';
-    final empty = current.isEmpty ||
-        current.startsWith('data:') ||
-        current.contains('blank') ||
-        current.contains('loading') ||
-        current.contains('placeholder') ||
-        current.contains('grey.') ||
-        current.contains('transparent');
-    if (!empty) return tag;
-    final wanted = ' src="${const HtmlEscape(HtmlEscapeMode.attribute).convert(lazy.group(1)!)}"';
-    if (src != null) return tag.replaceRange(src.start, src.end, wanted);
-    return tag.replaceFirst(_imgEnd, '$wanted>');
-  });
 }
 
 String _dateline(String site, ({int year, int month, int day})? published) =>
     ['来自 $site', if (published != null) dateLabel(published)].join(' · ');
 
 /// Never part of an article: code, styles, forms' controls, media and
-/// frames, and pictures (a book made from a page keeps its words only).
+/// frames. Pictures stay: the article keeps them where it had them.
 const _never = {
   'script', 'style', 'noscript', 'template', 'link', 'meta', 'head', 'title', 'base', 'iframe', 'frame',
   'frameset', 'object', 'embed', 'applet', 'param', 'canvas', 'svg', 'math', 'video', 'audio', 'source', 'track',
-  'map', 'area', 'img', 'picture', 'button', 'input', 'select', 'option', 'optgroup', 'datalist', 'textarea',
+  'map', 'area', 'button', 'input', 'select', 'option', 'optgroup', 'datalist', 'textarea',
   'label', 'output', 'progress', 'meter',
 };
 
@@ -578,8 +532,8 @@ void _dropBackMatter(HtmlNode root) {
 /// Whether [e], inside the article, is not part of it (see [_tidy]).
 bool _drop(HtmlNode e, _Stats stats, String? byline) {
   final len = stats.text[e] ?? 0;
-  // Nothing to read or show (pictures are not kept).
-  if (len == 0) return e.tag != 'br' && e.tag != 'hr';
+  // Nothing to read: a picture is still something to show.
+  if (len == 0) return e.tag != 'br' && e.tag != 'hr' && !_holdsPicture(e);
   // Words inside a sentence stay ("On <span class="date">3 March</span>,
   // the…"): only whole blocks go.
   if (_headingTags.contains(e.tag) || !_blockTags.contains(e.tag)) return false;
@@ -592,7 +546,7 @@ bool _drop(HtmlNode e, _Stats stats, String? byline) {
     if (len < 120 && _nameWords(e).any(_creditWords.contains) && !_holdsProse(e)) return true;
   }
   if (stats.linkDensity(e) > 0.5 && _linkBlocks.contains(e.tag)) return true;
-  if (e.tag == 'figure' && !e.elements.any((d) => d.tag == 'figcaption')) return true;
+  if (e.tag == 'figure' && !e.elements.any((d) => d.tag == 'figcaption') && !_holdsPicture(e)) return true;
   // A table of data (an infobox) is not read; one laid out to hold the
   // page's text is read for its text.
   if (e.tag == 'table' && !_holdsText(e)) return true;
@@ -600,6 +554,10 @@ bool _drop(HtmlNode e, _Stats stats, String? byline) {
 }
 
 final _word = RegExp(r'\p{L}{2,}', unicode: true);
+
+/// Whether [e] holds a picture (itself or inside), which is worth keeping
+/// even with no words of its own.
+bool _holdsPicture(HtmlNode e) => e.tag == 'img' || e.elements.any((d) => d.tag == 'img');
 
 /// Blocks that are taken out when they are mostly links.
 const _linkBlocks = {'ul', 'ol', 'dl', 'li', 'div', 'section', 'p', 'table', 'figure', 'nav'};
@@ -979,9 +937,11 @@ const _renamed = {
 /// [root]'s content as XHTML: only the elements kept above, ids and
 /// languages kept (notes are found by them), links kept only within the
 /// page (a note's marker), everything escaped so it parses as XML.
-String _xhtml(HtmlNode root, Uri url) {
+String _xhtml(HtmlNode root, Uri url, List<Uri> pictures) {
   final out = StringBuffer();
   final page = url.removeFragment();
+  // The same picture twice (a page's picture and its zoom link) is one.
+  final seen = <String, int>{};
 
   void walk(HtmlNode n) {
     if (n.isText) {
@@ -990,6 +950,23 @@ String _xhtml(HtmlNode root, Uri url) {
     }
     if (!n.isElement) {
       n.children.forEach(walk);
+      return;
+    }
+    if (n.tag == 'img') {
+      final src = _pictureSource(n);
+      if (src == null) return;
+      final Uri picture;
+      try {
+        picture = page.resolve(src);
+      } on FormatException {
+        return;
+      }
+      if (picture.scheme != 'http' && picture.scheme != 'https') return;
+      final key = picture.toString();
+      final i = seen[key] ??= pictures.length;
+      if (i == pictures.length) pictures.add(picture);
+      final alt = (n.attr('alt') ?? '').trim();
+      out.write('<img src="images/$i.img" alt="${_escape(alt, attr: true)}"/>');
       return;
     }
     var tag = n.tag;
@@ -1079,6 +1056,44 @@ String _escape(String s, {bool attr = false}) {
   var t = s.replaceAll(_notXml, '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
   if (attr) t = t.replaceAll('"', '&quot;');
   return t;
+}
+
+/// Where an `<img>` would load its picture from: its `src`, or the
+/// attribute a lazy loader keeps the real one in (`_src`, `data-src`, …)
+/// when `src` is empty or only a placeholder. Null for a picture that is
+/// not one (a data: or script address, a one-pixel spacer, a blank).
+String? _pictureSource(HtmlNode n) {
+  String? usable(String? raw) {
+    final s = (raw ?? '').trim();
+    if (s.isEmpty) return null;
+    final low = s.toLowerCase();
+    if (low.startsWith('data:') || low.startsWith('javascript:') || low.startsWith('about:')) return null;
+    if (low.contains('blank.') ||
+        low.contains('spacer') ||
+        low.contains('placeholder') ||
+        low.contains('transparent') ||
+        low.contains('loading.')) {
+      return null;
+    }
+    return s;
+  }
+
+  final direct = usable(n.attr('src'));
+  if (direct != null) return direct;
+  for (final name in const [
+    '_src', 'data-src', 'data-original', 'data-lazy-src', 'data-actualsrc', 'data-echo', 'data-url',
+  ]) {
+    final lazy = usable(n.attr(name));
+    if (lazy != null) return lazy;
+  }
+  for (final name in const ['srcset', 'data-srcset']) {
+    final set = (n.attr(name) ?? '').trim();
+    if (set.isEmpty) continue;
+    final first = set.split(',').first.trim().split(RegExp(r'\s+')).first;
+    final sized = usable(first);
+    if (sized != null) return sized;
+  }
+  return null;
 }
 
 /// The article's words, a block a line.
@@ -1321,6 +1336,70 @@ Future<Uint8List> _read(HttpClientResponse res, int limit, Duration timeout, {bo
     out.add(chunk);
   }
   return out.takeBytes();
+}
+
+/// The article's pictures, downloaded to be kept beside its words: the
+/// local name [images]`/<n>.img` the HTML gives each, to its bytes. What
+/// cannot be fetched (or is not a picture after all) is left out, and the
+/// page reads on without it.
+Future<Map<String, Uint8List>> fetchPictures(
+  List<Uri> pictures, {
+  required Uri referer,
+  int most = 24,
+}) async {
+  final out = <String, Uint8List>{};
+  if (pictures.isEmpty) return out;
+  const timeout = Duration(seconds: 20);
+  final client = HttpClient()
+    ..connectionTimeout = const Duration(seconds: 15)
+    ..autoUncompress = true;
+  try {
+    var next = 0;
+    Future<void> worker() async {
+      while (next < pictures.length && next < most) {
+        final i = next++;
+        try {
+          final req = await client.getUrl(pictures[i]).timeout(timeout);
+          req.headers
+            ..set(HttpHeaders.userAgentHeader, Net.userAgent)
+            ..set(HttpHeaders.refererHeader, referer.toString())
+            ..set(HttpHeaders.acceptHeader, 'image/avif,image/webp,image/png,image/jpeg,image/*;q=0.8,*/*;q=0.5');
+          final res = await req.close().timeout(timeout);
+          if (res.statusCode < 200 || res.statusCode >= 300) {
+            await res.drain<void>();
+            continue;
+          }
+          final bytes = await _read(res, 12 * 1024 * 1024, timeout, cut: true);
+          if (_looksPicture(bytes)) out['images/$i.img'] = bytes;
+        } on Object {
+          // One picture lost is one picture fewer.
+        }
+      }
+    }
+
+    await Future.wait([for (var i = 0; i < 4; i++) worker()]);
+  } finally {
+    client.close(force: true);
+  }
+  return out;
+}
+
+/// Whether [b] starts the way a picture the phone can draw does: an error
+/// page or a tracking script fetched by an image's address is not one.
+bool _looksPicture(Uint8List b) {
+  if (b.length < 12) return false;
+  bool at(int i, List<int> sig) {
+    for (var k = 0; k < sig.length; k++) {
+      if (b[i + k] != sig[k]) return false;
+    }
+    return true;
+  }
+
+  return at(0, [0xFF, 0xD8, 0xFF]) || // JPEG
+      at(0, [0x89, 0x50, 0x4E, 0x47]) || // PNG
+      at(0, [0x47, 0x49, 0x46, 0x38]) || // GIF
+      at(0, [0x42, 0x4D]) || // BMP
+      (at(0, [0x52, 0x49, 0x46, 0x46]) && at(8, [0x57, 0x45, 0x42, 0x50])); // WebP
 }
 
 Future<FetchedFile> _saveFile(HttpClientResponse res, Directory incoming, String name, String type, Duration timeout) async {
