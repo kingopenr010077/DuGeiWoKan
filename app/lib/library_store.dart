@@ -1239,12 +1239,6 @@ class LibraryStore {
   Future<void> forgetOpened(String id) =>
       _change((entries) => [for (final e in entries) e.id == id ? e.copyWith(clearOpened: true) : e]);
 
-  /// A PDF with a text layer is kept as a PDF: its own pages are shown, the
-  /// sentence being read marked on the page it is printed on (see
-  /// pdf_marks.dart and PdfPagesView). Set false to reflow it into an EPUB
-  /// instead (PdfEpub.kt): its words and pictures laid out by the reader.
-  static const pdfKeptAsPages = true;
-
   /// Import [file]: parse it off the UI thread, store the source and the
   /// parsed book, and add it to the index. Re-importing a book keeps its
   /// reading position.
@@ -1299,7 +1293,7 @@ class LibraryStore {
       var importName = file.name;
       var importMime = file.mime;
       Map<String, Object?>? importPdf = pdf;
-      if (pdf != null && !pdfKeptAsPages) {
+      if (pdf != null) {
         final pages = (pdf['text'] as String? ?? '').split(String.fromCharCode(0x0C));
         final coverage = pdfTextCoverage(pages, layout: pdfLayoutFromPlatform(pdf['layout']));
         if (!coverage.mostlyPictures) {

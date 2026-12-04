@@ -547,8 +547,7 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
 
   /// A scan not read with OCR: only its real pages to show, nothing to say.
   late final bool _scan = isScanPagesBook(widget.layout.book);
-  bool get _showPages =>
-      _isPdf && (_scan || _prefs.pdfPages || (_pdfMarks != null && !_prefs.pdfPagesPicked));
+  bool get _showPages => _isPdf && (_prefs.pdfPages || _scan);
 
   /// Play on a scan not read yet: OCR offered, or how far it is.
   Future<void> _askOcr() async {
@@ -1501,10 +1500,7 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
         await _askOcr();
       case 'text':
         _auto.stop();
-        setState(() {
-          _prefs.pdfPagesPicked = true;
-          _prefs.pdfPages = false;
-        });
+        setState(() => _prefs.pdfPages = false);
         _prefs.save();
         // Listening, the voice reads on where it is; the text shows this page.
         if (_looking) {
@@ -3406,10 +3402,7 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
         realPages: _isPdf && !_scan ? _showPages : null,
         onRealPages: () {
           _auto.stop();
-          setState(() {
-            _prefs.pdfPagesPicked = true;
-            _prefs.pdfPages = !_prefs.pdfPages;
-          });
+          setState(() => _prefs.pdfPages = !_prefs.pdfPages);
           _prefs.save();
           _detached.value = false;
         },

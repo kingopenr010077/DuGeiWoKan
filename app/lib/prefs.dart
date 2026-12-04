@@ -32,7 +32,6 @@ class ListeningPrefs {
     this.engineId,
     this.textSize = 19,
     this.pdfPages = false,
-    this.pdfPagesPicked = false,
     this.pdfCrop = false,
     this.bookFont = BookFont.newsreader,
     this.lineHeight = 1.6,
@@ -256,10 +255,6 @@ class ListeningPrefs {
 
   /// Show PDFs as their real pages instead of reflowed text.
   bool pdfPages;
-
-  /// The reader chose [pdfPages] themselves: until they do, a PDF kept with
-  /// its pages' words opens as its pages (the book as it was printed).
-  bool pdfPagesPicked;
 
   /// The real pages' white margins cut away, so the print is larger (see
   /// page_crop.dart). Off unless chosen: a mark too faint or small to be
@@ -605,7 +600,6 @@ class ListeningPrefs {
         'engineId': engineId,
         'textSize': textSize,
         'pdfPages': pdfPages,
-        if (pdfPagesPicked) 'pdfPagesPicked': true,
         if (pdfCrop) 'pdfCrop': true,
         'bookFont': bookFont.name,
         'lineHeight': lineHeight,
@@ -736,7 +730,6 @@ class ListeningPrefs {
         engineId: json['engineId'] as String?,
         textSize: ((json['textSize'] as num?)?.toDouble() ?? 19).clamp(14, 30).toDouble(),
         pdfPages: json['pdfPages'] == true,
-        pdfPagesPicked: json['pdfPagesPicked'] == true,
         pdfCrop: json['pdfCrop'] == true,
         bookFont: BookFont.byName(json['bookFont'] as String?),
         lineHeight: ((json['lineHeight'] as num?)?.toDouble() ?? 1.6).clamp(1.3, 2.0).toDouble(),
