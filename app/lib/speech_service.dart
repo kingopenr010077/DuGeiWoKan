@@ -686,10 +686,10 @@ class SpeechService {
   }
 
   /// PDF text via PdfBox on the device.
-  Future<Map<String, Object?>> extractPdf(String path) async {
+  Future<Map<String, Object?>> extractPdf(String path, {String? imagesDir}) async {
     final raw = await _channel.invokeMapMethod<String, Object?>(
       'extractPdf',
-      {'path': path},
+      {'path': path, if (imagesDir != null) 'imagesDir': imagesDir},
     );
     if (raw == null) throw Exception('PDF 没有提取出内容');
     return raw;

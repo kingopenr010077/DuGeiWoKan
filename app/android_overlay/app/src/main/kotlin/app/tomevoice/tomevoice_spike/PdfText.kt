@@ -31,12 +31,24 @@ import java.io.File
  * than their line and raised above it, a note's mark ("Michaelmas,¹"): the
  * line's place among the page's lines, and the run's start and length in
  * the line's text.
+ *
+ * "runs" (added later; an older extraction has none) is one IntArray per
+ * page: each line's words, in the layout's order, as a count then four
+ * numbers for each word: where it starts in the line's text, how long it is,
+ * its x and its width. A line that runs across a gutter is two columns set
+ * on one baseline; the words say where one column ends and the next begins,
+ * which a line's single box cannot (formats/pdf.dart splits them).
  */
 object PdfText {
     @Volatile
     private var initialised = false
 
-    fun extract(ctx: Context, path: String, progress: (Int, Int) -> Unit): Map<String, Any?> {
+    fun extract(
+        ctx: Context,
+        path: String,
+        imagesDir: File?,
+        progress: (Int, Int) -> Unit
+    ): Map<String, Any?> {
         if (!initialised) {
             PDFBoxResourceLoader.init(ctx.applicationContext)
             initialised = true
@@ -51,12 +63,19 @@ object PdfText {
         }
         doc.use { d ->
             val total = d.numberOfPages
-            val stripper = LineStripper { page -> progress(page, total) }
+            val stripper = LineStripper { page -> progress(page, total * 2) }
             stripper.paragraphStart = 0x2029.toChar().toString()
             stripper.lineSeparator = "\n"
             stripper.pageStart = ""
             stripper.pageEnd = 0x0C.toChar().toString()
             val text = stripper.getText(d)
+            // The pictures, after the words: the same open document, so the
+            // file is parsed once. None when the caller wants text only.
+            val images = if (imagesDir != null) {
+                PdfImages.extract(d, imagesDir) { done, _ -> progress(total + done, total * 2) }
+            } else {
+                emptyList()
+            }
 
             val info = d.documentInformation
             return mapOf(
@@ -66,7 +85,9 @@ object PdfText {
                 "author" to info?.author,
                 "outline" to outline(d),
                 "layout" to stripper.layout,
-                "raised" to stripper.raised
+                "raised" to stripper.raised,
+                "runs" to stripper.runs,
+                "images" to images
             )
         }
     }
@@ -80,7 +101,7 @@ object PdfText {
      * dumpPdf launch argument); nothing in the app uses it.
      */
     fun dump(ctx: Context, path: String, out: File) {
-        val pdf = extract(ctx, path) { _, _ -> }
+        val pdf = extract(ctx, path, null) { _, _ -> }
         val json = JSONObject()
         json.put("_note", "Extracted on a phone by PdfText.extract (PDFBox), for looking at off it.")
         for ((key, value) in pdf) json.put(key, jsonOf(value))
@@ -168,8 +189,13 @@ private class LineStripper(private val onPage: (Int) -> Unit) : PDFTextStripper(
      */
     val raised = ArrayList<IntArray>()
 
+    /** Per page: each line's words, a count then four numbers each (see [extract]). */
+    val runs = ArrayList<IntArray>()
+
     private val pageLines = ArrayList<Int>()
     private val pageRaised = ArrayList<Int>()
+    private val pageRuns = ArrayList<Int>()
+    private val lineRuns = ArrayList<Int>()
     private val sizes = HashMap<Int, Int>()
     private var lineLength = 0
     private var glyphs = 0
@@ -195,6 +221,7 @@ private class LineStripper(private val onPage: (Int) -> Unit) : PDFTextStripper(
         super.startPage(page)
         pageLines.clear()
         pageRaised.clear()
+        pageRuns.clear()
         resetLine()
         onPage(currentPageNo)
     }
@@ -203,6 +230,7 @@ private class LineStripper(private val onPage: (Int) -> Unit) : PDFTextStripper(
         endLine()
         layout.add(pageLines.toIntArray())
         raised.add(pageRaised.toIntArray())
+        runs.add(pageRuns.toIntArray())
         pagesWritten = currentPageNo
         super.endPage(page)
     }
@@ -219,6 +247,7 @@ private class LineStripper(private val onPage: (Int) -> Unit) : PDFTextStripper(
             output.write(pageEnd)
             layout.add(IntArray(0))
             raised.add(IntArray(0))
+            runs.add(IntArray(0))
             pagesWritten++
         }
     }
@@ -236,6 +265,8 @@ private class LineStripper(private val onPage: (Int) -> Unit) : PDFTextStripper(
         val start = lineLength
         lineLength += clean.length
         val positions: List<TextPosition> = textPositions ?: emptyList()
+        var runX = Float.NaN
+        var runEnd = Float.NaN
         // Where each glyph's text is in the line's: a character each, or, when
         // the stripper spelled a glyph out ("ﬁ" as "fi"), counted back from
         // the word's end for as long as the glyphs' own text agrees. A note's
@@ -269,6 +300,9 @@ private class LineStripper(private val onPage: (Int) -> Unit) : PDFTextStripper(
                 maxX = maxOf(maxX, end)
                 maxY = maxOf(maxY, y)
             }
+            // This word's own box, for the columns a line may hold.
+            runX = if (runX.isNaN()) x else minOf(runX, x)
+            runEnd = if (runEnd.isNaN()) end else maxOf(runEnd, end)
             glyphs++
             // Math.round, unlike roundToInt, takes NaN (a broken matrix) as 0.
             val size = Math.round(p.getYScale() * 10)
@@ -277,6 +311,13 @@ private class LineStripper(private val onPage: (Int) -> Unit) : PDFTextStripper(
             glyphLength.add(length[j])
             glyphSize.add(size)
             glyphBase.add(y)
+        }
+        // The word's place in the line, and its box, when the extractor said.
+        if (!runX.isNaN() && runEnd > runX) {
+            lineRuns.add(start)
+            lineRuns.add(clean.length)
+            lineRuns.add(Math.round(runX))
+            lineRuns.add(Math.round(runEnd - runX))
         }
     }
 
@@ -331,6 +372,9 @@ private class LineStripper(private val onPage: (Int) -> Unit) : PDFTextStripper(
             }
             pageLines.add(size)
             pageLines.add(lineLength)
+            // This line's words, after their count.
+            pageRuns.add(lineRuns.size / 4)
+            pageRuns.addAll(lineRuns)
             raisedRuns(pageLines.size / 5 - 1, size)
         }
         resetLine()
@@ -382,5 +426,6 @@ private class LineStripper(private val onPage: (Int) -> Unit) : PDFTextStripper(
         glyphLength.clear()
         glyphSize.clear()
         glyphBase.clear()
+        lineRuns.clear()
     }
 }

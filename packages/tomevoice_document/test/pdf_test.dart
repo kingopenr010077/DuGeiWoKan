@@ -976,6 +976,66 @@ void main() {
         <int>[],
       ]);
     });
+
+    test('a line across a gutter is read as two columns, left then right', () {
+      // The extractor drew each baseline across both columns: "LEFT… RIGHT…".
+      // A line's box cannot say where the columns meet; its words can.
+      final text = StringBuffer();
+      final layout = <int>[];
+      final runs = <int>[];
+      for (var i = 0; i < 8; i++) {
+        final left = 'LEFT ${i + 1} runs down the left column.';
+        final right = 'RIGHT ${i + 1} runs down the right column.';
+        final line = '$left $right';
+        if (i > 0) text.write('\n');
+        text.write(line);
+        layout.addAll([50, 100 + i * 20, 500, 100, line.length]);
+        runs.addAll([
+          2, //
+          0, left.length, 50, 220,
+          left.length + 1, right.length, 320, 220,
+        ]);
+      }
+      final book = ingestPdfText(
+        id: 'x',
+        pages: [text.toString()],
+        layout: [layout],
+        runs: [runs],
+      );
+      final all = _texts(book).join('\n');
+      expect(all.indexOf('LEFT 1'), lessThan(all.indexOf('LEFT 2')));
+      expect(all.indexOf('LEFT 8'), lessThan(all.indexOf('RIGHT 1')));
+      expect(all.indexOf('RIGHT 1'), lessThan(all.indexOf('RIGHT 2')));
+    });
+
+    test('a picture is put among the paragraphs where it was drawn', () {
+      final p0 = _laid([
+        _at('The first page has plenty of words to read aloud here.', 50, 100, para: true),
+      ]);
+      final p1 = _laid([
+        _at('Above the picture there are words to read aloud here.', 50, 100, para: true),
+        _at('Below the picture there are more words to read aloud here.', 50, 400, para: true),
+      ]);
+      final book = ingestPdfText(
+        id: 'x',
+        pages: [p0.text, p1.text],
+        layout: [p0.layout, p1.layout],
+        images: const [
+          PdfImage(page: 1, x: 40, y: 300, w: 200, h: 120, file: '1.jpg', px: 400, py: 240),
+        ],
+      );
+      final blocks = [
+        for (final s in book.sections)
+          for (final b in s.blocks) b,
+      ];
+      final at = blocks.indexWhere((b) => b.isImage);
+      expect(at, isNonNegative);
+      expect(blocks[at].image, '1.jpg');
+      expect(blocks[at].imageWidth, 400);
+      expect(blocks[at].imageHeight, 240);
+      expect(blocks.indexWhere((b) => b.text.contains('Above')), lessThan(at));
+      expect(at, lessThan(blocks.indexWhere((b) => b.text.contains('Below'))));
+    });
   });
 }
 

@@ -109,6 +109,27 @@ class LibraryStore {
 
   Future<void> ensure() async {
     await _booksDir.create(recursive: true);
+    _sweepPdfImages();
+  }
+
+  /// Pictures written by an import that did not finish (the app was killed,
+  /// the phone ran out of room): gone an hour on, so they do not fill the
+  /// phone. A running import's folder is younger than that.
+  void _sweepPdfImages() {
+    try {
+      final cutoff = DateTime.now().subtract(const Duration(hours: 1));
+      for (final e in _booksDir.listSync()) {
+        if (e is! Directory) continue;
+        if (!e.path.split('/').last.startsWith('.pdfimg-')) continue;
+        try {
+          if (e.statSync().modified.isBefore(cutoff)) e.deleteSync(recursive: true);
+        } on Object {
+          // Left for next time.
+        }
+      }
+    } on Object {
+      // The books folder is not there yet.
+    }
   }
 
   /// The index, read from disk once and then kept here: every change is
@@ -1263,8 +1284,9 @@ class LibraryStore {
     final source = File(file.path);
     // A scan's file stays, for OCR.
     var keep = false;
-    // The EPUB a PDF was turned into, when it was: gone once imported.
-    String? converted;
+    // The pictures a PDF's pages carry, written beside the incoming file
+    // until the book's own folder is known (its id is the file's hash).
+    Directory? pdfImages;
     try {
       final head = await _head(source);
       final isPdf = head.startsWith('%PDF-') ||
@@ -1272,46 +1294,30 @@ class LibraryStore {
 
       Map<String, Object?>? pdf;
       if (isPdf) {
+        final dir = Directory('${_booksDir.path}/.pdfimg-${DateTime.now().microsecondsSinceEpoch}')
+          ..createSync(recursive: true);
+        pdfImages = dir;
         final sub = SpeechService.events.listen((e) {
           if (e['type'] == 'importProgress') {
             onProgress?.call(e['done'] as int? ?? 0, e['total'] as int? ?? 0);
           }
         });
         try {
-          pdf = await _svc.extractPdf(file.path);
+          pdf = await _svc.extractPdf(file.path, imagesDir: dir.path);
         } finally {
           await sub.cancel();
         }
       }
 
-      // A PDF with a text layer becomes an EPUB first (PdfEpub.kt): its
-      // words reflowed and its pictures among them, read and shown as a
-      // book, its voice on the line the page shows. A scan (no text to
-      // take) keeps the way it had, OCR and all. A conversion that fails
-      // leaves the PDF imported as it was.
-      var importPath = file.path;
-      var importName = file.name;
-      var importMime = file.mime;
-      Map<String, Object?>? importPdf = pdf;
-      if (pdf != null) {
-        final pages = (pdf['text'] as String? ?? '').split(String.fromCharCode(0x0C));
-        final coverage = pdfTextCoverage(pages, layout: pdfLayoutFromPlatform(pdf['layout']));
-        if (!coverage.mostlyPictures) {
-          try {
-            final made = await _svc.pdfToEpub(file.path, title: pdf['title'] as String?);
-            final path = made?['path'] as String?;
-            if (path != null && File(path).existsSync() && File(path).lengthSync() > 1024) {
-              converted = path;
-              importPath = path;
-              importName = '${file.name.replaceFirst(RegExp(r'\.pdf$', caseSensitive: false), '')}.epub';
-              importMime = 'application/epub+zip';
-              importPdf = null;
-            }
-          } on Object catch (e) {
-            debugPrint('PDF to EPUB failed: $e');
-          }
-        }
-      }
+      // A PDF with a text layer is read as a book of its own: its words
+      // reflowed (formats/pdf.dart, columns and all) and its pictures put
+      // among the paragraphs where they were drawn, so the voice reads it
+      // while the page keeps its place. A scan (no text to take) keeps the
+      // way it had, OCR and all.
+      final importPath = file.path;
+      final importName = file.name;
+      final importMime = file.mime;
+      final importPdf = pdf;
 
       final job = (
         booksDir: _booksDir.path,
@@ -1333,6 +1339,10 @@ class LibraryStore {
         throw ScannedPdf(e.message, OcrOffer(path: file.path, name: file.name, pdf: pdf, language: language));
       }
       final entry = made.entry;
+      // The pictures, into the book's own folder, where its blocks say.
+      if (pdfImages != null && pdfImages.existsSync()) {
+        _keepPdfImages(pdfImages, '${_booksDir.path}/${entry.id}');
+      }
       _forgetLayout(entry.id);
       if (made.note != null) {
         if (onScan != null) {
@@ -1380,11 +1390,13 @@ class LibraryStore {
       // scan's is kept for OCR, and goes when OCR is declined (or is swept
       // with the rest of incoming/ an hour on).
       if (!keep) await _dropIncoming(source);
-      if (converted != null) {
+      // The pictures not taken into a book (a failed import, a scan read by
+      // OCR): gone with the attempt.
+      if (pdfImages != null) {
         try {
-          await File(converted).delete();
+          if (pdfImages.existsSync()) pdfImages.deleteSync(recursive: true);
         } on Object {
-          // The cache sweeps it otherwise.
+          // The hourly sweep takes it otherwise.
         }
       }
     }
@@ -2746,21 +2758,40 @@ Future<String> _textOf(String path, RootIsolateToken? token) async {
 /// A book made from a file, and anything the reader should hear about it.
 typedef _Imported = ({LibraryEntry entry, String? note});
 
-/// A PDF from the text, bookmarks and line layout the platform read from it.
-Book _pdfBook(String id, Map<String, Object?> pdf, String? filename) {
+/// A PDF from the text, bookmarks, line layout and pictures the platform read
+/// from it. [dir] is the book's folder, where a picture's file is, and where
+/// the pictures an earlier reading kept are (pdfimages.json), for a reading
+/// that only took the words.
+Book _pdfBook(String id, Map<String, Object?> pdf, String? filename, {String? dir}) {
   final text = pdf['text'] as String? ?? '';
+  var images = pdfImagesFromPlatform(pdf['images']);
+  if (images.isEmpty && dir != null) images = _readPdfImages(dir);
   return ingestPdfText(
     id: id,
     pages: text.split(String.fromCharCode(0x0C)),
     // Every bookmark level, where lines sit (for footnotes and columns),
-    // and their raised runs (notes' marks, not said).
+    // their words (for a line across a gutter), their raised runs (notes'
+    // marks, not said), and the pictures drawn among them.
     outline: pdfOutlineFromPlatform(pdf['outline']),
     layout: pdfLayoutFromPlatform(pdf['layout']),
     raised: pdfRaisedFromPlatform(pdf['raised']),
+    runs: pdfRunsFromPlatform(pdf['runs']),
+    images: images,
     title: pdf['title'] as String?,
     author: pdf['author'] as String?,
     filename: filename,
   );
+}
+
+/// The pictures kept with the book in [dir] (pdfimages.json), or none.
+List<PdfImage> _readPdfImages(String dir) {
+  try {
+    final file = File('$dir/pdfimages.json');
+    if (!file.existsSync()) return const [];
+    return pdfImagesFromPlatform(jsonDecode(file.readAsStringSync()));
+  } on Object {
+    return const [];
+  }
 }
 
 /// What to say about a PDF whose pages are mostly pictures (a scan with a
@@ -2790,7 +2821,7 @@ Future<_Imported> _import(_ImportJob job) async {
     book = _pdfBook(id, ocr, job.name);
   } else if (pdf != null) {
     try {
-      book = _pdfBook(id, pdf, job.name);
+      book = _pdfBook(id, pdf, job.name, dir: '${job.booksDir}/$id');
     } on UnsupportedDocumentException {
       scan = true;
       book = scanPagesBook(
@@ -2819,6 +2850,12 @@ Future<_Imported> _import(_ImportJob job) async {
       File('${dir.path}/pdftext.json'),
       jsonEncode({'v': 1, 'text': pdf['text'], 'layout': pdf['layout']}),
     );
+    // The pictures, kept for a reading that takes only the words (a newer
+    // PDF reader, or the AI helpers): where they sit and the file each is.
+    final images = pdf['images'];
+    if (images is List && images.isNotEmpty) {
+      _writeWholeSync(File('${dir.path}/pdfimages.json'), jsonEncode(images));
+    }
   }
   // What OCR starts from when it is asked for (see LibraryStore.ocrOfferFor).
   if (scan) _writeWholeSync(File('${dir.path}/pdf.json'), jsonEncode(pdf));
@@ -3139,6 +3176,25 @@ void _writeImages(String dir, Uint8List source, Book book) {
 String imageFileName(String path) =>
     path.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
 
+/// Moves the pictures a PDF's import wrote in [from] into [bookDir]'s `img`,
+/// where the book's picture blocks look for them.
+void _keepPdfImages(Directory from, String bookDir) {
+  final dest = Directory('$bookDir/img')..createSync(recursive: true);
+  for (final f in from.listSync()) {
+    if (f is! File) continue;
+    try {
+      f.renameSync('${dest.path}/${f.uri.pathSegments.last}');
+    } on Object {
+      // A picture that cannot be moved is one the book does without.
+    }
+  }
+  try {
+    from.deleteSync(recursive: true);
+  } on Object {
+    // Left for the hourly sweep.
+  }
+}
+
 String? coverFileOf(String dir, Book book) {
   final cover = book.metadata.cover;
   return cover == null ? null : '$dir/img/${imageFileName(cover)}';
@@ -3298,7 +3354,7 @@ Future<({ReadingLayout layout, bool remade})> _loadLayout(_LoadJob job) async {
   final pdf = job.pdf;
   if (pdf != null) {
     try {
-      final again = _pdfBook(job.id, pdf, book?.sourceName ?? job.sourcePath);
+      final again = _pdfBook(job.id, pdf, book?.sourceName ?? job.sourcePath, dir: dir);
       before ??= book;
       book = again;
       _writeParsed(dir, again);

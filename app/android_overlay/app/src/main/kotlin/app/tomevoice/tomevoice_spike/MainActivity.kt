@@ -228,7 +228,11 @@ class MainActivity : FlutterActivity() {
                     result.success(pendingShare)
                     pendingShare = null
                 }
-                "extractPdf" -> extractPdf(call.argument<String>("path"), result)
+                "extractPdf" -> extractPdf(
+                    call.argument<String>("path"),
+                    call.argument<String>("imagesDir"),
+                    result
+                )
                 // A PDF with a text layer, as an EPUB: text and pictures
                 // laid out by the reader (PdfEpub.kt).
                 "pdfToEpub" -> {
@@ -1457,7 +1461,7 @@ class MainActivity : FlutterActivity() {
         return uri.lastPathSegment?.substringAfterLast('/')
     }
 
-    private fun extractPdf(path: String?, result: MethodChannel.Result) {
+    private fun extractPdf(path: String?, imagesDir: String?, result: MethodChannel.Result) {
         if (path.isNullOrBlank()) {
             result.error("NO_FILE", "No PDF path", null)
             return
@@ -1470,7 +1474,11 @@ class MainActivity : FlutterActivity() {
             android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND)
             try {
                 var lastReport = 0L
-                val out = PdfText.extract(this, path) { done, total ->
+                val out = PdfText.extract(
+                    this,
+                    path,
+                    imagesDir?.takeIf { it.isNotBlank() }?.let { java.io.File(it) }
+                ) { done, total ->
                     val now = System.currentTimeMillis()
                     if (now - lastReport > 250 || done == total) {
                         lastReport = now

@@ -29,7 +29,10 @@ const pdfParagraphMark = '\u2029';
 /// single letter or in a sum, "mc²", "50 m²", is said: only a note's mark
 /// is not; 9: the same words, and every line's place kept beside the book
 /// (pdftext.json), so a page can mark the sentence being read on it).
-const pdfParserVersion = 9;
+/// 10: the words of a line, so a line across a gutter is two columns and not
+/// one ("LEFT… RIGHT…"), and the pictures a page carries put among the
+/// paragraphs, where they were drawn.
+const pdfParserVersion = 10;
 
 /// One outline (bookmark) entry: a title and the 0-based page it points at.
 typedef PdfOutlineEntry = ({String title, int page});
@@ -71,6 +74,68 @@ List<List<int>>? pdfLayoutFromPlatform(Object? raw) {
                   if (v is int) v,
             ],
   ];
+}
+
+/// The platform's words ("runs": one list of numbers per page, a count then
+/// four numbers for each word, see PdfText.kt) as [bookFromPdfText] takes
+/// them; null when there are none, as from an older extraction.
+List<List<int>>? pdfRunsFromPlatform(Object? raw) => pdfLayoutFromPlatform(raw);
+
+/// A picture a PDF's page carries: where it sits on the page, in top-down
+/// points, and the file the platform wrote it to.
+class PdfImage {
+  const PdfImage({
+    required this.page,
+    required this.x,
+    required this.y,
+    required this.w,
+    required this.h,
+    required this.file,
+    required this.px,
+    required this.py,
+  });
+
+  final int page;
+  final double x;
+  final double y;
+  final double w;
+  final double h;
+
+  /// The file's name, as written beside the book (`1.jpg`).
+  final String file;
+
+  /// The picture's size in pixels, for the reader to keep its place.
+  final int px;
+  final int py;
+}
+
+/// The platform's pictures ("images": maps of page, x, y, w, h, file, px,
+/// py, see PdfImages.kt) as [bookFromPdfText] takes them.
+List<PdfImage> pdfImagesFromPlatform(Object? raw) {
+  if (raw is! List) return const [];
+  final out = <PdfImage>[];
+  for (final e in raw) {
+    if (e is! Map) continue;
+    final page = e['page'];
+    final file = e['file'];
+    if (page is! int || file is! String || file.isEmpty) continue;
+    double d(Object? v) => v is num ? v.toDouble() : 0;
+    final w = d(e['w']), h = d(e['h']);
+    if (w <= 0 || h <= 0) continue;
+    final px = e['px'] is num ? (e['px'] as num).toInt() : 0;
+    final py = e['py'] is num ? (e['py'] as num).toInt() : 0;
+    out.add(PdfImage(
+      page: page,
+      x: d(e['x']),
+      y: d(e['y']),
+      w: w,
+      h: h,
+      file: file,
+      px: px > 0 ? px : 1,
+      py: py > 0 ? py : 1,
+    ));
+  }
+  return out;
 }
 
 /// Nested bookmarks as one list of chapters.
@@ -216,6 +281,8 @@ Book bookFromPdfText({
   List<PdfOutlineEntry> outline = const [],
   List<List<int>>? layout,
   List<List<int>>? raised,
+  List<List<int>>? runs,
+  List<PdfImage> images = const [],
   String? title,
   String? author,
   String? filename,
@@ -234,6 +301,7 @@ Book bookFromPdfText({
         pages[p],
         layout != null && p < layout.length ? layout[p] : null,
         raised != null && p < raised.length ? raised[p] : null,
+        runs != null && p < runs.length ? runs[p] : null,
       )),
   ];
   final body = _bodySize(lines);
@@ -297,7 +365,7 @@ Book bookFromPdfText({
   // to the next page.
   var waiting = <_Para>[];
   void close() {
-    if (open != null) paras.add(_Para(open!.page, joinWrappedLines(open!.marked)));
+    if (open != null) paras.add(_Para(open!.page, joinWrappedLines(open!.marked), y: open!.y));
     open = null;
     paras.addAll(waiting);
     waiting = [];
@@ -324,12 +392,14 @@ Book bookFromPdfText({
       if (contents) {
         paras.add(_Para(p, joinWrappedLines([for (final l in group) l.marked]), role: BlockRole.paragraph));
       } else {
-        open = _Open(p)..add(group);
+        open = _Open(p, group.first.box?.y ?? 0)..add(group);
       }
     }
     waiting.addAll([for (final n in notes[p]) _Para(p, n, role: BlockRole.footnote)]);
   }
   close();
+  // The pictures, where they were drawn: among the paragraphs of their page.
+  if (images.isNotEmpty) _putImages(paras, images);
 
   // The platform ends every page with a page break: the empty string after
   // the last one is not a page.
@@ -345,6 +415,7 @@ Book bookFromPdfText({
           ? named
           : (titleFromFilename(filename) ?? (source == SourceKind.djvu ? 'Untitled DjVu' : 'Untitled PDF')),
       authors: (author ?? '').trim().isEmpty ? const [] : [author!.trim()],
+      cover: _coverOf(images),
     ),
     sections: chapters.isNotEmpty
         ? _sectionsFromOutline(paras, chapters)
@@ -449,10 +520,14 @@ int _letterCount(List<List<_Line>> lines, List<Set<int>> furniture) {
 /// top, its width and its font size.
 typedef _Box = ({double x, double y, double w, double size});
 
+/// One word of a line: where its text starts and ends in [raw], and where it
+/// sits (x, width).
+typedef _Run = ({int start, int end, double x, double w});
+
 /// One line of a page, which of the extractor's paragraphs it is in, and
 /// where it sits when the platform said.
 class _Line {
-  const _Line(this.text, this.para, [this.box, this.raised = const [], String? raw, String? marked])
+  const _Line(this.text, this.para, [this.box, this.raised = const [], String? raw, String? marked, this.runs = const [], this.column = false])
       : raw = raw ?? text,
         marked = marked ?? text;
   final String text;
@@ -464,6 +539,16 @@ class _Line {
   final String raw;
   final List<({int start, int end})> raised;
 
+  /// The line's words, where each sits, as the platform gave them: a line
+  /// that runs across a gutter is two columns set on one baseline, and its
+  /// words are the only way to tell where one ends and the next begins.
+  final List<_Run> runs;
+
+  /// Set on a line split off a wider one at a gutter (see [_splitColumns]):
+  /// a page with any such line is set in columns, and its paragraphs are
+  /// found from where its lines end.
+  final bool column;
+
   /// [text] with the marks of notes in it set silent ("Michaelmas,¹"): what
   /// the paragraph is made of, once [withNotes] has told the marks.
   /// Everything that looks at lines (running heads, page numbers, sentence
@@ -474,18 +559,28 @@ class _Line {
   /// page with the notes numbered [notes] at its foot.
   _Line withNotes(Set<int> notes) => raised.isEmpty
       ? this
-      : _Line(text, para, box, raised, raw, _readable(_withSilentMarks(raw, raised, notes)));
+      : _Line(text, para, box, raised, raw, _readable(_withSilentMarks(raw, raised, notes)), runs, column);
 }
 
 /// A paragraph of the reflowed text and the page it starts on.
 class _Para {
-  const _Para(this.page, this.text, {this.role});
+  const _Para(this.page, this.text,
+      {this.role, this.y = 0, this.image, this.imageWidth, this.imageHeight});
   final int page;
   final String text;
 
+  /// Where its first line sits on [page] (top-down points), for a picture to
+  /// be put before or after it.
+  final double y;
+
   /// Set when the role is already known (a footnote, a line of a contents
-  /// page); otherwise a chapter line is a heading.
+  /// page, a picture); otherwise a chapter line is a heading.
   final BlockRole? role;
+
+  /// For a picture: its file beside the book, and its size in pixels.
+  final String? image;
+  final int? imageWidth;
+  final int? imageHeight;
 }
 
 /// Numbers per line in the platform's layout (see PdfText.kt): x, baseline y
@@ -494,9 +589,11 @@ class _Para {
 const _perLine = 5;
 
 /// The page's lines as the extractor wrote them; a paragraph starts at each
-/// paragraph mark. [layout], when given, says where each line sits, and
-/// [raised] which of their runs are set smaller and raised.
-List<_Line> _linesOf(String page, List<int>? layout, [List<int>? raised]) {
+/// paragraph mark. [layout], when given, says where each line sits, [raised]
+/// which of their runs are set smaller and raised, and [words] where each
+/// line's words sit (see PdfText.kt). A line across a gutter is split into
+/// the two columns it sets on one baseline.
+List<_Line> _linesOf(String page, List<int>? layout, [List<int>? raised, List<int>? words]) {
   final raw = <({String text, int para})>[];
   final chunks = page.split(pdfParagraphMark);
   for (var c = 0; c < chunks.length; c++) {
@@ -518,6 +615,36 @@ List<_Line> _linesOf(String page, List<int>? layout, [List<int>? raised]) {
       (runs[raised[k]] ??= []).add((start: raised[k + 1], end: raised[k + 1] + raised[k + 2]));
     }
   }
+  // The words too: a count, then four numbers each, for every line.
+  final wordAt = <int, List<_Run>>{};
+  if (placed && words != null && words.isNotEmpty) {
+    var i = 0;
+    var line = 0;
+    var ok = true;
+    while (i < words.length && line < raw.length) {
+      final n = words[i++];
+      if (n < 0 || i + n * 4 > words.length) {
+        ok = false;
+        break;
+      }
+      final list = <_Run>[];
+      for (var k = 0; k < n; k++) {
+        final start = words[i], length = words[i + 1];
+        if (start >= 0 && length > 0) {
+          list.add((
+            start: start,
+            end: start + length,
+            x: words[i + 2].toDouble(),
+            w: words[i + 3].toDouble(),
+          ));
+        }
+        i += 4;
+      }
+      if (list.isNotEmpty) wordAt[line] = list;
+      line++;
+    }
+    if (!ok || line != raw.length) wordAt.clear();
+  }
   final out = <_Line>[];
   for (var i = 0; i < raw.length; i++) {
     final t = _readable(raw[i].text);
@@ -536,9 +663,108 @@ List<_Line> _linesOf(String page, List<int>? layout, [List<int>? raised]) {
           : null,
       runs[i] ?? const [],
       raw[i].text,
+      null,
+      wordAt[i] ?? const [],
     ));
   }
+  return _splitColumns(out);
+}
+
+/// The page's lines with those that run across a gutter split into their two
+/// columns. A PDF drawn column by column already reads in order; one drawn
+/// line by line ("LEFT… RIGHT…" on every baseline) reads as a jumble, and a
+/// line's single box cannot say where the columns meet. Its words can: a
+/// gutter is a place, down the page, where many lines have a wide gap.
+List<_Line> _splitColumns(List<_Line> lines) {
+  final gutter = _gutter(lines);
+  if (gutter == null) return lines;
+  final out = <_Line>[];
+  for (final l in lines) {
+    out.addAll(_splitLine(l, gutter));
+  }
   return out;
+}
+
+/// Where the page's columns meet: the x of the wide gap most of its lines
+/// have, or null when it is set in one column. A gutter takes a gap of an em
+/// or more (a word space is a quarter of one), and a third of the lines with
+/// words on both sides of it.
+double? _gutter(List<_Line> lines) {
+  final seen = <int, Map<int, double>>{};
+  var withWords = 0;
+  for (var i = 0; i < lines.length; i++) {
+    final l = lines[i];
+    final box = l.box;
+    if (box == null || l.runs.length < 2) continue;
+    withWords++;
+    final em = box.size > 0 ? box.size : 10.0;
+    for (var k = 1; k < l.runs.length; k++) {
+      final a = l.runs[k - 1], b = l.runs[k];
+      final gap = b.x - (a.x + a.w);
+      if (gap < em) continue;
+      final mid = ((a.x + a.w) + b.x) / 2;
+      (seen[(mid / 4).round()] ??= <int, double>{})[i] = b.x;
+    }
+  }
+  if (withWords < 4) return null;
+  final need = math.max(3, (withWords * 0.35).ceil());
+  int? best;
+  var most = 0;
+  seen.forEach((bucket, who) {
+    if (who.length > most) {
+      most = who.length;
+      best = bucket;
+    }
+  });
+  if (best == null || most < need) return null;
+  final bucket = best!;
+  // A column starts where it starts: its lines' first words line up. A
+  // contents page's dot leaders leave a wide gap too, but its page numbers
+  // end at the margin, not start there, and their left edges scatter.
+  final starts = seen[bucket]!.values.toList()..sort();
+  final median = starts[starts.length ~/ 2];
+  final lined = starts.where((x) => (x - median).abs() <= 6).length;
+  if (lined * 10 < starts.length * 7) return null;
+  return bucket * 4.0;
+}
+
+/// [line] cut at [gutter] into the columns it holds, when its words leave a
+/// gap there; otherwise the line as it is.
+List<_Line> _splitLine(_Line line, double gutter) {
+  final box = line.box;
+  if (box == null || line.runs.length < 2) return [line];
+  final em = box.size > 0 ? box.size : 10.0;
+  final left = <_Run>[], right = <_Run>[];
+  for (final r in line.runs) {
+    if (r.x + r.w <= gutter + 1) {
+      left.add(r);
+    } else if (r.x >= gutter - 1) {
+      right.add(r);
+    } else {
+      return [line]; // A word across the gutter: not a split line.
+    }
+  }
+  if (left.isEmpty || right.isEmpty) return [line];
+  if (right.first.x - (left.last.x + left.last.w) < em) return [line];
+  final cut = right.first.start;
+  if (cut <= 0 || cut >= line.raw.length) return [line];
+  final leftRaw = line.raw.substring(0, cut);
+  final rightRaw = line.raw.substring(cut);
+  final leftText = _readable(leftRaw);
+  final rightText = _readable(rightRaw);
+  if (leftText.isEmpty || rightText.isEmpty) return [line];
+  List<({int start, int end})> inside(int from, int to) => [
+        for (final r in line.raised)
+          if (r.start >= from && r.end <= to) (start: r.start - from, end: r.end - from),
+      ];
+  final leftWidth = (left.last.x + left.last.w) - box.x;
+  final rightWidth = (right.last.x + right.last.w) - right.first.x;
+  return [
+    _Line(leftText, line.para, (x: box.x, y: box.y, w: leftWidth, size: box.size), inside(0, cut), leftRaw,
+        null, left, true),
+    _Line(rightText, line.para, (x: right.first.x, y: box.y, w: rightWidth, size: box.size), inside(cut, line.raw.length),
+        rightRaw, null, right, true),
+  ];
 }
 
 /// [line] without what is never text. Fonts without a proper Unicode map
@@ -777,20 +1003,42 @@ final _noteMark = RegExp(
 }
 
 /// The page's paragraphs as groups of lines: the lines of each of the
-/// extractor's paragraphs, or one line each when [lineByLine].
+/// extractor's paragraphs, or one line each when [lineByLine]. On a page set
+/// in columns the extractor's paragraphs say little (a line across the
+/// gutter ran two of them together), so a line that stops short of its
+/// column's edge ends one there, as a justified line only does at a
+/// paragraph's end.
 List<List<_Line>> _paragraphs(List<_Line> lines, {required bool lineByLine}) {
+  final columns = lines.any((l) => l.column);
   final out = <List<_Line>>[];
   for (var i = 0; i < lines.length; i++) {
     if (i == 0 ||
         lineByLine ||
         lines[i].para != lines[i - 1].para ||
         _indentedStart(lines, i) ||
-        _sizeChanges(lines, i)) {
+        _sizeChanges(lines, i) ||
+        (columns && _endsShort(lines, i))) {
       out.add([]);
     }
     out.last.add(lines[i]);
   }
   return out;
+}
+
+/// Whether line [i] follows one that stopped short of the column's right
+/// edge: a paragraph's last line. The edge is the furthest right any line
+/// set at the same margin reaches.
+bool _endsShort(List<_Line> lines, int i) {
+  final prev = lines[i - 1].box;
+  if (prev == null || prev.size <= 0) return false;
+  final em = prev.size;
+  var edge = prev.x + prev.w;
+  for (final l in lines) {
+    final b = l.box;
+    if (b == null || (b.x - prev.x).abs() > 2 * em) continue;
+    edge = math.max(edge, b.x + b.w);
+  }
+  return prev.x + prev.w < edge - 1.5 * em;
 }
 
 /// Whether line [i] is set in another size than the line before it: a
@@ -871,8 +1119,11 @@ final _endsSentence = RegExp('[.!?…।:;"”’\')\\]]\$');
 /// The paragraph being reflowed: the page it starts on, and its lines so far,
 /// as they read and with notes' marks set silent (see [_Line.marked]).
 class _Open {
-  _Open(this.page);
+  _Open(this.page, [this.y = 0]);
   final int page;
+
+  /// Where its first line sits on the page, for a picture to go before it.
+  final double y;
   final lines = <String>[];
   final marked = <String>[];
   var _length = -1;
@@ -1189,13 +1440,67 @@ bool _looksLikeHeading(String text) =>
     text.length <= 80 && !RegExp(r'[.!?,;:।]$').hasMatch(text) && looksLikeChapterLine(text);
 
 /// Blocks remember the page they start on, for the page view.
-Block _block(_Para p, {bool heading = false}) => makeBlock(
-      role: heading
-          ? BlockRole.heading
-          : p.role ?? (_looksLikeHeading(p.text) ? BlockRole.heading : BlockRole.paragraph),
-      text: p.text,
-      anchor: PageAnchor(p.page),
+Block _block(_Para p, {bool heading = false}) {
+  final block = makeBlock(
+    role: heading
+        ? BlockRole.heading
+        : p.role ?? (_looksLikeHeading(p.text) ? BlockRole.heading : BlockRole.paragraph),
+    text: p.text,
+    anchor: PageAnchor(p.page),
+    image: p.image,
+  );
+  final w = p.imageWidth, h = p.imageHeight;
+  return w == null || h == null ? block : block.withImageSize(w, h);
+}
+
+/// Puts [images] among [paras], each before the first paragraph that starts
+/// after it on its page (or on a later one): a picture above a paragraph's
+/// first line stays above it, and one below it follows the paragraph it
+/// sits under, even when that paragraph runs on to the next page.
+void _putImages(List<_Para> paras, List<PdfImage> images) {
+  final sorted = [...images]..sort((a, b) {
+      final byPage = a.page.compareTo(b.page);
+      return byPage != 0 ? byPage : a.y.compareTo(b.y);
+    });
+  final out = <_Para>[];
+  var k = 0;
+  for (final p in paras) {
+    while (k < sorted.length &&
+        (sorted[k].page < p.page || (sorted[k].page == p.page && sorted[k].y < p.y))) {
+      out.add(_picture(sorted[k]));
+      k++;
+    }
+    out.add(p);
+  }
+  while (k < sorted.length) {
+    out.add(_picture(sorted[k]));
+    k++;
+  }
+  paras
+    ..clear()
+    ..addAll(out);
+}
+
+/// A picture as a paragraph of its own, shown where it was drawn.
+_Para _picture(PdfImage img) => _Para(
+      img.page,
+      '',
+      role: BlockRole.figure,
+      y: img.y,
+      image: img.file,
+      imageWidth: img.px,
+      imageHeight: img.py,
     );
+
+/// The book's cover: its biggest picture, if it is big enough to be one.
+String? _coverOf(List<PdfImage> images) {
+  PdfImage? best;
+  for (final i in images) {
+    if (i.px < 200 || i.py < 200) continue;
+    if (best == null || i.px * i.py > best.px * best.py) best = i;
+  }
+  return best?.file;
+}
 
 /// Chapters from the outline. A chapter starts at its title when the title is
 /// printed on its page, so several chapters can share a page and one can
