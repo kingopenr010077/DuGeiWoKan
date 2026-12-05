@@ -525,10 +525,32 @@ String joinWrappedLines(List<String> lines) {
     }
     parts.add(l);
   }
+  // Chinese and Japanese are set without word spaces: a line that ends in a
+  // wide character joins the next with nothing between them. Latin, Cyrillic
+  // and Greek words keep the space the wrap stood for.
+  final out = StringBuffer();
+  for (var i = 0; i < parts.length; i++) {
+    if (i > 0) {
+      final a = parts[i - 1], b = parts[i];
+      final glued = _wideUnit(a.codeUnitAt(a.length - 1)) &&
+          _wideUnit(b.codeUnitAt(0));
+      if (!glued) out.write(' ');
+    }
+    out.write(parts[i]);
+  }
   return collapseWhitespace(
-    parts.join(' ').replaceAll(String.fromCharCode(_softHyphen), ''),
+    out.toString().replaceAll(String.fromCharCode(_softHyphen), ''),
   );
 }
+
+/// A character set without spaces between words: Han, kana, hangul and the
+/// fullwidth forms around them.
+bool _wideUnit(int c) =>
+    (c >= 0x2E80 && c <= 0x9FFF) ||
+    (c >= 0xAC00 && c <= 0xD7AF) ||
+    (c >= 0xF900 && c <= 0xFAFF) ||
+    (c >= 0xFE30 && c <= 0xFE4F) ||
+    (c >= 0xFF00 && c <= 0xFF60);
 
 const _softHyphen = 0xAD;
 final _lowerFirst = RegExp(r'^\p{Ll}', unicode: true);

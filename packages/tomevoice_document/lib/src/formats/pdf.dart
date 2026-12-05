@@ -561,6 +561,12 @@ class _Line {
   /// ends) looks at [text].
   final String marked;
 
+  /// This line, marked as one of a page set in columns: the extractor split
+  /// the page at its gutter already, and only the line's place says so.
+  _Line asColumn() => column
+      ? this
+      : _Line(text, para, box, raised, raw, marked, runs, true);
+
   /// This line with its raised runs that are notes' marks set silent, on a
   /// page with the notes numbered [notes] at its foot.
   _Line withNotes(Set<int> notes) => raised.isEmpty
@@ -682,6 +688,10 @@ List<_Line> _linesOf(String page, List<int>? layout, [List<int>? raised, List<in
 /// line's single box cannot say where the columns meet. Its words can: a
 /// gutter is a place, down the page, where many lines have a wide gap.
 List<_Line> _splitColumns(List<_Line> lines) {
+  // A table sets three or more cells on a baseline: its rows came from the
+  // extractor in reading order already, and cutting them at their first wide
+  // gap would read the columns one after another.
+  if (_tableLike(lines)) return lines;
   final gutter = _gutter(lines);
   if (gutter == null) return lines;
   final out = <_Line>[];
@@ -689,6 +699,26 @@ List<_Line> _splitColumns(List<_Line> lines) {
     out.addAll(_splitLine(l, gutter));
   }
   return out;
+}
+
+/// Whether the page's lines carry two or more wide gaps each, as a table's
+/// rows do: cells side by side, not two columns of prose.
+bool _tableLike(List<_Line> lines) {
+  final counts = <int>[];
+  for (final l in lines) {
+    final box = l.box;
+    if (box == null || l.runs.length < 3) continue;
+    final em = box.size > 0 ? box.size : 10.0;
+    var gaps = 0;
+    for (var k = 1; k < l.runs.length; k++) {
+      final a = l.runs[k - 1], b = l.runs[k];
+      if (b.x - (a.x + a.w) >= em * _gutterEm) gaps++;
+    }
+    counts.add(gaps);
+  }
+  if (counts.length < 4) return false;
+  counts.sort();
+  return counts[counts.length ~/ 2] >= 2;
 }
 
 /// Where the page's columns meet: the x of the wide gap most of its lines
@@ -944,8 +974,10 @@ List<_Line> _readingOrder(List<_Line> lines) {
   final out = <_Line>[];
   final band = (left: <int>[], right: <int>[]);
   void flush() {
-    for (final side in [band.left..sort(), band.right..sort()]) {
-      out.addAll(side.map((i) => lines[i]));
+    // The bands were filled top to bottom; keep that order. A page drawn out
+    // of order (a header written after the text) must still read by place.
+    for (final side in [band.left, band.right]) {
+      out.addAll(side.map((i) => lines[i].asColumn()));
       side.clear();
     }
   }
@@ -1018,10 +1050,16 @@ List<List<_Line>> _paragraphs(List<_Line> lines, {required bool lineByLine}) {
   final columns = lines.any((l) => l.column);
   final out = <List<_Line>>[];
   for (var i = 0; i < lines.length; i++) {
+    final indent = i > 0 && _indentedStart(lines, i);
+    // PDFBox writes its paragraph mark at the first line *after* an indented
+    // one: the mark is the extractor catching up, not a new paragraph.
+    final afterIndent = i > 1 && _indentedStart(lines, i - 1);
+    final paraChange =
+        i > 0 && lines[i].para != lines[i - 1].para && !afterIndent;
     if (i == 0 ||
         lineByLine ||
-        lines[i].para != lines[i - 1].para ||
-        _indentedStart(lines, i) ||
+        paraChange ||
+        indent ||
         _sizeChanges(lines, i) ||
         (columns && _endsShort(lines, i))) {
       out.add([]);
@@ -1032,18 +1070,22 @@ List<List<_Line>> _paragraphs(List<_Line> lines, {required bool lineByLine}) {
 }
 
 /// Whether line [i] follows one that stopped short of the column's right
-/// edge: a paragraph's last line. The edge is the furthest right any line
-/// set at the same margin reaches.
+/// edge: a paragraph's last line. The edge is where most lines set at the
+/// same margin reach — not the furthest line, which may be a standfirst or a
+/// subtitle over columns narrower than itself.
 bool _endsShort(List<_Line> lines, int i) {
   final prev = lines[i - 1].box;
   if (prev == null || prev.size <= 0) return false;
   final em = prev.size;
-  var edge = prev.x + prev.w;
+  final ends = <double>[];
   for (final l in lines) {
     final b = l.box;
     if (b == null || (b.x - prev.x).abs() > 2 * em) continue;
-    edge = math.max(edge, b.x + b.w);
+    ends.add(b.x + b.w);
   }
+  if (ends.isEmpty) return false;
+  ends.sort();
+  final edge = ends[(ends.length * 3) ~/ 4];
   return prev.x + prev.w < edge - 1.5 * em;
 }
 
@@ -1120,7 +1162,7 @@ bool _indentedStart(List<_Line> lines, int i) {
 /// clause that what is set in under it follows from ("addressed her with:"
 /// over "'I hope Mr. Bingley will like it, Lizzy.'"), as a paragraph that
 /// runs on to the next page is ended (see [_continues]).
-final _endsSentence = RegExp('[.!?…।:;"”’\')\\]]\$');
+final _endsSentence = RegExp('[.!?…।。！？｡:：;；"”’\'」』）】)\\]]\$');
 
 /// The paragraph being reflowed: the page it starts on, and its lines so far,
 /// as they read and with notes' marks set silent (see [_Line.marked]).
@@ -1421,7 +1463,10 @@ bool _isContentsPage(List<_Line> page) {
 
 /// Does [next] carry on the paragraph that [prev] started?
 bool _continues(_Open prev, String next) {
-  if (RegExp(r'[.!?।…"”’:;)\]]$').hasMatch(prev.lines.last)) return false;
+  if (_endsSentence.hasMatch(prev.lines.last)) return false;
+  // A picture's caption starts with its number ("图 2 …", "Figure 3 …"):
+  // it belongs to the picture, not to the sentence above it.
+  if (_captionStart.hasMatch(next)) return false;
   final length = prev.length;
   // A chapter line is never longer than 90 characters.
   if (looksLikeChapterLine(next) ||
@@ -1432,6 +1477,12 @@ bool _continues(_Open prev, String next) {
   // A short line before a capital is a title, or a line of verse.
   return length >= 40;
 }
+
+/// The start of a picture or table caption: its label and number.
+final _captionStart = RegExp(
+  r'^(图|圖|表|Figure|Fig\.?|Table)\s*[0-9IVXivx一二三四五六七八九十]',
+  unicode: true,
+);
 
 /// Lower case in any script that has it: "word" and "слово" both run on.
 final _lowerFirst = RegExp(r'^\p{Ll}', unicode: true);
