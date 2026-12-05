@@ -5,6 +5,7 @@
 // at a chapter's end, never with the voice, and never started by itself
 // with TalkBack on.
 
+import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -25,7 +26,7 @@ import 'package:tomevoice_spike/page_tone.dart';
 import 'package:tomevoice_spike/paged_view.dart';
 import 'package:tomevoice_spike/pages_view.dart';
 import 'package:tomevoice_spike/prefs.dart';
-import 'package:tomevoice_spike/reader_chrome.dart' show ReaderTopBar;
+import 'package:tomevoice_spike/reader_chrome.dart' show BackToReadingPill, ReaderTopBar;
 import 'package:tomevoice_spike/reader_player_bar.dart';
 import 'package:tomevoice_spike/reader_screen.dart';
 import 'package:tomevoice_spike/settings_screen.dart';
@@ -703,6 +704,66 @@ void main() {
       expect(waitLabel(90), '1 min 30 s');
       expect(waitLabel(120), '2 min');
       auto.dispose();
+    });
+  });
+
+  group('coming back to the voice', () {
+    /// Whether the page has left the sentence being read.
+    bool away(WidgetTester tester) =>
+        tester.widget<BackToReadingPill>(find.byType(BackToReadingPill)).detached.value;
+
+    testWidgets('a look around comes back after the spell with no touch, and a touch begins it again',
+        (tester) async {
+      ListeningPrefs.memory.autoBackSeconds = 10;
+      await open(tester, short(paragraphs: 40));
+      await tester.tap(find.byTooltip('Play'));
+      await tester.pump(const Duration(milliseconds: 100));
+      final list = find.byType(ScrollablePositionedList);
+      await tester.drag(list, const Offset(0, -900));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(away(tester), isTrue);
+
+      await tester.pump(const Duration(seconds: 9));
+      expect(away(tester), isTrue, reason: 'the spell is not over yet');
+      // A tap anywhere on the page begins the spell again.
+      await tester.tapAt(tester.getCenter(list));
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(seconds: 9));
+      expect(away(tester), isTrue, reason: 'the touch began it again');
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(away(tester), isFalse, reason: 'back at the sentence being read');
+      await finish(tester);
+    });
+
+    testWidgets('turned off in the settings, a look around stays where it is', (tester) async {
+      ListeningPrefs.memory
+        ..autoBackToReading = false
+        ..autoBackSeconds = 10;
+      await open(tester, short(paragraphs: 40));
+      await tester.tap(find.byTooltip('Play'));
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.drag(find.byType(ScrollablePositionedList), const Offset(0, -900));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(away(tester), isTrue);
+      await tester.pump(const Duration(seconds: 30));
+      expect(away(tester), isTrue, reason: 'not asked for');
+      await finish(tester);
+    });
+
+    test('the spell is kept, from ten seconds to two minutes, and off is kept', () {
+      final d = ListeningPrefs();
+      expect(d.autoBackToReading, isTrue);
+      expect(d.autoBackSeconds, 38);
+      expect(d.toJson().containsKey('autoBack'), isFalse, reason: 'a default writes nothing');
+      d
+        ..autoBackToReading = false
+        ..autoBackSeconds = 90;
+      final back = ListeningPrefs.fromJson(jsonDecode(jsonEncode(d.toJson())) as Map<String, Object?>);
+      expect(back.autoBackToReading, isFalse);
+      expect(back.autoBackSeconds, 90);
+      expect(ListeningPrefs.fromJson(const {'autoBackSeconds': 5}).autoBackSeconds, 10);
+      expect(ListeningPrefs.fromJson(const {'autoBackSeconds': 600}).autoBackSeconds, 120);
     });
   });
 }

@@ -490,6 +490,13 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
   Timer? _backTimer;
   Timer? _insetsTimer;
 
+  /// Coming back to the voice: while the reader looks around, a spell with
+  /// no touch on the page sends it back to the sentence being read (see
+  /// [ListeningPrefs.autoBackToReading]). The spell is counted in the
+  /// ticker's seconds, so a touch starts it again from nothing.
+  Timer? _returnTick;
+  int _idleTicks = 0;
+
   /// The chapter at the top of the screen. While the reader looks around
   /// (detached), the top bar names it instead of the one being read.
   late final _viewChapter = ValueNotifier<int>(_l.chapterOfUnit(_cursor.value));
@@ -608,6 +615,7 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
     BackgroundReading.current.addListener(_voiceMoved);
     _player.word.addListener(_onWord);
     _cursor.addListener(_chapterEnd);
+    _detached.addListener(_onLookAway);
     MarkStore.instance.changes.addListener(_onMarks);
     _onMarks();
     _positions.itemPositions.addListener(_onPositions);
@@ -915,6 +923,7 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
     }
     _layoutKey = _layoutOf(_prefs);
     _applyReadingMode();
+    _watchReturn();
     setState(() {});
   }
 
@@ -958,6 +967,46 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
   /// around, the place kept: while the voice reads or waits paused, and in
   /// any book read aloud before. Only "从这里读" moves the place then.
   bool get _looking => _listening || _reader.listened;
+
+  /// Anything the finger does on the page: a look around, and it goes on.
+  void _poked() {
+    _idleTicks = 0;
+    _watchReturn();
+  }
+
+  /// Looking around while a voice reads, watch for the spell with no touch
+  /// after which the page goes back to the sentence being read.
+  void _watchReturn() {
+    if (!mounted || !_prefs.autoBackToReading || !_detached.value) return;
+    _returnTick ??= Timer.periodic(const Duration(seconds: 1), (_) => _returnIfIdle());
+  }
+
+  /// A look around begun or ended (see [ReaderController.detached]).
+  void _onLookAway() {
+    if (_detached.value) {
+      _poked();
+    } else {
+      _returnTick?.cancel();
+      _returnTick = null;
+    }
+  }
+
+  void _returnIfIdle() {
+    if (!mounted || !_detached.value || !_prefs.autoBackToReading) {
+      _returnTick?.cancel();
+      _returnTick = null;
+      return;
+    }
+    // A voice not reading (yet): no place to go back to.
+    if (!_looking) return;
+    // A finger still on the page: not an idle spell, however long it stays.
+    if (_touches > 0) return;
+    if (++_idleTicks < _prefs.autoBackSeconds) return;
+    _idleTicks = 0;
+    _returnTick?.cancel();
+    _returnTick = null;
+    _reader.follow(force: true);
+  }
 
   /// Full screen and the volume keys, as the prefs and the moment ask. The
   /// keys turn pages only while nothing is read aloud: then they are for
@@ -1014,6 +1063,8 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
     _eyesTimer?.cancel();
     _backTimer?.cancel();
     _insetsTimer?.cancel();
+    _returnTick?.cancel();
+    _detached.removeListener(_onLookAway);
     _peopleTimer?.cancel();
     _autoWait?.cancel();
     _autoPage?.cancel();
@@ -1319,13 +1370,17 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
     // The page following the voice is no fling: a tap then is a tap for
     // the bars, not one taken up by stopping it.
     if (n is ScrollUpdateNotification && !_programmaticScroll) _lastMove = DateTime.now();
-    if (n is ScrollUpdateNotification && n.dragDetails != null) _reader.lastScroll = DateTime.now();
+    if (n is ScrollUpdateNotification && n.dragDetails != null) {
+      _reader.lastScroll = DateTime.now();
+      _poked();
+    }
     // For auto-scroll: whether the book's end is reached, and the page
     // scrolled by hand (it holds it, and goes on after).
     if (n is ScrollUpdateNotification || n is ScrollEndNotification) _atListEnd = n.metrics.extentAfter < 1;
     if (n is ScrollStartNotification && n.dragDetails != null) {
       _scrollingByHand = true;
       _autoHalt();
+      _poked();
     }
     if (n is ScrollEndNotification) {
       _scrollingByHand = false;
@@ -2343,7 +2398,11 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
         if (!didPop) setState(() => _hits = const []);
       },
       child: Scaffold(
-      body: _ground(
+      body: Listener(
+        behavior: HitTestBehavior.translucent,
+        // Any touch on the page is a look around going on, even on the bars.
+        onPointerDown: (_) => _poked(),
+        child: _ground(
         context,
         HeldSafeArea(
           insets: insets,
@@ -2417,6 +2476,7 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
                   ],
                 ),
         ),
+      ),
       ),
       ),
       ),
@@ -2524,6 +2584,7 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
   Widget _pdfPages({EdgeInsets inset = EdgeInsets.zero}) => NotificationListener<ScrollUpdateNotification>(
         onNotification: (n) {
           _lastMove = DateTime.now();
+          if (n.dragDetails != null) _poked();
           return false;
         },
         child: Listener(
@@ -3538,6 +3599,7 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
   /// around while listening, and the place moved there while reading.
   void _onFastScroll(bool dragging) {
     _reader.lastScroll = DateTime.now();
+    if (dragging) _poked();
     _eyesTimer?.cancel();
     if (dragging) {
       if (_looking) {

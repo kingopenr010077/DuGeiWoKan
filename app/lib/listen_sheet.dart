@@ -1249,6 +1249,33 @@ class ReadingControls extends StatelessWidget {
             padding: EdgeInsets.zero,
             onChanged: (v) => _apply(() => prefs.keepScreenOn = v),
           ),
+          const SizedBox(height: Gap.s),
+          SwitchRow(
+            title: '自动回到朗读处',
+            subtitle: '朗读时翻到别处看，停手一会儿就跳回正在读的句子',
+            value: prefs.autoBackToReading,
+            padding: EdgeInsets.zero,
+            onChanged: (v) => _apply(() => prefs.autoBackToReading = v),
+          ),
+          growIn(
+            context,
+            !prefs.autoBackToReading
+                ? null
+                : Padding(
+                    padding: const EdgeInsets.only(top: Gap.s),
+                    child: LabeledSlider(
+                      label: '多久没动就回去',
+                      value: prefs.autoBackSeconds.toDouble(),
+                      min: 10,
+                      max: 120,
+                      display: '${prefs.autoBackSeconds} 秒',
+                      note: '点击、拖动、翻页、缩放都算操作；停手超过这个时间，页面跳回正在朗读的地方。',
+                      spoken: (v) => '${v.round()} 秒',
+                      onChanged: (v) => _apply(() => prefs.autoBackSeconds = v.round().clamp(10, 120)),
+                      onChangeEnd: (v) => _apply(() => prefs.autoBackSeconds = v.round().clamp(10, 120)),
+                    ),
+                  ),
+          ),
           if (isPdf) ...[
             const SizedBox(height: Gap.s),
             SwitchRow(

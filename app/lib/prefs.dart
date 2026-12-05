@@ -55,6 +55,8 @@ class ListeningPrefs {
     this.pageWarmth = 0,
     this.autoScrollLines = 24,
     this.autoPageSeconds = 30,
+    this.autoBackToReading = true,
+    this.autoBackSeconds = 38,
     this.guideShown = false,
     this.aiGuideShown = false,
     this.themeMode = ThemeMode.system,
@@ -335,6 +337,14 @@ class ListeningPrefs {
   /// it leaves each page in pages, in seconds (see AutoScroll).
   int autoScrollLines;
   int autoPageSeconds;
+
+  /// While the voice reads, whether a look around the book (a scroll, a page
+  /// turned) comes back to the sentence being read once nothing has touched
+  /// the screen for [autoBackSeconds] seconds, and how long that is: long
+  /// enough to read a passage, short enough that the eyes and the voice do
+  /// not drift apart.
+  bool autoBackToReading;
+  int autoBackSeconds;
 
   /// The guide to the app has been shown: by itself once, on a new
   /// install's first launch (an update, with a shelf of its own, never
@@ -623,6 +633,8 @@ class ListeningPrefs {
         if (pageWarmth > 0) 'pageWarmth': pageWarmth,
         if (autoScrollLines != 24) 'autoScrollLines': autoScrollLines,
         if (autoPageSeconds != 30) 'autoPageSeconds': autoPageSeconds,
+        if (!autoBackToReading) 'autoBack': false,
+        if (autoBackSeconds != 38) 'autoBackSeconds': autoBackSeconds,
         if (guideShown) 'guideShown': true,
         if (aiGuideShown) 'aiGuideShown': true,
         'themeMode': themeMode.name,
@@ -755,6 +767,8 @@ class ListeningPrefs {
         pageWarmth: ((json['pageWarmth'] as num?)?.toDouble() ?? 0).clamp(0.0, 1.0).toDouble(),
         autoScrollLines: ((json['autoScrollLines'] as num?)?.toInt() ?? 24).clamp(4, 120),
         autoPageSeconds: ((json['autoPageSeconds'] as num?)?.toInt() ?? 30).clamp(3, 600),
+        autoBackToReading: json['autoBack'] != false,
+        autoBackSeconds: ((json['autoBackSeconds'] as num?)?.toInt() ?? 38).clamp(10, 120),
         guideShown: json['guideShown'] == true,
         aiGuideShown: json['aiGuideShown'] == true,
         themeMode: ThemeMode.values.where((m) => m.name == json['themeMode']).firstOrNull ??

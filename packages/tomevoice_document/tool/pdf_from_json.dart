@@ -21,6 +21,7 @@ void main(List<String> args) {
     pages: (raw['text'] as String? ?? '').split(String.fromCharCode(0x0C)),
     layout: pdfLayoutFromPlatform(raw['layout']),
     runs: pdfRunsFromPlatform(raw['runs']),
+    images: pdfImagesFromPlatform(raw['images']),
   );
   print('title: ${book.metadata.title}');
   print('sections: ${book.sections.length}  words: ${book.wordCount}');
@@ -28,6 +29,10 @@ void main(List<String> args) {
   for (final s in book.sections) {
     print('\n## ${s.displayTitle}');
     for (final b in s.blocks) {
+      if (b.isImage) {
+        print('[[image ${b.image} ${b.imageWidth}x${b.imageHeight}]]');
+        continue;
+      }
       if (b.text.isEmpty) continue;
       if (shown >= limit) continue;
       shown++;
