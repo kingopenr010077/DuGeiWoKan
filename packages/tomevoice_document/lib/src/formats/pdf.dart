@@ -524,6 +524,12 @@ typedef _Box = ({double x, double y, double w, double size});
 /// sits (x, width).
 typedef _Run = ({int start, int end, double x, double w});
 
+/// How wide a gap between two words on a baseline must be, in ems, to be a
+/// gutter: two word spaces or so. Journals set their columns close; a wide
+/// gap within a line (a table, a formula) is rarer, and one line is not a
+/// page's gutter.
+const _gutterEm = 0.8;
+
 /// One line of a page, which of the extractor's paragraphs it is in, and
 /// where it sits when the platform said.
 class _Line {
@@ -686,9 +692,9 @@ List<_Line> _splitColumns(List<_Line> lines) {
 }
 
 /// Where the page's columns meet: the x of the wide gap most of its lines
-/// have, or null when it is set in one column. A gutter takes a gap of an em
-/// or more (a word space is a quarter of one), and a third of the lines with
-/// words on both sides of it.
+/// have, or null when it is set in one column. A gutter takes a gap of
+/// [_gutterEm] em or more (a word space is a quarter of one), and a third of
+/// the lines with words on both sides of it.
 double? _gutter(List<_Line> lines) {
   final seen = <int, Map<int, double>>{};
   var withWords = 0;
@@ -701,7 +707,7 @@ double? _gutter(List<_Line> lines) {
     for (var k = 1; k < l.runs.length; k++) {
       final a = l.runs[k - 1], b = l.runs[k];
       final gap = b.x - (a.x + a.w);
-      if (gap < em) continue;
+      if (gap < em * _gutterEm) continue;
       final mid = ((a.x + a.w) + b.x) / 2;
       (seen[(mid / 4).round()] ??= <int, double>{})[i] = b.x;
     }
@@ -745,7 +751,7 @@ List<_Line> _splitLine(_Line line, double gutter) {
     }
   }
   if (left.isEmpty || right.isEmpty) return [line];
-  if (right.first.x - (left.last.x + left.last.w) < em) return [line];
+  if (right.first.x - (left.last.x + left.last.w) < em * _gutterEm) return [line];
   final cut = right.first.start;
   if (cut <= 0 || cut >= line.raw.length) return [line];
   final leftRaw = line.raw.substring(0, cut);

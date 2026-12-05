@@ -1008,6 +1008,34 @@ void main() {
       expect(all.indexOf('RIGHT 1'), lessThan(all.indexOf('RIGHT 2')));
     });
 
+    test('a gutter barely wider than a word space still splits the line', () {
+      // Journals set their columns close: 0.9 em is a gutter all the same.
+      final text = StringBuffer();
+      final layout = <int>[];
+      final runs = <int>[];
+      for (var i = 0; i < 8; i++) {
+        final left = 'LEFT ${i + 1} runs down the left column.';
+        final right = 'RIGHT ${i + 1} runs down the right column.';
+        final line = '$left $right';
+        if (i > 0) text.write('\n');
+        text.write(line);
+        layout.addAll([50, 100 + i * 20, 400, 100, line.length]);
+        runs.addAll([
+          2, //
+          0, left.length, 50, 250,
+          left.length + 1, right.length, 309, 220,
+        ]);
+      }
+      final book = ingestPdfText(
+        id: 'x',
+        pages: [text.toString()],
+        layout: [layout],
+        runs: [runs],
+      );
+      final all = _texts(book).join('\n');
+      expect(all.indexOf('LEFT 8'), lessThan(all.indexOf('RIGHT 1')));
+    });
+
     test('a picture is put among the paragraphs where it was drawn', () {
       final p0 = _laid([
         _at('The first page has plenty of words to read aloud here.', 50, 100, para: true),
