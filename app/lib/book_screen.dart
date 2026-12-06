@@ -241,6 +241,9 @@ class _BookScreenState extends State<BookScreen> with WhenShown<BookScreen> {
           child: BookLoader(store: _store, entry: e, autoplay: true),
         ),
       ));
+      // This page lives on beneath the new reader; a later article's end
+      // must be able to read on as well.
+      _readingOn = false;
       return true;
     }
     _readingOn = false;

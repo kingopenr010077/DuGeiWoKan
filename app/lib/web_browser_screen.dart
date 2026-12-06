@@ -9,7 +9,6 @@ import 'package:webview_flutter/webview_flutter.dart';
 import 'article.dart' show ArticleProblem;
 import 'library_store.dart';
 import 'shared_text.dart';
-import 'speech_service.dart' show PickedFile;
 import 'theme.dart';
 import 'ui.dart';
 
@@ -320,9 +319,7 @@ class _WebBrowserScreenState extends State<WebBrowserScreen> {
             existing ? '这篇文章已经在收藏里：${entry.title}' : '已放入收藏：${entry.title}',
           );
         case SharedFile(:final file):
-          final entry = await widget.store.importFile(
-            PickedFile(path: file.path, name: file.name, mime: file.mime),
-          );
+          final entry = await widget.store.importFile(file);
           if (mounted) showSnack(context, '已放入收藏：${entry.title}');
       }
     } on ArticleProblem catch (e) {
