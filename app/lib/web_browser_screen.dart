@@ -249,13 +249,24 @@ class _WebBrowserScreenState extends State<WebBrowserScreen> {
     _lastKept = key;
     _lastKeptAt = now;
     if (!mounted) return;
-    await _offer(link: link, text: text);
+    if (link.isNotEmpty) {
+      // A long-pressed link is kept at once: its address is shown as it
+      // goes in, with no sheet to answer.
+      await _save(link, shown: '收藏链接：${_short(link)}');
+      return;
+    }
+    await _offer(text);
   }
 
-  Future<void> _offer({required String link, required String text}) async {
+  /// The page being shown, kept in one tap from the star beside the address.
+  Future<void> _keepPage() async {
     final web = _web;
-    final page = web == null ? _home : (await web.currentUrl()) ?? _home;
+    final url = web == null ? _home : (await web.currentUrl()) ?? _home;
     if (!mounted) return;
+    await _save(url, shown: '收藏这一页：${_short(url)}');
+  }
+
+  Future<void> _offer(String text) async {
     final choice = await showModalBottomSheet<String>(
       context: context,
       useSafeArea: true,
@@ -266,33 +277,18 @@ class _WebBrowserScreenState extends State<WebBrowserScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const SheetHeader('放入收藏', subtitle: '收藏的东西会出现在「文章」里，可以直接朗读。'),
-            if (link.isNotEmpty)
-              SheetAction(
-                icon: Icons.link_rounded,
-                label: '收藏这个链接',
-                detail: _short(link),
-                onTap: () => Navigator.pop(ctx, link),
-              ),
-            if (text.isNotEmpty)
-              SheetAction(
-                icon: Icons.format_quote_rounded,
-                label: '收藏这段文字',
-                detail: _short(text),
-                onTap: () => Navigator.pop(ctx, text),
-              ),
+            const SheetHeader('放入收藏', subtitle: '收藏的文字会出现在「文章」里，可以直接朗读。'),
             SheetAction(
-              icon: Icons.article_outlined,
-              label: '收藏这一页',
-              detail: _short(page),
-              onTap: () => Navigator.pop(ctx, page),
+              icon: Icons.format_quote_rounded,
+              label: '收藏这段文字',
+              detail: _short(text),
+              onTap: () => Navigator.pop(ctx, text),
             ),
-            if (text.isNotEmpty)
-              SheetAction(
-                icon: Icons.copy_rounded,
-                label: '复制这段文字',
-                onTap: () => Navigator.pop(ctx, '\u0000copy'),
-              ),
+            SheetAction(
+              icon: Icons.copy_rounded,
+              label: '复制这段文字',
+              onTap: () => Navigator.pop(ctx, '\u0000copy'),
+            ),
             const SizedBox(height: Gap.s),
           ],
         ),
@@ -307,8 +303,8 @@ class _WebBrowserScreenState extends State<WebBrowserScreen> {
     await _save(choice);
   }
 
-  Future<void> _save(String what) async {
-    showSnack(context, '正在放入收藏…');
+  Future<void> _save(String what, {String? shown}) async {
+    showSnack(context, shown ?? '正在放入收藏…');
     try {
       final got = await readShared(widget.store, what, keepAsArticle: true);
       if (!mounted) return;
@@ -392,10 +388,18 @@ class _WebBrowserScreenState extends State<WebBrowserScreen> {
                           maxLines: 1,
                           style: Skin.ui(size: 13, color: Skin.inkOn(context)),
                           decoration: const InputDecoration(
+                            // One frame: the bar's own. The theme's filled
+                            // field and its focus border would draw a second
+                            // inside it, and cut the words to fit.
                             isDense: true,
+                            filled: false,
                             border: InputBorder.none,
+                            enabledBorder: InputBorder.none,
+                            focusedBorder: InputBorder.none,
+                            contentPadding: EdgeInsets.zero,
                             hintText: '输入网址',
                           ),
+                          textAlignVertical: TextAlignVertical.center,
                           onSubmitted: _go,
                           onTap: () {
                             // A tap puts the whole address in hand, as a
@@ -428,6 +432,13 @@ class _WebBrowserScreenState extends State<WebBrowserScreen> {
                     icon: Icons.arrow_forward_rounded,
                     tooltip: '前往',
                     onTap: () => _go(_address.text),
+                  ),
+                  // The page itself, kept in one tap (the address bar has no
+                  // room for a long press of nothing in particular).
+                  _PageButton(
+                    icon: Icons.star_border_rounded,
+                    tooltip: '收藏这一页',
+                    onTap: () => unawaited(_keepPage()),
                   ),
                 ],
               ),
@@ -486,7 +497,7 @@ class _WebBrowserScreenState extends State<WebBrowserScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(Gap.l, Gap.s, Gap.l, Gap.s),
               child: Text(
-                '长按链接或文字，可以放入收藏。',
+                '点右上角 ★ 收藏这一页；长按链接直接收藏，长按选中的文字也可以。',
                 textAlign: TextAlign.center,
                 style: Skin.label(
                   context,
@@ -523,6 +534,8 @@ class _PageButton extends StatelessWidget {
       color: Skin.inkSoftOn(context),
       tooltip: tooltip,
       visualDensity: VisualDensity.compact,
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
       onPressed: onTap,
     ),
   );

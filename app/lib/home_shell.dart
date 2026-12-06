@@ -748,7 +748,7 @@ class _HomeShellState extends State<HomeShell> with WhenShown<HomeShell> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text('读给我看', style: Skin.heading(context, size: 26, weight: FontWeight.w500)),
-                          Text('任何书，都能边看边读。',
+                          Text('任何书，都能边读边看。',
                               style: Skin.title(context, size: 14, italic: true, weight: FontWeight.w400,
                                   color: Skin.inkSoftOn(context))),
                         ],

@@ -1428,7 +1428,9 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
     final c = _viewChapter.value;
     if (l.isEmpty || c < 0 || c >= l.chapters.length) return;
     if (up) {
-      if (_inPages) {
+      if (_showPages) {
+        _pdf.show(l.chapterFirstUnit[c]);
+      } else if (_inPages) {
         _paged.showUnit(l.chapterFirstUnit[c]);
       } else if (_scroll.isAttached) {
         unawaited(_scroll.scrollTo(
@@ -1443,6 +1445,10 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
     // The chapter's last sentence: the one before the next chapter's first.
     final lastUnit = (c + 1 < l.chapters.length ? l.chapterFirstUnit[c + 1] : l.units.length) - 1;
     if (lastUnit < l.chapterFirstUnit[c]) return;
+    if (_showPages) {
+      _pdf.show(lastUnit);
+      return;
+    }
     if (_inPages) {
       _paged.showUnit(lastUnit);
       return;
@@ -2577,6 +2583,16 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
                       child: LightVeil(light: _light, around: insets),
                     ),
                     KeyedSubtree(key: ValueKey(paged), child: reading),
+                    // The chapter's own top and foot, a tap away, at the
+                    // page's right edge: over every way of reading (the long
+                    // page, pages, a PDF's real pages), so it is never lost
+                    // behind one of them.
+                    Positioned(
+                      right: 2,
+                      top: 0,
+                      bottom: 0,
+                      child: Center(child: _chapterJumps(context)),
+                    ),
                     // The text fades out before the dock, instead of showing
                     // in the gap beneath it, into the page's own paper (the
                     // app's ground was a band on Papyrus, Ink and Dusk). Out
@@ -2693,14 +2709,6 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
               // The page's light over the text (or the real pages), under
               // the pills.
               Positioned.fill(child: LightVeil(light: _light)),
-              // The chapter's top and foot, within reach of the reading hand.
-              if (!_showPages)
-                Positioned(
-                  right: 2,
-                  top: 0,
-                  bottom: 0,
-                  child: Center(child: _chapterJumps(context)),
-                ),
               ValueListenableBuilder<bool>(
                 valueListenable: _scrollBars,
                 builder: (context, shown, pill) => AnimatedPositioned(
@@ -3437,12 +3445,6 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
         // The page's light over the pages, under the bars; the fades the
         // bars stand on are drawn in it, so they meet the page with no seam.
         Positioned.fill(child: LightVeil(light: _light)),
-        Positioned(
-          right: 2,
-          top: 0,
-          bottom: 0,
-          child: Center(child: _chapterJumps(context)),
-        ),
         Positioned(
           top: 0,
           left: 0,
