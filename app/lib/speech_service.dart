@@ -247,6 +247,20 @@ class SpeechService {
     return start ?? 0;
   }
 
+  /// A short chime between one article and the next: a two-note bell made
+  /// here (PCM, no asset), played on the same track the reading uses, and
+  /// waited out, so the next article starts after it.
+  Future<void> playChime() async {
+    try {
+      await requestFocus();
+      await enqueue(_chimePcm(), 24000);
+    } on Object {
+      // No audio to be had (hands-free, a test): the next article starts
+      // all the same.
+    }
+    await Future<void>.delayed(const Duration(milliseconds: 1250));
+  }
+
   /// Frames of the current stream the listener has heard: the hardware head
   /// less what is still on its way out (the output's own delay, Bluetooth's
   /// above all, and the reader's Highlight timing). [raw] is the head
@@ -1183,3 +1197,32 @@ class ProcessedSpeech {
 /// Where speech made in Dart (natural voices, joined dialogue) is written:
 /// cache/tts, the folder the app empties on every start.
 Directory synthTempDir() => Directory('${Directory.systemTemp.path}/tts')..createSync(recursive: true);
+
+/// The chime [SpeechService.playChime] plays: two soft bell notes, falling
+/// (C6 then G5), each with a little of its harmonics and a quick decay, as
+/// PCM16 mono at 24 kHz.
+Uint8List _chimePcm() {
+  const rate = 24000;
+  const notes = [(1046.5, 0.44), (783.99, 0.74)];
+  final total = (rate * (notes[0].$2 + notes[1].$2)).round();
+  final bytes = Uint8List(total * 2);
+  var at = 0;
+  for (final (hz, seconds) in notes) {
+    final n = (rate * seconds).round();
+    for (var i = 0; i < n; i++) {
+      final t = i / rate;
+      final attack = math.min(1.0, i / (rate * 0.012));
+      final env = attack * math.exp(-3.2 * t / seconds);
+      final v = (0.24 * env * (math.sin(2 * math.pi * hz * t) +
+              0.35 * math.sin(2 * math.pi * hz * 2.01 * t) +
+              0.14 * math.sin(2 * math.pi * hz * 3.02 * t)) *
+          32767)
+          .clamp(-32768, 32767)
+          .round();
+      bytes[(at + i) * 2] = v & 0xFF;
+      bytes[(at + i) * 2 + 1] = (v >> 8) & 0xFF;
+    }
+    at += n;
+  }
+  return bytes;
+}

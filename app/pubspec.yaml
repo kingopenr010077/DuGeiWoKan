@@ -4,7 +4,7 @@ description: >-
   HTML, Markdown and text, and reads them aloud with the owned audio pipeline.
   See docs/README.md.
 publish_to: none
-version: 1.8.2+20
+version: 1.9.0+21
 
 environment:
   sdk: ^3.5.0
@@ -84,6 +84,8 @@ flutter:
     - assets/licenses/third_party.txt
     # The book a new install starts with (public domain; see starter.dart).
     - assets/starter/pride-and-prejudice.epub
+    # The app's own mark, as the launcher shows it (tools/brand).
+    - assets/brand/app_icon.png
     # The scenes' painted backdrops (tools/scene_art.py; credits in
     # assets/licenses/third_party.txt).
     - assets/scenes/forest.webp

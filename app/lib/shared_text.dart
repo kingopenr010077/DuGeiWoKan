@@ -78,28 +78,44 @@ void resetShareQueue() => _queue = Future<void>.value();
 ///
 /// Throws [ArticleProblem] in words for the reader, and what an import
 /// throws (a ParseException, say).
-Future<SharedOutcome> readShared(LibraryStore store, String text, {String? subject, CharsetDecoder? legacy}) {
-  final run = _queue.then((_) => _read(store, text, subject: subject, legacy: legacy ?? _platformCharset));
+Future<SharedOutcome> readShared(
+  LibraryStore store,
+  String text, {
+  String? subject,
+  CharsetDecoder? legacy,
+  bool keepAsArticle = false,
+}) {
+  final run = _queue.then(
+      (_) => _read(store, text, subject: subject, legacy: legacy ?? _platformCharset, keepAsArticle: keepAsArticle));
   _queue = run.then<void>((_) {}, onError: (Object _) {});
   return run;
 }
 
-Future<SharedOutcome> _read(LibraryStore store, String raw, {String? subject, required CharsetDecoder legacy}) async {
+Future<SharedOutcome> _read(
+  LibraryStore store,
+  String raw, {
+  String? subject,
+  required CharsetDecoder legacy,
+  bool keepAsArticle = false,
+}) async {
   final text = tidyShared(raw);
   if (text.isEmpty) throw const ArticleProblem('那里面没有可读的内容。');
   final link = sharedLink(text);
-  return link == null ? _readText(store, text) : _readLink(store, link, subject: subject, legacy: legacy);
+  if (link != null) return _readLink(store, link, subject: subject, legacy: legacy);
+  return _readText(store, text, category: keepAsArticle ? await articleShelf(store) : null);
 }
 
 /// Words as a book named from their first line, on the shelf new books go
-/// to. The same words again are the same book (its id is their hash, as a
+/// to (or on [category]: the Articles shelf, when kept from the browser).
+/// The same words again are the same book (its id is their hash, as a
 /// file's is).
-Future<SharedOutcome> _readText(LibraryStore store, String text) async {
+Future<SharedOutcome> _readText(LibraryStore store, String text, {String? category}) async {
   final bytes = Uint8List.fromList(utf8.encode(text));
   final id = bookIdOf(bytes);
   final known = await _known(store, id);
   if (known != null) return SharedBook(known, existing: true);
-  return SharedBook(await store.importMade(id: id, name: '${titleOfText(text)}.txt', bytes: bytes));
+  return SharedBook(
+      await store.importMade(id: id, name: '${titleOfText(text)}.txt', bytes: bytes, category: category));
 }
 
 /// A page as an article on the Articles shelf, or the book file a link
@@ -230,7 +246,13 @@ Future<LibraryEntry?> _known(LibraryStore store, String id) async =>
 /// The Articles shelf, made the first time an article comes. One of that
 /// name that was made secret is passed over: an article never goes to a
 /// secret shelf.
-Future<String> articleShelf(LibraryStore store) async {
+Future<String> articleShelf(LibraryStore store) async =>
+    await existingArticleShelf(store) ?? (await store.addCategory('文章')).id;
+
+/// The Articles shelf's id, if the library has one: asked where making it
+/// (as [articleShelf] does) would be wrong, as when a just-finished article
+/// looks for the next one.
+Future<String?> existingArticleShelf(LibraryStore store) async {
   final idx = await store.index(all: true);
   for (final c in idx.categories) {
     // "文章" now; "Articles" was its name before, and an old library keeps
@@ -238,7 +260,7 @@ Future<String> articleShelf(LibraryStore store) async {
     final n = c.name.trim().toLowerCase();
     if (!c.secret && (n == '文章' || n == 'articles')) return c.id;
   }
-  return (await store.addCategory('文章')).id;
+  return null;
 }
 
 Future<String> _platformCharset(Uint8List bytes, String charset) async {

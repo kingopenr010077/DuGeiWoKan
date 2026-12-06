@@ -1082,7 +1082,7 @@ class _PagedBookState extends State<PagedBook> {
                 children: [
                   Expanded(
                     child: Text(
-                      minutes <= 0 ? 'END OF CHAPTER' : '$minutes MIN LEFT IN CHAPTER',
+                      minutes <= 0 ? '本章读完' : '本章还剩 $minutes 分钟',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: look.status,

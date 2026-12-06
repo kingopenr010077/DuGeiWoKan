@@ -280,7 +280,7 @@ class NowPlayingScreen extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 6),
                     child: Text(
                       [
-                        minutes < 1 ? 'UNDER A MINUTE LEFT' : '${durationLabel(minutes)} LEFT IN CHAPTER',
+                        minutes < 1 ? '本章还剩不足1分钟' : '本章还剩 ${durationLabel(minutes)}',
                         if (sleep != null) sleep,
                       ].join('  ·  '),
                       textAlign: TextAlign.end,

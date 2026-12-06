@@ -525,6 +525,9 @@ class _Page implements ReaderView {
       web ? ({required bool playing, bool browse = false}) async => reached.add(playing) : null;
 
   @override
+  Future<bool?> Function()? get onBookFinished => null;
+
+  @override
   ValueChanged<int>? get onChapterChanged => null;
 
   @override

@@ -180,7 +180,7 @@ class ReaderPlayerBar extends StatelessWidget {
           final at = _at(u);
           final inChapter = (u - at.first).clamp(0, at.count - 1);
           final partial = progressOf != null;
-          final left = partial ? '${durationLabel(at.minutes)} left in chapter' : '${durationLabel(at.minutes)} left';
+          final left = partial ? '本章还剩 ${durationLabel(at.minutes)}' : '还剩 ${durationLabel(at.minutes)}';
           return Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -378,9 +378,9 @@ class ReaderPlayerBar extends StatelessWidget {
                               child: Text(
                                 // With a sleep timer there is no room for all three.
                                 [
-                                  if (away) 'READING ${layout.chapterTitle(chapter).toUpperCase()}'
+                                  if (away) '正在读 ${layout.chapterTitle(chapter)}'
                                   else if (sleepNote == null) '$pct%',
-                                  partial ? '${durationLabel(minutes)} LEFT IN CHAPTER' : '${durationLabel(minutes)} LEFT',
+                                  partial ? '本章还剩 ${durationLabel(minutes)}' : '还剩 ${durationLabel(minutes)}',
                                   if (sleepNote != null) sleepNote!,
                                 ].join('  ·  '),
                                 textAlign: TextAlign.center,

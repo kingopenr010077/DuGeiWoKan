@@ -54,6 +54,7 @@ import 'speech_service.dart';
 import 'starter.dart';
 import 'updates.dart';
 import 'updates_screen.dart';
+import 'web_browser_screen.dart';
 import 'scene.dart';
 import 'theme.dart';
 import 'ui.dart';
@@ -283,7 +284,7 @@ class HomeShell extends StatefulWidget {
   State<HomeShell> createState() => _HomeShellState();
 }
 
-enum _Place { library, browse, updates, history }
+enum _Place { library, browse, browser, updates, history }
 
 /// How often a moving place (reading) redraws the home-screen widgets.
 const widgetsPlaceEvery = Duration(seconds: 45);
@@ -696,6 +697,7 @@ class _HomeShellState extends State<HomeShell> with WhenShown<HomeShell> {
         children: [
           LibraryScreen(store: store),
           place(_Place.browse, () => BrowseScreen(store: store, sources: _sources!)),
+          place(_Place.browser, () => WebBrowserScreen(store: store)),
           place(_Place.updates, () => UpdatesScreen(store: store, updates: _updates!)),
           place(_Place.history, () => HistoryScreen(store: store)),
         ],
@@ -736,14 +738,17 @@ class _HomeShellState extends State<HomeShell> with WhenShown<HomeShell> {
                 padding: const EdgeInsets.fromLTRB(Gap.xl, Gap.s, Gap.xl, Gap.xl),
                 child: Row(
                   children: [
-                    const BrandMark(size: 44),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(11),
+                      child: Image.asset('assets/brand/app_icon.png', width: 44, height: 44),
+                    ),
                     const SizedBox(width: 14),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text('读给我看', style: Skin.heading(context, size: 26, weight: FontWeight.w500)),
-                          Text('任何书，都能朗读。',
+                          Text('任何书，都能边看边读。',
                               style: Skin.title(context, size: 14, italic: true, weight: FontWeight.w400,
                                   color: Skin.inkSoftOn(context))),
                         ],
@@ -758,6 +763,10 @@ class _HomeShellState extends State<HomeShell> with WhenShown<HomeShell> {
                   selected: on(_Place.library), onTap: () => _go(_Place.library)),
               _item(context, Icons.folder_copy_outlined, Icons.folder_copy_rounded, '分类',
                   selected: current == '分类', onTap: () => _push('分类', (s) => CategoriesScreen(store: s))),
+              // A browser of its own, so a page or a passage can be kept
+              // without leaving the app for another one.
+              _item(context, Icons.public_outlined, Icons.public_rounded, '浏览器',
+                  selected: on(_Place.browser), onTap: () => _go(_Place.browser)),
               _item(context, Icons.history_rounded, Icons.history_rounded, '历史',
                   selected: on(_Place.history), onTap: () => _go(_Place.history)),
               _item(context, Icons.bookmarks_outlined, Icons.bookmarks_rounded, '收藏',

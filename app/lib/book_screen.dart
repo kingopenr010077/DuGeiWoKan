@@ -31,6 +31,7 @@ import 'prefs.dart';
 import 'reader_screen.dart';
 import 'relayout.dart';
 import 'rules_screen.dart';
+import 'shared_text.dart' show existingArticleShelf;
 import 'speakers.dart' show Character;
 import 'speech_service.dart';
 import 'text_chapters_sheet.dart';
@@ -58,6 +59,10 @@ class _BookScreenState extends State<BookScreen> with WhenShown<BookScreen> {
   /// Its file is being replaced (Replace the file): the book going from
   /// the library is not this page closing.
   bool _replacing = false;
+
+  /// Reading on into the next article is under way: the chime's own end
+  /// comes back as the book's, and must not start a second article.
+  bool _readingOn = false;
   LibraryIndex? _index;
   ReadingLayout? _layout;
   ReadingCursor _cursor = ReadingCursor.zero;
@@ -193,6 +198,55 @@ class _BookScreenState extends State<BookScreen> with WhenShown<BookScreen> {
     }
   }
 
+  /// An article kept (the 文章 shelf) was read to its end: the next one not
+  /// yet read opens where it was left, after a short chime; articles read
+  /// through are passed over, and those before this one are taken once those
+  /// after it are, so everything kept is read. False with nothing left, null
+  /// when this is not an article kept.
+  Future<bool?> _onBookFinished() async {
+    if (_readingOn) return true;
+    _readingOn = true;
+    final shelf = await existingArticleShelf(_store);
+    if (shelf == null) {
+      _readingOn = false;
+      return null;
+    }
+    final idx = await _store.index();
+    String shelfOf(LibraryEntry e) => e.categoryIn(idx.categories, idx.defaultCategory);
+    if (shelfOf(_entry) != shelf) {
+      _readingOn = false;
+      return null;
+    }
+    // In the order they were kept, not the shelf's newest-first: that one
+    // moves the article being read to the front, and the next would be the
+    // newest instead of the one after it.
+    final all = [for (final e in idx.entries) if (shelfOf(e) == shelf) e]
+      ..sort((a, b) => a.addedAt.compareTo(b.addedAt));
+    if (all.isEmpty) {
+      _readingOn = false;
+      return false;
+    }
+    final at = all.indexWhere((e) => e.id == _entry.id);
+    for (var i = 1; i <= all.length; i++) {
+      final e = all[(at + i) % all.length];
+      if (e.id == _entry.id || e.progress >= 0.995) continue;
+      if (!mounted) return true;
+      await const SpeechService().playChime();
+      if (!mounted) return true;
+      final nav = Navigator.of(context);
+      nav.pushReplacement(MaterialPageRoute<void>(
+        builder: (_) => BookTint(
+          bookId: e.id,
+          cover: e.shownCover,
+          child: BookLoader(store: _store, entry: e, autoplay: true),
+        ),
+      ));
+      return true;
+    }
+    _readingOn = false;
+    return false;
+  }
+
   /// Opened at [at] (a place Talk cited, from the memory graph): back to
   /// this page first, then the book looking at it.
   void _readAt(ReadingCursor at) {
@@ -229,6 +283,7 @@ class _BookScreenState extends State<BookScreen> with WhenShown<BookScreen> {
           bookDir: _store.bookDir(_entry.id),
           sourcePath: _entry.sourcePath,
           scanned: _entry.scan || _entry.ocr != null,
+          onBookFinished: _onBookFinished,
         ),
       ),
     ));

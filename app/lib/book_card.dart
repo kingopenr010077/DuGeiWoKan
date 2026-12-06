@@ -357,15 +357,15 @@ class CoverHero extends StatelessWidget {
   }
 }
 
-/// Listening time for [words] at [speed], as "7 H 40 M": the same 165 words
-/// a minute the player's time left counts, so the two agree.
+/// Listening time for [words] at [speed], as "7小时40分钟": the same 165
+/// words a minute the player's time left counts, so the two agree.
 String listenLength(int words, {double speed = 1}) {
   if (words <= 0) return '';
   final minutes = (words / (165 * speed)).round();
-  if (minutes < 1) return '< 1 M';
-  if (minutes < 60) return '$minutes M';
+  if (minutes < 1) return '不足1分钟';
+  if (minutes < 60) return '$minutes分钟';
   final h = minutes ~/ 60, m = minutes % 60;
-  return m == 0 ? '$h H' : '$h H $m M';
+  return m == 0 ? '$h小时' : '$h小时$m分钟';
 }
 
 /// The speed book [id] is listened at: its own, or the one for every book.

@@ -61,7 +61,7 @@ import 'rules_screen.dart';
 import 'share_card.dart';
 import 'sources/source_engine.dart';
 import 'scheduler.dart';
-import 'shared_text.dart' show fillArticlePictures;
+import 'shared_text.dart' show existingArticleShelf, fillArticlePictures;
 import 'speakers.dart' show Character;
 import 'speech_service.dart';
 import 'stats.dart';
@@ -122,43 +122,109 @@ class BookLoader extends StatefulWidget {
 }
 
 class _BookLoaderState extends State<BookLoader> {
+  /// The book open now: the one asked for, or an article read on into (see
+  /// [_onBookFinished]).
+  late LibraryEntry _entry = widget.entry;
+
+  /// Whether its voice starts on its own: as asked, or on into the next
+  /// article kept.
+  late bool _autoplay = widget.autoplay;
+
+  /// Reading on into the next article is under way: the chime's own end
+  /// comes back as the book's, and must not start a second article.
+  bool _readingOn = false;
+
   // The place is read after the layout: loading may re-parse the book and
   // carry the saved place over to the new structure first.
-  late final Future<(ReadingLayout, ReadingCursor, ReadingCursor?, PdfMarks?)> _load = () async {
-    var layout = await widget.store.loadLayout(widget.entry.id);
+  late Future<(ReadingLayout, ReadingCursor, ReadingCursor?, PdfMarks?)> _load = _loadFor(_entry);
+
+  Future<(ReadingLayout, ReadingCursor, ReadingCursor?, PdfMarks?)> _loadFor(LibraryEntry entry) async {
+    var layout = await widget.store.loadLayout(entry.id);
     // An article kept before its pictures were: the page is read once more
     // as it opens, so it shows them in its text (the words show meanwhile,
     // and are here to read if the site cannot be reached).
-    if (widget.entry.source == SourceKind.html) {
+    if (entry.source == SourceKind.html) {
       final url = Uri.tryParse(layout.book.metadata.identifier ?? '');
       if (url != null && (url.scheme == 'http' || url.scheme == 'https')) {
         try {
-          final filled = await fillArticlePictures(widget.store, widget.entry, url)
+          final filled = await fillArticlePictures(widget.store, entry, url)
               .timeout(const Duration(seconds: 12));
-          if (filled) layout = await widget.store.loadLayout(widget.entry.id);
+          if (filled) layout = await widget.store.loadLayout(entry.id);
         } on Object {
           // Offline now: the words are here, the pictures come next time.
         }
       }
     }
-    final marks = await _marksOf(layout);
-    final cursor = await widget.store.cursorFor(widget.entry.id);
-    final at = widget.at;
+    final marks = await _marksOf(entry, layout);
+    final cursor = await widget.store.cursorFor(entry.id);
+    // The first book only: an article read on into opens where it was left.
+    final at = identical(entry, widget.entry) ? widget.at : null;
     // A mark opened: looked at, the place kept (see ReaderScreen.lookAt).
     if (at != null && !layout.isEmpty) {
       return (layout, cursor, cursorOf(layout.units[unitOfMark(layout, at)]), marks);
     }
     return (layout, cursor, null, marks);
-  }();
+  }
+
+  /// The end of an article kept (the 文章 shelf): the next one not yet read
+  /// opens where it was left, after a short chime. Articles read through are
+  /// passed over, and the ones before this one are taken once those after
+  /// it are: everything kept is read. False when there is nothing left,
+  /// null when this is not an article kept.
+  Future<bool?> _onBookFinished() async {
+    if (_readingOn) return true;
+    _readingOn = true;
+    final store = widget.store;
+    final shelf = await existingArticleShelf(store);
+    if (shelf == null) {
+      _readingOn = false;
+      return null;
+    }
+    final idx = await store.index();
+    String shelfOf(LibraryEntry e) => e.categoryIn(idx.categories, idx.defaultCategory);
+    if (shelfOf(_entry) != shelf) {
+      _readingOn = false;
+      return null;
+    }
+    // In the order they were kept, not the shelf's newest-first: that one
+    // moves the article being read to the front, and the next would be the
+    // newest instead of the one after it.
+    final all = [for (final e in idx.entries) if (shelfOf(e) == shelf) e]
+      ..sort((a, b) => a.addedAt.compareTo(b.addedAt));
+    if (all.isEmpty) {
+      _readingOn = false;
+      return false;
+    }
+    final at = all.indexWhere((e) => e.id == _entry.id);
+    for (var i = 1; i <= all.length; i++) {
+      final e = all[(at + i) % all.length];
+      // The one just read is being written as read: never again, even if
+      // the write is still on its way.
+      if (e.id == _entry.id || e.progress >= 0.995) continue;
+      if (!mounted) return true;
+      await _svc.playChime();
+      if (!mounted) return true;
+      setState(() {
+        _entry = e;
+        _autoplay = true;
+        _load = _loadFor(e);
+      });
+      // Its own end is its own: this page lives on for the next article.
+      _readingOn = false;
+      return true;
+    }
+    _readingOn = false;
+    return false;
+  }
 
   /// Where the sentences are printed on a PDF's pages, kept beside it when
   /// it was imported (pdftext.json): the page can then mark the sentence
   /// being read. Null for any other book, a scan, or one kept before the
   /// file was written.
-  Future<PdfMarks?> _marksOf(ReadingLayout layout) async {
-    if (widget.entry.source != SourceKind.pdf) return null;
+  Future<PdfMarks?> _marksOf(LibraryEntry entry, ReadingLayout layout) async {
+    if (entry.source != SourceKind.pdf) return null;
     try {
-      final file = File('${widget.store.bookDir(widget.entry.id)}/pdftext.json');
+      final file = File('${widget.store.bookDir(entry.id)}/pdftext.json');
       if (!file.existsSync()) return null;
       final raw = jsonDecode(await file.readAsString());
       if (raw is! Map) return null;
@@ -208,18 +274,21 @@ class _BookLoaderState extends State<BookLoader> {
             key: ValueKey(data != null && _arrived),
             child: data != null && _arrived
                 ? ReaderScreen(
+                    // Another article read on into: a reader of its own.
+                    key: ValueKey(_entry.id),
                     layout: data.$1,
                     store: widget.store,
                     initialCursor: data.$2,
                     lookAt: data.$3,
-                    autoplay: widget.autoplay,
-                    bookDir: widget.store.bookDir(widget.entry.id),
-                    sourcePath: widget.entry.sourcePath,
-                    scanned: widget.entry.scan || widget.entry.ocr != null,
+                    autoplay: _autoplay,
+                    bookDir: widget.store.bookDir(_entry.id),
+                    sourcePath: _entry.sourcePath,
+                    scanned: _entry.scan || _entry.ocr != null,
                     pdfMarks: data.$4,
+                    onBookFinished: _onBookFinished,
                   )
                 : _ReaderSkeleton(
-                    title: widget.entry.title,
+                    title: _entry.title,
                     error: snap.hasError ? '${snap.error}' : null,
                   ),
           );
@@ -333,6 +402,7 @@ class ReaderScreen extends StatefulWidget {
     this.link,
     this.scanned = false,
     this.pdfMarks,
+    this.onBookFinished,
   });
 
   /// Lets the page holding this reader ask it to save its place.
@@ -341,6 +411,12 @@ class ReaderScreen extends StatefulWidget {
   /// A scanned PDF (its pages photographs of paper, read by OCR or not):
   /// shown dark as printed, only dimmed, not inverted into a negative.
   final bool scanned;
+
+  /// The book was read to its end: open the next article kept, when there
+  /// is one (see _BookLoaderState._onBookFinished). False with none left,
+  /// and the reader says the last article was read; null for a book that
+  /// is not an article kept.
+  final Future<bool?> Function()? onBookFinished;
 
   /// Where the sentences read are printed on a PDF's own pages
   /// (pdf_marks.dart): the page shows the sentence being read marked on
@@ -670,6 +746,8 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
 
   @override
   Future<void> Function({required bool playing, bool browse})? get onReachedEnd => widget.onReachedEnd;
+  @override
+  Future<bool?> Function()? get onBookFinished => widget.onBookFinished;
 
   @override
   ValueChanged<int>? get onChapterChanged => widget.onChapterChanged;
@@ -1342,6 +1420,75 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
   }
 
   static const _veil = Duration(milliseconds: 120);
+
+  /// To the top or the foot of the chapter being read: not the book's, the
+  /// part of it the reader is in.
+  void _jumpChapter(bool up) {
+    final l = _l;
+    final c = _viewChapter.value;
+    if (l.isEmpty || c < 0 || c >= l.chapters.length) return;
+    if (up) {
+      if (_inPages) {
+        _paged.showUnit(l.chapterFirstUnit[c]);
+      } else if (_scroll.isAttached) {
+        unawaited(_scroll.scrollTo(
+          index: l.chapterFirstItem[c],
+          alignment: 0,
+          duration: const Duration(milliseconds: 320),
+          curve: Curves.easeInOutCubic,
+        ));
+      }
+      return;
+    }
+    // The chapter's last sentence: the one before the next chapter's first.
+    final lastUnit = (c + 1 < l.chapters.length ? l.chapterFirstUnit[c + 1] : l.units.length) - 1;
+    if (lastUnit < l.chapterFirstUnit[c]) return;
+    if (_inPages) {
+      _paged.showUnit(lastUnit);
+      return;
+    }
+    if (!_scroll.isAttached) return;
+    final last = c + 1 < l.chapters.length ? l.chapterFirstItem[c + 1] - 1 : l.items.length - 1;
+    // Its top first, then as much again as the item fills the screen, so
+    // that its foot sits at the screen's: the list only places tops.
+    _scroll.jumpTo(index: last, alignment: 0);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scroll.isAttached) return;
+      final at = _positions.itemPositions.value.where((p) => p.index == last).firstOrNull;
+      if (at == null) return;
+      final fill = at.itemTrailingEdge - at.itemLeadingEdge;
+      final alignment = (1 - fill).clamp(0.0, 1.0);
+      if (alignment > 0.001) _scroll.jumpTo(index: last, alignment: alignment);
+    });
+  }
+
+  /// The chapter's own top and foot, a tap away, at the page's right edge.
+  Widget _chapterJumps(BuildContext context) {
+    final dark = Skin.isDark(context);
+    final base = dark ? Colors.black.withValues(alpha: 0.3) : Colors.white.withValues(alpha: 0.75);
+    final ink = Skin.inkSoftOn(context);
+    Widget one(IconData icon, bool up, String hint) => Semantics(
+          button: true,
+          label: hint,
+          child: Material(
+            color: base,
+            shape: const CircleBorder(),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: () => _jumpChapter(up),
+              child: SizedBox(width: 36, height: 36, child: Icon(icon, size: 20, color: ink)),
+            ),
+          ),
+        );
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        one(Icons.keyboard_arrow_up_rounded, true, '到这一章开头'),
+        const SizedBox(height: 10),
+        one(Icons.keyboard_arrow_down_rounded, false, '到这一章结尾'),
+      ],
+    );
+  }
 
   /// Track the chapter at the top of the screen as the page moves.
   void _onPositions() {
@@ -2546,6 +2693,14 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
               // The page's light over the text (or the real pages), under
               // the pills.
               Positioned.fill(child: LightVeil(light: _light)),
+              // The chapter's top and foot, within reach of the reading hand.
+              if (!_showPages)
+                Positioned(
+                  right: 2,
+                  top: 0,
+                  bottom: 0,
+                  child: Center(child: _chapterJumps(context)),
+                ),
               ValueListenableBuilder<bool>(
                 valueListenable: _scrollBars,
                 builder: (context, shown, pill) => AnimatedPositioned(
@@ -3257,7 +3412,7 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
             marked: _marked,
             word: _player.word,
             chapterName: _l.chapterTitle,
-            chapterLabel: (c) => _digit.hasMatch(_l.chapterTitle(c)) ? '' : 'CHAPTER ${_chapterNumber(c)}',
+            chapterLabel: (c) => _digit.hasMatch(_l.chapterTitle(c)) ? '' : '第${_chapterNumber(c)}章',
             onPage: _onPage,
             onTapMiddle: () => _chrome.value = !_chrome.value,
             onDoubleTapUnit: (u) {
@@ -3282,6 +3437,12 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
         // The page's light over the pages, under the bars; the fades the
         // bars stand on are drawn in it, so they meet the page with no seam.
         Positioned.fill(child: LightVeil(light: _light)),
+        Positioned(
+          right: 2,
+          top: 0,
+          bottom: 0,
+          child: Center(child: _chapterJumps(context)),
+        ),
         Positioned(
           top: 0,
           left: 0,
@@ -3632,7 +3793,7 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
                 // Liberation") is not given a second one: a site's list
                 // can be one off from its titles.
                 if (!_digit.hasMatch(_l.chapterTitle(item.chapter))) ...[
-                  Text('CHAPTER ${_chapterNumber(item.chapter)}', style: look.label),
+                  Text('第${_chapterNumber(item.chapter)}章', style: look.label),
                   const SizedBox(width: Gap.m),
                 ],
                 Expanded(child: Container(height: 1, color: accent.withValues(alpha: 0.35))),

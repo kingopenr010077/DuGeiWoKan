@@ -36,6 +36,13 @@ abstract interface class ReaderView {
   /// next chapters still on the site), the chapter being read moved on, and
   /// how far through the whole work a sentence is.
   Future<void> Function({required bool playing, bool browse})? get onReachedEnd;
+
+  /// The book was read to its end: read on into the next article kept (see
+  /// ReaderScreen.onBookFinished) when there is one. False with none on the
+  /// shelf still to read; null when the book is not an article kept (the
+  /// book itself ends).
+  Future<bool?> Function()? get onBookFinished;
+
   ValueChanged<int>? get onChapterChanged;
   double Function(int u)? get progressOf;
 
@@ -703,12 +710,26 @@ class ReaderController {
   }
 
   void _onFinished() {
+    // A page replaced (another article read on into) hears its old player
+    // stop once more: its end is not the new book's.
+    if (!view.mounted) return;
     unawaited(persist());
     final more = view.onReachedEnd;
     if (more != null) {
       // The end of the chapters here: the voice reads on into the next ones
       // without this page (see _readOn), and the web reader shows them.
       unawaited(_readOn().then((_) => more(playing: true)));
+      return;
+    }
+    final next = view.onBookFinished;
+    if (next != null) {
+      // An article kept: the next one not yet read follows it, at the place
+      // that one was left (see _BookLoaderState._onBookFinished). Null: not
+      // an article, and the book ends as any other.
+      unawaited(next().then((going) {
+        if (going == true || !view.mounted) return;
+        view.say(going == false ? '读完了，这是最后一篇。' : '读完了，这是全书的结尾。');
+      }));
       return;
     }
     if (view.mounted) {
