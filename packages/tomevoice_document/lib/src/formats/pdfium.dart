@@ -160,6 +160,57 @@ PdfiumExtraction extractPdfium(
   }
 }
 
+/// The drawings on [path]'s pages, written into [dir] as `from + 1`.png and
+/// on: for a book whose words and pictures came from PDFBox, which cannot cut
+/// a drawing out of the page it was drawn on. [taken] are the pictures the
+/// book already has, by page and top-down box: a drawing under one of them
+/// would only repeat it. Synchronous and CPU-bound: run it in an isolate.
+List<Map<String, Object?>> extractPdfiumFigures(
+  String path, {
+  required String dir,
+  int from = 0,
+  List<(int, double, double, double, double)> taken = const [],
+  void Function(int done, int total)? onProgress,
+}) {
+  final pdfium = _Pdfium.instance;
+  final bytes = File(path).readAsBytesSync();
+  final data = malloc<Uint8>(math.max(bytes.length, 1));
+  data.asTypedList(bytes.length).setAll(0, bytes);
+  final doc = pdfium.loadMemDocument(data, bytes.length, nullptr);
+  if (doc == nullptr) {
+    final code = pdfium.getLastError();
+    malloc.free(data);
+    throw FormatException('PDFium could not open ${path.split('/').last} (error $code).');
+  }
+  try {
+    final count = pdfium.getPageCount(doc);
+    final figures = <_Figure>[];
+    for (var i = 0; i < count; i++) {
+      final page = pdfium.loadPage(doc, i);
+      if (page == nullptr) continue;
+      try {
+        figures.addAll(_readPage(pdfium, page, i).figures);
+      } finally {
+        pdfium.closePage(page);
+      }
+      onProgress?.call(i + 1, count);
+    }
+    if (figures.isEmpty) return const [];
+    Directory(dir).createSync(recursive: true);
+    return _saveFigures(
+      pdfium,
+      doc,
+      _onceFigures(pdfium, doc, figures),
+      [for (final t in taken) _Picture(t.$1, 0, t.$2, t.$3, t.$4, t.$5, 0)],
+      dir,
+      from,
+    );
+  } finally {
+    pdfium.closeDocument(doc);
+    malloc.free(data);
+  }
+}
+
 /// A picture found on a page, before the decoration is sorted out.
 class _Picture {
   _Picture(this.page, this.index, this.x, this.y, this.w, this.h, this.filterCount);
@@ -182,13 +233,18 @@ class _Picture {
 /// A drawing on a page — a diagram, a screenshot drawn in vectors — kept as
 /// a picture cut from the page's own rendering.
 class _Figure {
-  _Figure(this.page, this.x, this.y, this.w, this.h);
+  _Figure(this.page, this.x, this.y, this.w, this.h, this.words);
 
   final int page;
   final double x;
   final double y;
   final double w;
   final double h;
+
+  /// The page's lines, top-down: a block often holds the words around the
+  /// picture too (its caption, the paragraph its band crosses), which are
+  /// wiped out of the cut so that the picture alone is shown.
+  final List<(double, double, double, double)> words;
 }
 
 /// One page read: its text and where everything sits.
@@ -987,7 +1043,7 @@ List<_Figure> _blocksOf(
         covered += _intersection(box, w);
       }
       if (covered > area * 0.4) continue;
-      out.add(_Figure(page, box.$1, box.$2, box.$3, box.$4));
+      out.add(_Figure(page, box.$1, box.$2, box.$3, box.$4, words));
     }
   }
   out.sort((a, b) {
@@ -1009,16 +1065,39 @@ double _intersection(
   return (right - left) * (bottom - top);
 }
 
-/// How much of [figure] a bitmap [picture] already covers.
-double _overlap(_Picture picture, _Figure figure) {
+/// How much of [figure] the bitmaps on its page already show.
+double _picturesCover(_Figure figure, List<_Picture> pictures) {
   final area = figure.w * figure.h;
   if (area <= 0) return 0;
-  return _intersection(
-        (picture.x, picture.y, picture.w, picture.h),
-        (figure.x, figure.y, figure.w, figure.h),
-      ) /
-      area;
+  var covered = 0.0;
+  for (final picture in pictures) {
+    if (picture.page != figure.page) continue;
+    covered += _intersection(
+      (picture.x, picture.y, picture.w, picture.h),
+      (figure.x, figure.y, figure.w, figure.h),
+    );
+  }
+  return math.min(1.0, covered / area);
 }
+
+/// The drawings drawn on no more than a few pages: one at the same place on
+/// page after page is a header's band or a logo.
+List<_Figure> _onceFigures(_Pdfium p, Pointer<Void> doc, List<_Figure> figures) {
+  final places = <String, Set<int>>{};
+  for (final f in figures) {
+    (places[_figurePlace(f)] ??= <int>{}).add(f.page);
+  }
+  final repeats = math.max(3, (p.getPageCount(doc) * 35) ~/ 100);
+  return [
+    for (final f in figures)
+      if ((places[_figurePlace(f)]?.length ?? 0) < repeats) f,
+  ];
+}
+
+/// A drawing's place, rounded to four points: the same band on many pages
+/// shares it.
+String _figurePlace(_Figure f) =>
+    '${(f.x / 4).round()}:${(f.y / 4).round()}:${(f.w / 4).round()}:${(f.h / 4).round()}';
 
 /// Writes the drawings as pictures, each cut from its page's own rendering:
 /// the page is drawn once (twice a point, for a phone's screen), and every
@@ -1047,23 +1126,39 @@ List<Map<String, Object?>> _saveFigures(
       if (drawn == null) continue;
       final (rgba, width, height) = drawn;
       for (final f in entry.value) {
-        if (pictures.any((pic) => pic.page == f.page && _overlap(pic, f) > 0.7)) continue;
+        // Mostly bitmaps already: they are kept as they were drawn, and the
+        // block would only be the decoration round them.
+        if (_picturesCover(f, pictures) > 0.4) continue;
         final x = (f.x * scale).round().clamp(0, width - 1);
         final y = (f.y * scale).round().clamp(0, height - 1);
         final w = (f.w * scale).round().clamp(1, width - x);
         final h = (f.h * scale).round().clamp(1, height - y);
         final cropped = _cropRgba(rgba, width, height, x, y, w, h);
-        if (!_hasInk(cropped)) continue;
-        final shrunk = _shrink(cropped, w, h);
+        // The words in the block are read aloud from the text: drawn again
+        // inside the picture they would be said twice and read twice. So
+        // they are wiped out of it, and the block shrinks to the ink left.
+        _wipeWords(cropped, w, h, f, x, y, scale);
+        // A bitmap picture inside the block is kept as it is, at its own
+        // quality: drawn again from the page it would only repeat it.
+        _wipePictures(cropped, w, h, f, pictures, x, y, scale);
+        final ink = _inkBox(cropped, w, h);
+        if (ink == null) continue;
+        final (ix, iy, iw, ih, inkPixels) = ink;
+        // A block whose ink was mostly words and bitmaps is a few lines and
+        // an icon round an empty space, not a picture.
+        if (iw < 16 * scale || ih < 16 * scale) continue;
+        if (inkPixels * 100 < iw * ih * 3) continue;
+        final cut = _cropRgba(cropped, w, h, ix, iy, iw, ih);
+        final shrunk = _shrink(cut, iw, ih);
         n++;
         final name = '$n.png';
         File('$dir/$name').writeAsBytesSync(_encodePng(shrunk.$1, shrunk.$2, shrunk.$3));
         out.add({
           'page': f.page,
-          'x': f.x.round(),
-          'y': f.y.round(),
-          'w': f.w.round(),
-          'h': f.h.round(),
+          'x': ((x + ix) / scale).round(),
+          'y': ((y + iy) / scale).round(),
+          'w': (iw / scale).round(),
+          'h': (ih / scale).round(),
           'file': name,
           'px': shrunk.$1,
           'py': shrunk.$2,
@@ -1075,6 +1170,105 @@ List<Map<String, Object?>> _saveFigures(
     }
   }
   return out;
+}
+
+/// Fills [rgba] white where [figure]'s words fall: the page's lines, cut
+/// down to this block and grown a little so no stroke of a letter stays.
+void _wipeWords(
+  Uint8List rgba,
+  int width,
+  int height,
+  _Figure figure,
+  int left,
+  int top,
+  double scale,
+) {
+  for (final word in figure.words) {
+    final pad = math.max(2.0, word.$4 * 0.08) * scale;
+    _fillWhite(
+      rgba,
+      width,
+      height,
+      ((word.$1 * scale) - left - pad).floor(),
+      ((word.$2 * scale) - top - pad).floor(),
+      (((word.$1 + word.$3) * scale) - left + pad).ceil(),
+      (((word.$2 + word.$4) * scale) - top + pad).ceil(),
+    );
+  }
+}
+
+/// Fills [rgba] white where a bitmap picture inside [figure] was drawn.
+void _wipePictures(
+  Uint8List rgba,
+  int width,
+  int height,
+  _Figure figure,
+  List<_Picture> pictures,
+  int left,
+  int top,
+  double scale,
+) {
+  for (final picture in pictures) {
+    if (picture.page != figure.page) continue;
+    _fillWhite(
+      rgba,
+      width,
+      height,
+      ((picture.x * scale) - left).floor() - 2,
+      ((picture.y * scale) - top).floor() - 2,
+      (((picture.x + picture.w) * scale) - left).ceil() + 2,
+      (((picture.y + picture.h) * scale) - top).ceil() + 2,
+    );
+  }
+}
+
+/// Fills the part of [rgba] between ([x1], [y1]) and ([x2], [y2]) white.
+void _fillWhite(
+  Uint8List rgba,
+  int width,
+  int height,
+  int x1,
+  int y1,
+  int x2,
+  int y2,
+) {
+  if (x1 < 0) x1 = 0;
+  if (y1 < 0) y1 = 0;
+  if (x2 > width) x2 = width;
+  if (y2 > height) y2 = height;
+  for (var y = y1; y < y2; y++) {
+    final row = y * width * 4;
+    for (var x = x1; x < x2; x++) {
+      final i = row + x * 4;
+      rgba[i] = 255;
+      rgba[i + 1] = 255;
+      rgba[i + 2] = 255;
+      rgba[i + 3] = 255;
+    }
+  }
+}
+
+/// Where [rgba]'s ink is, as a box inside it and how many pixels of it are
+/// inked, or null when there is none: a page's margin, a block that was only
+/// words.
+(int, int, int, int, int)? _inkBox(Uint8List rgba, int width, int height) {
+  var x1 = width, y1 = height, x2 = -1, y2 = -1;
+  var count = 0;
+  for (var y = 0; y < height; y++) {
+    final row = y * width * 4;
+    for (var x = 0; x < width; x++) {
+      final i = row + x * 4;
+      if (rgba[i + 3] > 20 && (rgba[i] < 245 || rgba[i + 1] < 245 || rgba[i + 2] < 245)) {
+        count++;
+        if (x < x1) x1 = x;
+        if (x > x2) x2 = x;
+        if (y < y1) y1 = y;
+        if (y > y2) y2 = y;
+      }
+    }
+  }
+  if (x2 < x1 || y2 < y1) return null;
+  return (x1, y1, x2 - x1 + 1, y2 - y1 + 1, count);
 }
 
 /// How many pixels a point is drawn at: twice, for a phone's screen, and
@@ -1234,23 +1428,8 @@ List<Map<String, Object?>> _keepImages(
     });
   }
   // A diagram or a screenshot drawn in vectors is no image object at all:
-  // it is cut from the page's own rendering, where it was drawn. One drawn
-  // at the same place on page after page is a header's band or a logo.
-  final figurePages = <String, Set<int>>{};
-  for (final f in figures) {
-    (figurePages['${(f.x / 4).round()}:${(f.y / 4).round()}:${(f.w / 4).round()}:${(f.h / 4).round()}'] ??= <int>{})
-        .add(f.page);
-  }
-  final repeats = math.max(3, (p.getPageCount(doc) * 35) ~/ 100);
-  final once = [
-    for (final f in figures)
-      if ((figurePages['${(f.x / 4).round()}:${(f.y / 4).round()}:${(f.w / 4).round()}:${(f.h / 4).round()}']
-                  ?.length ??
-              0) <
-          repeats)
-        f,
-  ];
-  out.addAll(_saveFigures(p, doc, once, kept, dir, n));
+  // it is cut from the page's own rendering, where it was drawn.
+  out.addAll(_saveFigures(p, doc, _onceFigures(p, doc, figures), kept, dir, n));
   out.sort((a, b) {
     final byPage = (a['page'] as int).compareTo(b['page'] as int);
     if (byPage != 0) return byPage;

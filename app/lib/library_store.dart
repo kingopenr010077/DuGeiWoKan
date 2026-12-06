@@ -1502,7 +1502,15 @@ class LibraryStore {
         }
         if (read == null) throw const FormatException('这个 PDF 两种引擎都读不出来。');
         pdf = read.pdf;
-        pdfImages = read.images;
+        final images = read.images;
+        pdfImages = images;
+        // PDFBox takes a page's bitmaps and, unlike PDFium, cannot cut a
+        // drawing out of the page it was drawn on (a diagram or a screenshot
+        // drawn in vectors). PDFium reads the same file again, off the UI
+        // thread, for its drawings only: they join the book's pictures.
+        if (engine == PdfEngine.pdfbox) {
+          pdf = await _addPdfboxFigures(file.path, images, pdf);
+        }
       }
       // Only a PDF has an engine and a mark for it; anything else is read
       // once, the usual way, and keeps the id it always had.
@@ -1855,6 +1863,7 @@ class LibraryStore {
             ..createSync(recursive: true);
           try {
             pdf = await _svc.extractPdf(source, imagesDir: images.path);
+            pdf = await _addPdfboxFigures(source, images, pdf);
             final pictures = pdf['images'];
             if (pictures is List && pictures.isNotEmpty) {
               _keepPdfImages(images, bookDir(id));
@@ -2523,6 +2532,89 @@ void _pdfiumRead(({String path, String imagesDir, SendPort port}) job) {
     port.send(('error', 'format', e.message));
   } on Object catch (e) {
     port.send(('error', 'format', '$e'));
+  }
+}
+
+/// The drawings PDFBox cannot take (_addPdfboxFigures), written by PDFium in
+/// an isolate.
+void _pdfiumFigures(
+  ({
+    String path,
+    String dir,
+    int from,
+    List<(int, double, double, double, double)> taken,
+    SendPort port,
+  }) job,
+) {
+  final port = job.port;
+  try {
+    port.send(extractPdfiumFigures(
+      job.path,
+      dir: job.dir,
+      from: job.from,
+      taken: job.taken,
+    ));
+  } on Object catch (e) {
+    port.send(('error', '$e'));
+  }
+}
+
+/// The drawings [pdf]'s pages carry besides their bitmaps: a diagram or a
+/// screenshot drawn in vectors, which PDFBox's pictures pass over. PDFium,
+/// this app's other engine, cuts them out of the page's own rendering, off
+/// the UI thread, and they are added to the book's pictures — the same
+/// blocks a 方案二 book shows. A failure leaves the PDFBox book as it was.
+Future<Map<String, Object?>> _addPdfboxFigures(
+  String path,
+  Directory dir,
+  Map<String, Object?> pdf,
+) async {
+  if (!pdfiumAvailable) return pdf;
+  // A scan has no words to keep the drawings apart from: OCR reads its
+  // pages, and a page drawn out whole is no help to it.
+  if ((pdf['text'] as String? ?? '').trim().length < 200) return pdf;
+  final raw = pdf['images'];
+  final pictures = raw is List ? raw : const <Object?>[];
+  final taken = <(int, double, double, double, double)>[];
+  for (final m in pictures) {
+    if (m is! Map) continue;
+    final page = m['page'], x = m['x'], y = m['y'], w = m['w'], h = m['h'];
+    if (page is int && x is num && y is num && w is num && h is num) {
+      taken.add((page, x.toDouble(), y.toDouble(), w.toDouble(), h.toDouble()));
+    }
+  }
+  final port = ReceivePort();
+  final got = Completer<List<Map<String, Object?>>>();
+  final sub = port.listen((message) {
+    if (message is List) {
+      got.complete([
+        for (final m in message)
+          if (m is Map) Map<String, Object?>.from(m),
+      ]);
+    } else if (message is (String, String)) {
+      got.completeError(FormatException(message.$2));
+    }
+  });
+  final worker = await Isolate.spawn(_pdfiumFigures, (
+    path: path,
+    dir: dir.path,
+    from: pictures.length,
+    taken: taken,
+    port: port.sendPort,
+  ));
+  try {
+    final figures = await got.future;
+    if (figures.isEmpty) return pdf;
+    return {
+      ...pdf,
+      'images': [...pictures, ...figures],
+    };
+  } on Object {
+    // A drawing is an extra: a book without them is still the book.
+    return pdf;
+  } finally {
+    await sub.cancel();
+    worker.kill(priority: Isolate.immediate);
   }
 }
 
