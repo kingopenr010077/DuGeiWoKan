@@ -254,7 +254,8 @@ class _WebBrowserScreenState extends State<WebBrowserScreen> {
   }
 
   Future<void> _offer({required String link, required String text}) async {
-    final page = (await _web?.currentUrl) ?? _home;
+    final web = _web;
+    final page = web == null ? _home : await web.currentUrl;
     final choice = await showModalBottomSheet<String>(
       context: context,
       useSafeArea: true,
@@ -312,12 +313,10 @@ class _WebBrowserScreenState extends State<WebBrowserScreen> {
       final got = await readShared(widget.store, what, keepAsArticle: true);
       if (!mounted) return;
       switch (got) {
-        case SharedBook(:final entry):
+        case SharedBook(:final entry, :final existing):
           showSnack(
             context,
-            entry.existing
-                ? '这篇文章已经在收藏里：${entry.title}'
-                : '已放入收藏：${entry.title}',
+            existing ? '这篇文章已经在收藏里：${entry.title}' : '已放入收藏：${entry.title}',
           );
         case SharedFile(:final file):
           final entry = await widget.store.importFile(
