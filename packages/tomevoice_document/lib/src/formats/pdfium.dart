@@ -677,12 +677,7 @@ void _writePage(
   while (i < parts.length) {
     if (parts[i].length == 1) {
       final part = parts[i][0];
-      final mark = starts(part, leftOf(part), fullEdge, pageFoot: atFoot(part));
-      if (part.text == '—') {
-        // ignore: avoid_print
-        print('DBG footer mark=$mark foot=${atFoot(part)} bottom=$bottom base=${part.base} left=${leftOf(part)} prev=${previous?.text}');
-      }
-      write(part, mark: mark, edge: fullEdge);
+      write(part, mark: starts(part, leftOf(part), fullEdge, pageFoot: atFoot(part)), edge: fullEdge);
       i++;
       continue;
     }

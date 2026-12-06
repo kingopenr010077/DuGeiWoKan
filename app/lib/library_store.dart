@@ -1498,8 +1498,9 @@ class LibraryStore {
           // will not open: the other way, which knows a scan when it sees
           // one and offers OCR for it.
           engine = PdfEngine.pdfbox;
-          read = await _readPdf(file, PdfEngine.pdfbox, onProgress)!;
+          read = await _readPdf(file, PdfEngine.pdfbox, onProgress);
         }
+        if (read == null) throw const FormatException('这个 PDF 两种引擎都读不出来。');
         pdf = read.pdf;
         pdfImages = read.images;
       }
