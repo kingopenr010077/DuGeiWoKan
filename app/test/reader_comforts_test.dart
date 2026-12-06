@@ -751,10 +751,10 @@ void main() {
       await finish(tester);
     });
 
-    test('the spell is kept, from ten seconds to two minutes, and off is kept', () {
+    test('the spell is kept, from one second to two minutes, and off is kept', () {
       final d = ListeningPrefs();
       expect(d.autoBackToReading, isTrue);
-      expect(d.autoBackSeconds, 38);
+      expect(d.autoBackSeconds, 10);
       expect(d.toJson().containsKey('autoBack'), isFalse, reason: 'a default writes nothing');
       d
         ..autoBackToReading = false
@@ -762,7 +762,8 @@ void main() {
       final back = ListeningPrefs.fromJson(jsonDecode(jsonEncode(d.toJson())) as Map<String, Object?>);
       expect(back.autoBackToReading, isFalse);
       expect(back.autoBackSeconds, 90);
-      expect(ListeningPrefs.fromJson(const {'autoBackSeconds': 5}).autoBackSeconds, 10);
+      expect(ListeningPrefs.fromJson(const {'autoBackSeconds': 5}).autoBackSeconds, 5);
+      expect(ListeningPrefs.fromJson(const {'autoBackSeconds': 0}).autoBackSeconds, 1);
       expect(ListeningPrefs.fromJson(const {'autoBackSeconds': 600}).autoBackSeconds, 120);
     });
   });
