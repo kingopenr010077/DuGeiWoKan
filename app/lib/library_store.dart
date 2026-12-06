@@ -1530,8 +1530,9 @@ class LibraryStore {
       }
       final entry = made.entry;
       // The pictures, into the book's own folder, where its blocks say.
-      if (pdfImages != null && pdfImages.existsSync()) {
-        _keepPdfImages(pdfImages, '${_booksDir.path}/${entry.id}');
+      final pictures = pdfImages;
+      if (pictures != null && pictures.existsSync()) {
+        _keepPdfImages(pictures, '${_booksDir.path}/${entry.id}');
       }
       _forgetLayout(entry.id);
       if (made.note != null) {
@@ -1582,9 +1583,10 @@ class LibraryStore {
       if (!keep && dropSource) await _dropIncoming(source);
       // The pictures not taken into a book (a failed import, a scan read by
       // OCR): gone with the attempt.
-      if (pdfImages != null) {
+      final leftover = pdfImages;
+      if (leftover != null) {
         try {
-          if (pdfImages.existsSync()) pdfImages.deleteSync(recursive: true);
+          if (leftover.existsSync()) leftover.deleteSync(recursive: true);
         } on Object {
           // The hourly sweep takes it otherwise.
         }

@@ -441,12 +441,14 @@ class _LibraryScreenState extends State<LibraryScreen> with WhenShown<LibraryScr
         title: const Text('PDF 用哪种方式转成文字？'),
         children: [
           for (final engine in PdfEngine.values)
-            RadioListTile<PdfEngine>(
-              value: engine,
-              groupValue: _prefs.pdfEngine,
-              title: Text('${engine.label} · ${engine.engineName}'),
-              subtitle: Text(engine.note),
-              onChanged: (v) => Navigator.of(ctx).pop(v),
+            SimpleDialogOption(
+              onPressed: () => Navigator.of(ctx).pop(engine),
+              child: ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text('${engine.label} · ${engine.engineName}'),
+                subtitle: Text(engine.note),
+                trailing: engine == _prefs.pdfEngine ? const Icon(Icons.check_rounded) : null,
+              ),
             ),
         ],
       ),
