@@ -35,7 +35,7 @@ const pdfParagraphMark = '\u2029';
 /// is the book's cover, and only a picture from the first pages is, never a
 /// chart from the middle of the book. 12: the first page, set larger than
 /// the text, is a cover of its own ("封面") and is read before chapter one.
-const pdfParserVersion = 12;
+const pdfParserVersion = 13;
 
 /// One outline (bookmark) entry: a title and the 0-based page it points at.
 typedef PdfOutlineEntry = ({String title, int page});

@@ -127,6 +127,7 @@ PdfiumExtraction extractPdfium(
     final runs = <List<int>>[];
     final raised = <List<int>>[];
     final pictures = <_Picture>[];
+    final figures = <_Figure>[];
     for (var i = 0; i < count; i++) {
       final page = pdfium.loadPage(doc, i);
       try {
@@ -136,12 +137,13 @@ PdfiumExtraction extractPdfium(
         runs.add(read.runs);
         raised.add(read.raised);
         pictures.addAll(read.pictures);
+        figures.addAll(read.figures);
       } finally {
         pdfium.closePage(page);
       }
       onProgress?.call(i + 1, count);
     }
-    final images = _keepImages(pdfium, doc, pictures, imagesDir);
+    final images = _keepImages(pdfium, doc, pictures, figures, imagesDir);
     return PdfiumExtraction(
       pages: pages,
       layout: layout,
@@ -177,15 +179,28 @@ class _Picture {
   final int filterCount;
 }
 
+/// A drawing on a page — a diagram, a screenshot drawn in vectors — kept as
+/// a picture cut from the page's own rendering.
+class _Figure {
+  _Figure(this.page, this.x, this.y, this.w, this.h);
+
+  final int page;
+  final double x;
+  final double y;
+  final double w;
+  final double h;
+}
+
 /// One page read: its text and where everything sits.
 class _PageRead {
-  _PageRead(this.text, this.layout, this.runs, this.raised, this.pictures);
+  _PageRead(this.text, this.layout, this.runs, this.raised, this.pictures, this.figures);
 
   final String text;
   final List<int> layout;
   final List<int> runs;
   final List<int> raised;
   final List<_Picture> pictures;
+  final List<_Figure> figures;
 }
 
 /// A character on a page, placed in top-down points.
@@ -234,6 +249,14 @@ class _LineOf {
     var x = double.infinity;
     for (final g in glyphs) {
       if (g.left < x) x = g.left;
+    }
+    return x.isFinite ? x : 0;
+  }
+
+  double get right {
+    var x = -double.infinity;
+    for (final g in glyphs) {
+      if (g.right > x) x = g.right;
     }
     return x.isFinite ? x : 0;
   }
@@ -310,9 +333,25 @@ _PageRead _readPage(_Pdfium p, Pointer<Void> page, int pageIndex) {
     final runs = <int>[];
     final raised = <int>[];
     final pictures = <_Picture>[];
-    _writePage(text, layout, runs, raised, lines);
+    final figures = <_Figure>[];
+    final table = _writePage(text, layout, runs, raised, lines);
     _readPictures(p, page, geom, pageIndex, pictures);
-    return _PageRead(text.toString(), layout, runs, raised, pictures);
+    // The words, so a drawing that is only a table's rules or a paragraph's
+    // underline is told from one that is a picture.
+    final words = <(double, double, double, double)>[
+      for (final line in lines)
+        if (line.glyphs.isNotEmpty)
+          (
+            line.left,
+            line.base - line.size * 0.85,
+            line.right - line.left,
+            line.size * 1.05,
+          ),
+    ];
+    // A table's rules are drawn as paths, and would be cut out as a picture
+    // of the table beside the table the words make.
+    if (!table) _readFigures(p, page, geom, pageIndex, figures, words);
+    return _PageRead(text.toString(), layout, runs, raised, pictures, figures);
   } finally {
     p.textClosePage(textPage);
   }
@@ -569,7 +608,7 @@ _Built _buildLine(_LineOf line, List<_Glyph> glyphs, [int from = 0, int? to]) {
 /// two columns; a reader goes down one column and then down the other, and
 /// this cuts each line at the gutter and puts the halves in that order. A
 /// page drawn column by column already reads in order.
-void _writePage(
+bool _writePage(
   StringBuffer text,
   List<int> layout,
   List<int> runs,
@@ -704,6 +743,7 @@ void _writePage(
     }
     i = end;
   }
+  return wallTable;
 }
 
 /// The right edge most of [parts] reach: where a justified line ends.
@@ -805,6 +845,289 @@ bool _tableLike(List<_Built> lines) {
   return strong >= 3;
 }
 
+/// The page's drawings: the ink of its paths and shadings, gathered into the
+/// blocks they make, in top-down points. A drawing is what is left when the
+/// words are taken out: a diagram, a screenshot drawn in vectors, a chart's
+/// bars. Rules, bullets, a table's grid and a page's background are not.
+void _readFigures(
+  _Pdfium p,
+  Pointer<Void> page,
+  _Geometry geom,
+  int pageIndex,
+  List<_Figure> out,
+  List<(double, double, double, double)> words,
+) {
+  final boxes = <(double, double, double, double)>[];
+
+  void walk(Pointer<Void> object, (double, double, double, double, double, double) m, int depth) {
+    final type = p.pageObjType(object);
+    if (type == 5) {
+      // A form's own objects are set in its coordinates: its transform puts
+      // them on the page, and a form can hold another.
+      if (depth > 6) return;
+      final own = p.formMatrix(object);
+      final next = own == null ? m : _compose(m, own);
+      final count = p.formCountObjects(object);
+      for (var i = 0; i < count; i++) {
+        final child = p.formGetObject(object, i);
+        if (child != nullptr) walk(child, next, depth + 1);
+      }
+      return;
+    }
+    if (type != 2 && type != 4) return; // path, shading
+    if (!p.pageObjBounds(object)) return;
+    var x1 = double.infinity, y1 = double.infinity;
+    var x2 = -double.infinity, y2 = -double.infinity;
+    for (final (px, py) in [
+      (p.boundsLeft, p.boundsBottom),
+      (p.boundsLeft, p.boundsTop),
+      (p.boundsRight, p.boundsBottom),
+      (p.boundsRight, p.boundsTop),
+    ]) {
+      final (ox, oy) = _apply(m, px, py);
+      final x = geom.x(ox, oy), y = geom.y(ox, oy);
+      if (x < x1) x1 = x;
+      if (x > x2) x2 = x;
+      if (y < y1) y1 = y;
+      if (y > y2) y2 = y;
+    }
+    final w = x2 - x1, h = y2 - y1;
+    if (w <= 0 || h <= 0) return;
+    boxes.add((x1, y1, w, h));
+  }
+
+  final count = p.pageCountObjects(page);
+  for (var i = 0; i < count; i++) {
+    final object = p.pageGetObject(page, i);
+    if (object != nullptr) walk(object, (1, 0, 0, 1, 0, 0), 0);
+  }
+  if (boxes.isEmpty) return;
+  out.addAll(_blocksOf(pageIndex, boxes, words, geom.width * geom.height));
+}
+
+/// A point through a matrix.
+(double, double) _apply((double, double, double, double, double, double) m, double x, double y) =>
+    (m.$1 * x + m.$3 * y + m.$5, m.$2 * x + m.$4 * y + m.$6);
+
+/// [inner] then [outer]: a form's transform inside its parent's.
+(double, double, double, double, double, double) _compose(
+  (double, double, double, double, double, double) outer,
+  (double, double, double, double, double, double) inner,
+) {
+  final (a1, b1, c1, d1, e1, f1) = outer;
+  final (a2, b2, c2, d2, e2, f2) = inner;
+  return (
+    a1 * a2 + c1 * b2,
+    b1 * a2 + d1 * b2,
+    a1 * c2 + c1 * d2,
+    b1 * c2 + d1 * d2,
+    a1 * e2 + c1 * f2 + e1,
+    b1 * e2 + d1 * f2 + f1,
+  );
+}
+
+/// The boxes gathered into the blocks a reader would see: the page is cut
+/// at its wide gaps, down and then across, and each cell that holds ink is
+/// a block. A block the words mostly fill is a table's grid or a paragraph's
+/// underline, not a picture.
+List<_Figure> _blocksOf(
+  int page,
+  List<(double, double, double, double)> boxes,
+  List<(double, double, double, double)> words,
+  double pageArea,
+) {
+  const gap = 8.0;
+  final out = <_Figure>[];
+
+  /// [boxes] cut into bands at the gaps down the page, each band a list of
+  /// the boxes it holds.
+  final spans = [...boxes]..sort((a, b) => a.$2.compareTo(b.$2));
+  final bands = <(double, double)>[];
+  for (final b in spans) {
+    final top = b.$2, bottom = b.$2 + b.$4;
+    if (bands.isEmpty || top > bands.last.$2 + gap) {
+      bands.add((top, bottom));
+    } else if (bottom > bands.last.$2) {
+      bands[bands.length - 1] = (bands.last.$1, bottom);
+    }
+  }
+
+  for (final band in bands) {
+    final inside = [
+      for (final b in boxes)
+        if (b.$2 + b.$4 > band.$1 && b.$2 < band.$2) b,
+    ]..sort((a, b) => a.$1.compareTo(b.$1));
+    if (inside.isEmpty) continue;
+    final columns = <(double, double)>[];
+    for (final b in inside) {
+      final left = b.$1, right = b.$1 + b.$3;
+      if (columns.isEmpty || left > columns.last.$2 + gap) {
+        columns.add((left, right));
+      } else if (right > columns.last.$2) {
+        columns[columns.length - 1] = (columns.last.$1, right);
+      }
+    }
+    for (final column in columns) {
+      var top = double.infinity, bottom = -double.infinity;
+      for (final b in inside) {
+        if (b.$1 >= column.$2 || b.$1 + b.$3 <= column.$1) continue;
+        if (b.$2 < top) top = b.$2;
+        if (b.$2 + b.$4 > bottom) bottom = b.$2 + b.$4;
+      }
+      if (!top.isFinite || bottom <= top) continue;
+      final box = (column.$1, top, column.$2 - column.$1, bottom - top);
+      if (box.$3 < 24 || box.$4 < 24) continue;
+      final area = box.$3 * box.$4;
+      if (area < pageArea * 0.006 || area > pageArea * 0.85) continue;
+      // A rule, a band, a frame: long and thin, not a picture.
+      final long = math.max(box.$3, box.$4), short = math.min(box.$3, box.$4);
+      if (long > short * 6 && short < 40) continue;
+      var covered = 0.0;
+      for (final w in words) {
+        covered += _intersection(box, w);
+      }
+      if (covered > area * 0.4) continue;
+      out.add(_Figure(page, box.$1, box.$2, box.$3, box.$4));
+    }
+  }
+  out.sort((a, b) {
+    final byY = a.y.compareTo(b.y);
+    return byY != 0 ? byY : a.x.compareTo(b.x);
+  });
+  return out;
+}
+
+/// How much of two boxes overlaps, in square points.
+double _intersection(
+  (double, double, double, double) a,
+  (double, double, double, double) b,
+) {
+  final left = math.max(a.$1, b.$1), top = math.max(a.$2, b.$2);
+  final right = math.min(a.$1 + a.$3, b.$1 + b.$3);
+  final bottom = math.min(a.$2 + a.$4, b.$2 + b.$4);
+  if (right <= left || bottom <= top) return 0;
+  return (right - left) * (bottom - top);
+}
+
+/// How much of [figure] a bitmap [picture] already covers.
+double _overlap(_Picture picture, _Figure figure) {
+  final area = figure.w * figure.h;
+  if (area <= 0) return 0;
+  return _intersection(
+        (picture.x, picture.y, picture.w, picture.h),
+        (figure.x, figure.y, figure.w, figure.h),
+      ) /
+      area;
+}
+
+/// Writes the drawings as pictures, each cut from its page's own rendering:
+/// the page is drawn once (twice a point, for a phone's screen), and every
+/// block is cropped out of it. A block a bitmap picture already shows is
+/// left to that picture, which keeps its own bytes.
+List<Map<String, Object?>> _saveFigures(
+  _Pdfium p,
+  Pointer<Void> doc,
+  List<_Figure> figures,
+  List<_Picture> pictures,
+  String dir,
+  int from,
+) {
+  final out = <Map<String, Object?>>[];
+  var n = from;
+  final pages = <int, List<_Figure>>{};
+  for (final f in figures) {
+    (pages[f.page] ??= <_Figure>[]).add(f);
+  }
+  for (final entry in pages.entries) {
+    final page = p.loadPage(doc, entry.key);
+    if (page == nullptr) continue;
+    try {
+      final scale = _renderScale(p, page);
+      final drawn = _renderPage(p, page, scale);
+      if (drawn == null) continue;
+      final (rgba, width, height) = drawn;
+      for (final f in entry.value) {
+        if (pictures.any((pic) => pic.page == f.page && _overlap(pic, f) > 0.7)) continue;
+        final x = (f.x * scale).round().clamp(0, width - 1);
+        final y = (f.y * scale).round().clamp(0, height - 1);
+        final w = (f.w * scale).round().clamp(1, width - x);
+        final h = (f.h * scale).round().clamp(1, height - y);
+        final cropped = _cropRgba(rgba, width, height, x, y, w, h);
+        if (!_hasInk(cropped)) continue;
+        final shrunk = _shrink(cropped, w, h);
+        n++;
+        final name = '$n.png';
+        File('$dir/$name').writeAsBytesSync(_encodePng(shrunk.$1, shrunk.$2, shrunk.$3));
+        out.add({
+          'page': f.page,
+          'x': f.x.round(),
+          'y': f.y.round(),
+          'w': f.w.round(),
+          'h': f.h.round(),
+          'file': name,
+          'px': shrunk.$1,
+          'py': shrunk.$2,
+          'cover': false,
+        });
+      }
+    } finally {
+      p.closePage(page);
+    }
+  }
+  return out;
+}
+
+/// How many pixels a point is drawn at: twice, for a phone's screen, and
+/// less on a page too large for that.
+double _renderScale(_Pdfium p, Pointer<Void> page) {
+  final width = p.pageWidth(page), height = p.pageHeight(page);
+  if (width <= 0 || height <= 0) return 2.0;
+  const maxSide = 2600.0;
+  final longest = math.max(width, height);
+  return math.min(2.0, maxSide / longest);
+}
+
+/// The page drawn at [scale]: its RGBA pixels, and their size.
+(Uint8List, int, int)? _renderPage(_Pdfium p, Pointer<Void> page, double scale) {
+  final width = (p.pageWidth(page) * scale).round();
+  final height = (p.pageHeight(page) * scale).round();
+  if (width <= 0 || height <= 0) return null;
+  final bitmap = p.bitmapCreate(width, height, 1);
+  if (bitmap == nullptr) return null;
+  try {
+    p.bitmapFillRect(bitmap, 0, 0, width, height, 0xFFFFFFFF);
+    p.renderPageBitmap(bitmap, page, 0, 0, width, height, p.pageRotation(page), 0);
+    final buffer = p.bitmapBuffer(bitmap);
+    if (buffer == nullptr) return null;
+    final rgba = _bitmapToRgba(
+        buffer.cast<Uint8>(), width, height, p.bitmapStride(bitmap), p.bitmapFormat(bitmap));
+    return rgba == null ? null : (rgba, width, height);
+  } finally {
+    p.bitmapDestroy(bitmap);
+  }
+}
+
+/// Whether [rgba] has anything on it: a mask alone, a white wash or an empty
+/// page is no picture to show.
+bool _hasInk(Uint8List rgba) {
+  var seen = 0, ink = 0;
+  for (var i = 0; i < rgba.length; i += 4 * 8) {
+    seen++;
+    if (rgba[i + 3] > 20 && (rgba[i] < 245 || rgba[i + 1] < 245 || rgba[i + 2] < 245)) ink++;
+  }
+  return seen > 0 && ink * 100 >= seen * 2;
+}
+
+/// [rgba]'s [w] x [h] corner at [x], [y], as pixels of its own.
+Uint8List _cropRgba(Uint8List rgba, int width, int height, int x, int y, int w, int h) {
+  final out = Uint8List(w * h * 4);
+  for (var row = 0; row < h; row++) {
+    final from = ((y + row) * width + x) * 4;
+    out.setRange(row * w * 4, (row + 1) * w * 4, rgba, from);
+  }
+  return out;
+}
+
 /// Reads the page's pictures and where they were drawn.
 void _readPictures(
   _Pdfium p,
@@ -835,6 +1158,7 @@ List<Map<String, Object?>> _keepImages(
   _Pdfium p,
   Pointer<Void> doc,
   List<_Picture> pictures,
+  List<_Figure> figures,
   String? dir,
 ) {
   const maxPictures = 400;
@@ -909,6 +1233,30 @@ List<Map<String, Object?>> _keepImages(
       'cover': identical(picture, cover),
     });
   }
+  // A diagram or a screenshot drawn in vectors is no image object at all:
+  // it is cut from the page's own rendering, where it was drawn. One drawn
+  // at the same place on page after page is a header's band or a logo.
+  final figurePages = <String, Set<int>>{};
+  for (final f in figures) {
+    (figurePages['${(f.x / 4).round()}:${(f.y / 4).round()}:${(f.w / 4).round()}:${(f.h / 4).round()}'] ??= <int>{})
+        .add(f.page);
+  }
+  final repeats = math.max(3, (p.getPageCount(doc) * 35) ~/ 100);
+  final once = [
+    for (final f in figures)
+      if ((figurePages['${(f.x / 4).round()}:${(f.y / 4).round()}:${(f.w / 4).round()}:${(f.h / 4).round()}']
+                  ?.length ??
+              0) <
+          repeats)
+        f,
+  ];
+  out.addAll(_saveFigures(p, doc, once, kept, dir, n));
+  out.sort((a, b) {
+    final byPage = (a['page'] as int).compareTo(b['page'] as int);
+    if (byPage != 0) return byPage;
+    final byY = (a['y'] as int).compareTo(b['y'] as int);
+    return byY != 0 ? byY : (a['x'] as int).compareTo(b['x'] as int);
+  });
   return out;
 }
 
@@ -968,6 +1316,7 @@ String _place(_Picture picture) {
       final rgba = _bitmapToRgba(buffer.cast<Uint8>(), width, height, stride, format);
       if (rgba == null) return null;
       final shrunk = _shrink(rgba, width, height);
+      if (!_hasInk(shrunk.$3)) return null;
       final name = '$n.png';
       File('$dir/$name').writeAsBytesSync(_encodePng(shrunk.$1, shrunk.$2, shrunk.$3));
       return (name, shrunk.$1, shrunk.$2);
@@ -1242,6 +1591,22 @@ class _Geometry {
 }
 
 /// The PDFium library, loaded once per isolate, and its C functions.
+/// PDFium's FS_MATRIX: a form's own transform.
+final class _FsMatrix extends Struct {
+  @Float()
+  external double a;
+  @Float()
+  external double b;
+  @Float()
+  external double c;
+  @Float()
+  external double d;
+  @Float()
+  external double e;
+  @Float()
+  external double f;
+}
+
 class _Pdfium {
   _Pdfium._(this.lib) {
     initLibrary();
@@ -1447,6 +1812,37 @@ class _Pdfium {
   late final Pointer<Void> Function(Pointer<Void>) bitmapBuffer =
       lib.lookupFunction<Pointer<Void> Function(Pointer<Void>), Pointer<Void> Function(Pointer<Void>)>(
           'FPDFBitmap_GetBuffer');
+
+  late final Pointer<Void> Function(int, int, int) bitmapCreate =
+      lib.lookupFunction<Pointer<Void> Function(Int32, Int32, Int32),
+          Pointer<Void> Function(int, int, int)>('FPDFBitmap_Create');
+  late final void Function(Pointer<Void>, int, int, int, int, int) bitmapFillRect =
+      lib.lookupFunction<Void Function(Pointer<Void>, Int32, Int32, Int32, Int32, Uint32),
+          void Function(Pointer<Void>, int, int, int, int, int)>('FPDFBitmap_FillRect');
+  late final void Function(Pointer<Void>, Pointer<Void>, int, int, int, int, int, int)
+      renderPageBitmap = lib.lookupFunction<
+          Void Function(Pointer<Void>, Pointer<Void>, Int32, Int32, Int32, Int32, Int32, Int32),
+          void Function(Pointer<Void>, Pointer<Void>, int, int, int, int, int, int)>(
+      'FPDF_RenderPageBitmap');
+
+  late final int Function(Pointer<Void>) formCountObjects =
+      lib.lookupFunction<Int32 Function(Pointer<Void>), int Function(Pointer<Void>)>(
+          'FPDFFormObj_CountObjects');
+  late final Pointer<Void> Function(Pointer<Void>, int) formGetObject =
+      lib.lookupFunction<Pointer<Void> Function(Pointer<Void>, Int32),
+          Pointer<Void> Function(Pointer<Void>, int)>('FPDFFormObj_GetObject');
+  late final _formMatrixFn = lib.lookupFunction<
+      Int32 Function(Pointer<Void>, Pointer<_FsMatrix>),
+      int Function(Pointer<Void>, Pointer<_FsMatrix>)>('FPDFPageObj_GetMatrix');
+  late final Pointer<_FsMatrix> _formMatrix = calloc<_FsMatrix>();
+
+  /// A form's own transform, page coordinates into the form's: null when it
+  /// has none (the identity).
+  (double, double, double, double, double, double)? formMatrix(Pointer<Void> form) {
+    if (_formMatrixFn(form, _formMatrix) == 0) return null;
+    final m = _formMatrix.ref;
+    return (m.a, m.b, m.c, m.d, m.e, m.f);
+  }
 
   (double, double) pageSizeOf(Pointer<Void> doc, int index) {
     final page = loadPage(doc, index);
