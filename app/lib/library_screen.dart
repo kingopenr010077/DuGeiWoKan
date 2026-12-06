@@ -21,6 +21,7 @@ import 'ocr_jobs.dart';
 import 'ocr_sheet.dart';
 import 'organise.dart';
 import 'organise_sheets.dart';
+import 'pdf_engine.dart';
 import 'prefs.dart';
 import 'reader_screen.dart';
 import 'secret_shelf.dart';
@@ -429,7 +430,41 @@ class _LibraryScreenState extends State<LibraryScreen> with WhenShown<LibraryScr
     }
   }
 
+  /// Which engine reads a PDF's words, asked when PDFs are among the files
+  /// picked: 方案一 (PDFBox), 方案二 (PDFium), or both, each as a book.
+  /// Null when the reader backed out. The choice is the setting's from then
+  /// on, so the next import need not ask again.
+  Future<PdfEngine?> _askPdfEngine() async {
+    final chose = await showDialog<PdfEngine>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: const Text('PDF 用哪种方式转成文字？'),
+        children: [
+          for (final engine in PdfEngine.values)
+            RadioListTile<PdfEngine>(
+              value: engine,
+              groupValue: _prefs.pdfEngine,
+              title: Text('${engine.label} · ${engine.engineName}'),
+              subtitle: Text(engine.note),
+              onChanged: (v) => Navigator.of(ctx).pop(v),
+            ),
+        ],
+      ),
+    );
+    if (chose != null && chose != _prefs.pdfEngine) {
+      _prefs.pdfEngine = chose;
+      _prefs.save();
+    }
+    return chose;
+  }
+
   Future<void> _importAll(List<PickedFile> files, {required bool openAfter}) async {
+    // A PDF can be read two ways: asked when one is among the files.
+    PdfEngine? engine;
+    if (files.any((f) => f.name.toLowerCase().endsWith('.pdf'))) {
+      engine = await _askPdfEngine();
+      if (engine == null || !mounted) return;
+    }
     // The books here before, to tell a new one from a file opened again.
     final before = {for (final e in (await _store.index(all: true)).entries) e.id};
     final imported = <LibraryEntry>[];
@@ -442,9 +477,10 @@ class _LibraryScreenState extends State<LibraryScreen> with WhenShown<LibraryScr
       final job = _Importing(f.name);
       setState(() => _importing = job);
       try {
-        imported.add(
-          await _store.importFile(
+        imported.addAll(
+          await _store.importFiles(
             f,
+            pdfEngine: engine,
             onProgress: (done, total) {
               if (mounted) job.progress.value = (done, total);
             },

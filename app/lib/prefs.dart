@@ -7,6 +7,7 @@ import 'package:flutter/material.dart' show ThemeMode;
 import 'package:tomevoice_audio/tomevoice_audio.dart';
 
 import 'folders.dart';
+import 'pdf_engine.dart';
 import 'safe_file.dart';
 import 'speakers.dart' show BookCast;
 import 'theme.dart';
@@ -70,6 +71,7 @@ class ListeningPrefs {
     this.checkStartedOnly = false,
     this.novelUpdates = false,
     this.gridView = true,
+    this.pdfEngine = PdfEngine.pdfium,
     this.journalNotebook = false,
     this.journalQuestions,
     this.journalAsk = false,
@@ -389,6 +391,10 @@ class ListeningPrefs {
   /// The library as a grid of covers instead of a list.
   bool gridView;
 
+  /// Which engine reads a PDF's words: the phone's PDFBox (方案一), this
+  /// app's PDFium (方案二), or both, each as a book of its own.
+  PdfEngine pdfEngine;
+
   /// The journal as a notebook, a page a book, or as a list (its first
   /// look; the notebook only once the reader picks it).
   bool journalNotebook;
@@ -648,6 +654,7 @@ class ListeningPrefs {
         if (checkStartedOnly) 'checkStartedOnly': true,
         if (novelUpdates) 'novelUpdates': true,
         'gridView': gridView,
+        if (pdfEngine != PdfEngine.pdfium) 'pdfEngine': pdfEngine.name,
         'journalNotebook': journalNotebook,
         if (journalQuestions != null) 'journalQuestions': journalQuestions,
         'journalAsk': journalAsk,
@@ -774,6 +781,8 @@ class ListeningPrefs {
         themeMode: ThemeMode.values.where((m) => m.name == json['themeMode']).firstOrNull ??
             ThemeMode.system,
         gridView: json['gridView'] as bool? ?? true,
+        pdfEngine: PdfEngine.values.where((e) => e.name == json['pdfEngine']).firstOrNull ??
+            PdfEngine.pdfium,
         journalNotebook: json['journalNotebook'] as bool? ?? false,
         journalQuestions: json['journalQuestions'] is List ? List<Object?>.from(json['journalQuestions'] as List) : null,
         journalAsk: json['journalAsk'] as bool? ?? false,

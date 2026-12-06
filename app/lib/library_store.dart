@@ -16,6 +16,7 @@ import 'marks.dart';
 import 'narration.dart' show BookNarrationReader, epubHasNarration;
 import 'ocr.dart';
 import 'organise.dart' show distinctTags, seriesNamed, tagKey, tagNamed;
+import 'pdf_engine.dart';
 import 'prefs.dart';
 import 'safe_file.dart';
 import 'series.dart';
@@ -1264,15 +1265,189 @@ class LibraryStore {
   /// parsed book, and add it to the index. Re-importing a book keeps its
   /// reading position.
   ///
+  /// A PDF is read by [pdfEngine] (the setting, unless given): PDFBox, the
+  /// app's own PDFium, or both — 两个都转 makes two books of it, one for
+  /// each engine, which then live side by side. The books made are returned,
+  /// the first one the PDFBox book.
+  Future<List<LibraryEntry>> importFiles(
+    PickedFile file, {
+    PdfEngine? pdfEngine,
+    void Function(int done, int total)? onProgress,
+    void Function(String note)? onNote,
+    void Function(OcrOffer offer)? onScan,
+  }) async {
+    final engine = pdfEngine ?? ListeningPrefs.loaded?.pdfEngine ?? PdfEngine.pdfium;
+    if (engine != PdfEngine.both) {
+      return [
+        await _importOne(
+          file,
+          pdfEngine: engine,
+          onProgress: onProgress,
+          onNote: onNote,
+          onScan: onScan,
+        ),
+      ];
+    }
+    // Both ways: a PDF gets a book from each engine, one after the other.
+    // Anything else is read once, the usual way.
+    var isPdf = false;
+    try {
+      final head = await _head(File(file.path));
+      isPdf = head.startsWith('%PDF-') ||
+          (file.name.toLowerCase().endsWith('.pdf') && !head.startsWith('PK'));
+    } on Object {
+      // Read as it is; the import below says what went wrong.
+    }
+    if (!isPdf) {
+      return [
+        await _importOne(
+          file,
+          pdfEngine: PdfEngine.pdfbox,
+          onProgress: onProgress,
+          onNote: onNote,
+          onScan: onScan,
+        ),
+      ];
+    }
+    final made = <LibraryEntry>[];
+    final first = await _importOne(
+      file,
+      pdfEngine: PdfEngine.pdfbox,
+      onProgress: onProgress,
+      onNote: onNote,
+      onScan: onScan,
+      dropSource: false,
+    );
+    made.add(first);
+    // A scan has no words for PDFium to find either: one book, read with
+    // OCR, as before.
+    if (!first.scan) {
+      try {
+        made.add(await _importOne(
+          file,
+          pdfEngine: PdfEngine.pdfium,
+          onProgress: onProgress,
+          onNote: onNote,
+          onScan: onScan,
+          dropSource: false,
+        ));
+      } on Object catch (e) {
+        // The first book stands; the second way is only a comparison.
+        onNote?.call('方案二没能转出这本书：$e');
+      }
+    }
+    if (first.scan) return made;
+    await _dropIncoming(File(file.path));
+    return made;
+  }
+
+  /// Import [file], as [importFiles] does, and hand back the book made of
+  /// it: the PDFBox one when a PDF was read both ways.
+  Future<LibraryEntry> importFile(
+    PickedFile file, {
+    PdfEngine? pdfEngine,
+    void Function(int done, int total)? onProgress,
+    void Function(String note)? onNote,
+    void Function(OcrOffer offer)? onScan,
+  }) async =>
+      (await importFiles(
+        file,
+        pdfEngine: pdfEngine,
+        onProgress: onProgress,
+        onNote: onNote,
+        onScan: onScan,
+      ))
+          .first;
+
+  /// Reads a PDF with the phone's PDFBox, its pictures into a folder of
+  /// their own (handed to [into], and moved into the book once it is made).
+  Future<Map<String, Object?>> _readWithPdfbox(
+    PickedFile file, {
+    void Function(int done, int total)? onProgress,
+    required void Function(Directory dir) into,
+  }) async {
+    final dir = _pdfPictureDir();
+    into(dir);
+    final sub = SpeechService.events.listen((e) {
+      if (e['type'] == 'importProgress') {
+        onProgress?.call(e['done'] as int? ?? 0, e['total'] as int? ?? 0);
+      }
+    });
+    try {
+      return await _svc.extractPdf(file.path, imagesDir: dir.path);
+    } finally {
+      await sub.cancel();
+    }
+  }
+
+  /// Reads a PDF with this app's own PDFium, off the UI thread, telling
+  /// [onProgress] each page done and writing the pictures it keeps into a
+  /// folder of their own (handed to [into]).
+  Future<Map<String, Object?>> _readWithPdfium(
+    PickedFile file, {
+    void Function(int done, int total)? onProgress,
+    required void Function(Directory dir) into,
+  }) async {
+    if (!pdfiumAvailable) {
+      throw PdfiumUnavailable('这个版本没有带上 PDFium 引擎。');
+    }
+    final dir = _pdfPictureDir();
+    into(dir);
+    final port = ReceivePort();
+    final read = Completer<Map<String, Object?>>();
+    final sub = port.listen((message) {
+      if (message is Map) {
+        read.complete(Map<String, Object?>.from(message));
+      } else if (message is (int, int)) {
+        onProgress?.call(message.$1, message.$2);
+      } else if (message is (String, String, String)) {
+        read.completeError(switch (message.$2) {
+          'pdfium' => PdfiumUnavailable(message.$3),
+          'unsupported' => UnsupportedDocumentException(message.$3),
+          _ => FormatException(message.$3),
+        });
+      }
+    });
+    final worker = await Isolate.spawn(_pdfiumRead, (
+      path: file.path,
+      imagesDir: dir.path,
+      port: port.sendPort,
+    ));
+    try {
+      return await read.future;
+    } on Object {
+      // Nothing kept: the other engine's reading gets a folder of its own.
+      try {
+        dir.deleteSync(recursive: true);
+      } on Object {
+        // Already gone, or the sweep's.
+      }
+      rethrow;
+    } finally {
+      await sub.cancel();
+      worker.kill(priority: Isolate.immediate);
+    }
+  }
+
+  Directory _pdfPictureDir() =>
+      Directory('${_booksDir.path}/.pdfimg-${DateTime.now().microsecondsSinceEpoch}')
+        ..createSync(recursive: true);
+
+  /// Import [file]: parse it off the UI thread, store the source and the
+  /// parsed book, and add it to the index. Re-importing a book keeps its
+  /// reading position.
+  ///
   /// A PDF whose pages are pictures throws [ScannedPdf], its file kept so it
   /// can be read with OCR (ocr_sheet.dart). One with only a few pages of text
   /// is imported, and [onScan], when given, is told so in place of [onNote]:
   /// OCR can read the rest.
-  Future<LibraryEntry> importFile(
+  Future<LibraryEntry> _importOne(
     PickedFile file, {
+    required PdfEngine pdfEngine,
     void Function(int done, int total)? onProgress,
     void Function(String note)? onNote,
     void Function(OcrOffer offer)? onScan,
+    bool dropSource = true,
   }) async {
     if (_held) {
       // Refused before anything is made; the picker's copy under incoming/
@@ -1293,21 +1468,34 @@ class LibraryStore {
           (file.name.toLowerCase().endsWith('.pdf') && !head.startsWith('PK'));
 
       Map<String, Object?>? pdf;
-      if (isPdf) {
-        final dir = Directory('${_booksDir.path}/.pdfimg-${DateTime.now().microsecondsSinceEpoch}')
-          ..createSync(recursive: true);
-        pdfImages = dir;
-        final sub = SpeechService.events.listen((e) {
-          if (e['type'] == 'importProgress') {
-            onProgress?.call(e['done'] as int? ?? 0, e['total'] as int? ?? 0);
-          }
-        });
+      // Which engine read it: the phone's PDFBox, or PDFium in this same
+      // app. A PDFium book keeps its own id (and so its own folder, place
+      // and cover) beside the PDFBox book of the same file.
+      var engine = pdfEngine == PdfEngine.both ? PdfEngine.pdfbox : pdfEngine;
+      if (isPdf && engine == PdfEngine.pdfbox) {
+        pdf = await _readWithPdfbox(file, onProgress: onProgress, into: (d) => pdfImages = d);
+      } else if (isPdf) {
         try {
-          pdf = await _svc.extractPdf(file.path, imagesDir: dir.path);
-        } finally {
-          await sub.cancel();
+          pdf = await _readWithPdfium(file, onProgress: onProgress, into: (d) => pdfImages = d);
+        } on PdfiumUnavailable {
+          // This build has no PDFium: the other way, as any PDF was read.
+          engine = PdfEngine.pdfbox;
+          pdf = await _readWithPdfbox(file, onProgress: onProgress, into: (d) => pdfImages = d);
+        } on UnsupportedDocumentException {
+          // No text for PDFium to find either: PDFBox knows a scan when it
+          // sees one, and offers OCR for it.
+          engine = PdfEngine.pdfbox;
+          pdf = await _readWithPdfbox(file, onProgress: onProgress, into: (d) => pdfImages = d);
+        } on FormatException {
+          // A PDF PDFium will not open: tried the other way rather than lost.
+          engine = PdfEngine.pdfbox;
+          pdf = await _readWithPdfbox(file, onProgress: onProgress, into: (d) => pdfImages = d);
         }
       }
+      // Only a PDF has an engine and a mark for it; anything else is read
+      // once, the usual way, and keeps the id it always had.
+      final engineTag = isPdf ? engine.titleTag : '';
+      if (!isPdf) engine = PdfEngine.pdfbox;
 
       // A PDF with a text layer is read as a book of its own: its words
       // reflowed (formats/pdf.dart, columns and all) and its pictures put
@@ -1326,6 +1514,8 @@ class LibraryStore {
         mime: importMime,
         pdf: importPdf,
         token: RootIsolateToken.instance,
+        engine: engine,
+        titleTag: engineTag,
       );
       final _Imported made;
       try {
@@ -1389,7 +1579,7 @@ class LibraryStore {
       // and of no use when the import failed (it used to stay behind). A
       // scan's is kept for OCR, and goes when OCR is declined (or is swept
       // with the rest of incoming/ an hour on).
-      if (!keep) await _dropIncoming(source);
+      if (!keep && dropSource) await _dropIncoming(source);
       // The pictures not taken into a book (a failed import, a scan read by
       // OCR): gone with the attempt.
       if (pdfImages != null) {
@@ -1621,6 +1811,9 @@ class LibraryStore {
         entry.source == SourceKind.pdf &&
         !entry.scan &&
         entry.pdfParser < pdfParserVersion &&
+        // A PDFium book is only read again by PDFium; until that reading
+        // is kept, it stays as it was made.
+        !File('${bookDir(id)}/pdfengine').existsSync() &&
         source != null &&
         File(source).existsSync();
     // Opened again (or asked for by the AI helpers): the layout made last
@@ -2296,6 +2489,29 @@ class LibraryStore {
 // variables (callbacks holding widget state), which cannot be sent.
 Future<_Imported> _runImport(_ImportJob job) => Isolate.run(() => _import(job));
 
+/// Reads a PDF with PDFium in an isolate of its own, the words and pictures
+/// back through [port] as the platform's extraction has them, and each page
+/// done as it goes.
+void _pdfiumRead(({String path, String imagesDir, SendPort port}) job) {
+  final port = job.port;
+  try {
+    final out = extractPdfium(
+      job.path,
+      imagesDir: job.imagesDir,
+      onProgress: (done, total) => port.send((done, total)),
+    );
+    port.send(pdfiumPlatformJson(out));
+  } on PdfiumUnavailable catch (e) {
+    port.send(('error', 'pdfium', e.message));
+  } on UnsupportedDocumentException catch (e) {
+    port.send(('error', 'unsupported', e.message));
+  } on FormatException catch (e) {
+    port.send(('error', 'format', e.message));
+  } on Object catch (e) {
+    port.send(('error', 'format', '$e'));
+  }
+}
+
 Future<({ReadingLayout layout, bool remade})> _runLoad(_LoadJob job) => Isolate.run(() => _loadLayout(job));
 
 Future<ReadingLayout> _runLoadWeb(String dir, String id, int? around, Set<int>? chapters, bool notes) =>
@@ -2723,6 +2939,9 @@ typedef _ImportJob = ({
   String? mime,
   Map<String, Object?>? pdf,
   RootIsolateToken? token,
+  // Which engine read a PDF, and the mark its book's title carries.
+  PdfEngine engine,
+  String titleTag,
 });
 
 /// [pdf]: a PDF's text as the platform has just read it again, when the
@@ -2784,7 +3003,8 @@ typedef _Imported = ({LibraryEntry entry, String? note});
 /// from it. [dir] is the book's folder, where a picture's file is, and where
 /// the pictures an earlier reading kept are (pdfimages.json), for a reading
 /// that only took the words.
-Book _pdfBook(String id, Map<String, Object?> pdf, String? filename, {String? dir}) {
+Book _pdfBook(String id, Map<String, Object?> pdf, String? filename,
+    {String? dir, String titleTag = ''}) {
   final text = pdf['text'] as String? ?? '';
   var images = pdfImagesFromPlatform(pdf['images']);
   if (images.isEmpty && dir != null) images = _readPdfImages(dir);
@@ -2799,10 +3019,19 @@ Book _pdfBook(String id, Map<String, Object?> pdf, String? filename, {String? di
     raised: pdfRaisedFromPlatform(pdf['raised']),
     runs: pdfRunsFromPlatform(pdf['runs']),
     images: images,
-    title: pdf['title'] as String?,
+    title: _pdfTitle(pdf, filename, titleTag),
     author: pdf['author'] as String?,
     filename: filename,
   );
+}
+
+/// The title a PDF's own metadata gives it, or its file name's, with the mark
+/// of the engine that read it (方案一, 方案二).
+String? _pdfTitle(Map<String, Object?> pdf, String? filename, String titleTag) {
+  final given = (pdf['title'] as String?)?.trim();
+  if (titleTag.isEmpty) return given;
+  final base = given != null && given.isNotEmpty ? given : titleFromFilename(filename);
+  return '${base ?? 'PDF 文档'}$titleTag';
 }
 
 /// The pictures kept with the book in [dir] (pdfimages.json), or none.
@@ -2827,7 +3056,9 @@ String? _scanNote(Map<String, Object?> pdf) {
 
 Future<_Imported> _import(_ImportJob job) async {
   final bytes = File(job.sourcePath).readAsBytesSync();
-  final id = bookIdOf(bytes);
+  // A PDFium book keeps an id of its own (its own folder, place and cover),
+  // so the same file read both ways makes two books.
+  final id = '${bookIdOf(bytes)}${job.engine == PdfEngine.pdfium ? PdfEngine.pdfiumIdSuffix : ''}';
   Book book;
   final pdf = job.pdf;
   // A scan read by OCR before: the text OCR gave it stands, and its pages
@@ -2843,7 +3074,7 @@ Future<_Imported> _import(_ImportJob job) async {
     book = _pdfBook(id, ocr, job.name);
   } else if (pdf != null) {
     try {
-      book = _pdfBook(id, pdf, job.name, dir: '${job.booksDir}/$id');
+      book = _pdfBook(id, pdf, job.name, dir: '${job.booksDir}/$id', titleTag: job.titleTag);
     } on UnsupportedDocumentException {
       scan = true;
       book = scanPagesBook(
@@ -2881,6 +3112,11 @@ Future<_Imported> _import(_ImportJob job) async {
   }
   // What OCR starts from when it is asked for (see LibraryStore.ocrOfferFor).
   if (scan) _writeWholeSync(File('${dir.path}/pdf.json'), jsonEncode(pdf));
+  // Which engine read it: a PDFium book is read again by PDFium, and is
+  // left as it is until a newer reading can say it reads better.
+  if (job.engine == PdfEngine.pdfium && !scan) {
+    _writeWholeSync(File('${dir.path}/pdfengine'), 'pdfium');
+  }
 
   final entry = LibraryEntry(
     id: id,

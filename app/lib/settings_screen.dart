@@ -26,6 +26,7 @@ import 'own_colours.dart';
 import 'own_colours_sheet.dart';
 import 'download_queue.dart' show DownloadPace;
 import 'play_update.dart';
+import 'pdf_engine.dart';
 import 'prefs.dart';
 import 'problem_report.dart';
 import 'relayout.dart';
@@ -820,6 +821,22 @@ class _SettingsScreenState extends State<SettingsScreen> with SingleTickerProvid
                             ));
                             await _loadIndex();
                           },
+                        ),
+                        const SizedBox(height: Gap.xl),
+                        const SectionTitle('PDF 导入'),
+                        const SizedBox(height: Gap.m),
+                        ChoiceRow<PdfEngine>(
+                          options: [for (final e in PdfEngine.values) (e, e.label)],
+                          value: _prefs.pdfEngine,
+                          minSegment: 84,
+                          onChanged: (v) => _change(() => _prefs.pdfEngine = v),
+                        ),
+                        const SizedBox(height: Gap.s),
+                        Text(
+                          _prefs.pdfEngine.note,
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                              ),
                         ),
                         if (idx != null && idx.categories.length > 1) ...[
                           const SizedBox(height: Gap.l),

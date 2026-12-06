@@ -102,8 +102,22 @@ jobs:
         working-directory: packages/tomevoice_document
         run: dart analyze --fatal-infos
 
+      # PDFium, the second PDF engine, called through Dart FFI: the same
+      # build the APK ships, for the Linux this runner is. Without it the
+      # PDFium tests skip themselves.
+      - name: Fetch PDFium for the desktop tests
+        run: |
+          set -e
+          curl -fsSL --retry 3 -o /tmp/pdfium-linux.tgz \
+            "https://github.com/bblanchon/pdfium-binaries/releases/download/chromium%2F8193/pdfium-linux-x64.tgz"
+          mkdir -p /tmp/pdfium-linux
+          tar -xzf /tmp/pdfium-linux.tgz -C /tmp/pdfium-linux
+          test -f /tmp/pdfium-linux/lib/libpdfium.so
+
       - name: Test document
         working-directory: packages/tomevoice_document
+        env:
+          TV_PDFIUM_LIB: /tmp/pdfium-linux/lib/libpdfium.so
         run: dart test --reporter expanded
 
       - name: Resolve tools
@@ -255,6 +269,22 @@ jobs:
           cp -r android_overlay/. android/
           python3 ../tools/prepare_android.py .
 
+      # PDFium, this app's second PDF engine (方案二): Chrome's PDF reader,
+      # called through Dart FFI, no JNI of ours. Only the 64-bit APK carries
+      # it; the 32-bit one reads PDFs with PDFBox alone and says so.
+      - name: Fetch PDFium (64-bit)
+        if: matrix.abi == 'arm64'
+        working-directory: app
+        run: |
+          set -e
+          curl -fsSL --retry 3 -o /tmp/pdfium-android.tgz \
+            "https://github.com/bblanchon/pdfium-binaries/releases/download/chromium%2F8193/pdfium-android-arm64.tgz"
+          mkdir -p /tmp/pdfium-android
+          tar -xzf /tmp/pdfium-android.tgz -C /tmp/pdfium-android
+          mkdir -p android/app/src/main/jniLibs/arm64-v8a
+          cp /tmp/pdfium-android/lib/libpdfium.so android/app/src/main/jniLibs/arm64-v8a/
+          ls -la android/app/src/main/jniLibs/arm64-v8a/libpdfium.so
+
       - &verify-overlay
         name: Verify the overlay landed
         working-directory: app
@@ -379,6 +409,10 @@ jobs:
           # the 64-bit APK: libmsc.so alone says nothing (assets-ifly, 122 MB).
           unzip -l build/app/outputs/flutter-apk/app-release.apk | grep -q pureXtts_common.jet \
             || { echo "::error::the 讯飞 voice resources are missing from the 64-bit APK"; exit 1; }
+          # The second PDF engine (方案二) rides along: without it the app
+          # falls back to PDFBox and the setting would be a lie.
+          unzip -l build/app/outputs/flutter-apk/app-release.apk | grep -q "lib/arm64-v8a/libpdfium.so" \
+            || { echo "::error::libpdfium.so is missing from the 64-bit APK"; exit 1; }
           ls -la build/app/outputs/flutter-apk/app-release.apk
 
       # The Play build: one app bundle with both CPUs' code; Play makes each
