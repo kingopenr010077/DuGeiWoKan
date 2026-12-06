@@ -15,10 +15,10 @@ import 'ui.dart';
 /// [minutes] as the player bar and Now Playing write a time left: "45分钟",
 /// "2小时", "1小时5分钟".
 String durationLabel(int minutes) {
-  if (minutes < 60) return '${minutes}分钟';
+  if (minutes < 60) return '$minutes分钟';
   final h = minutes ~/ 60;
   final m = minutes % 60;
-  return m == 0 ? '${h}小时' : '${h}小时${m}分钟';
+  return m == 0 ? '$h小时' : '$h小时$m分钟';
 }
 
 /// Play or pause, with a ring while the first sentence is being made.

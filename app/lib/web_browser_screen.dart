@@ -256,6 +256,7 @@ class _WebBrowserScreenState extends State<WebBrowserScreen> {
   Future<void> _offer({required String link, required String text}) async {
     final web = _web;
     final page = web == null ? _home : (await web.currentUrl()) ?? _home;
+    if (!mounted) return;
     final choice = await showModalBottomSheet<String>(
       context: context,
       useSafeArea: true,
@@ -323,7 +324,6 @@ class _WebBrowserScreenState extends State<WebBrowserScreen> {
             PickedFile(path: file.path, name: file.name, mime: file.mime),
           );
           if (mounted) showSnack(context, '已放入收藏：${entry.title}');
-        case null:
       }
     } on ArticleProblem catch (e) {
       if (mounted) showSnack(context, e.message, long: true);
