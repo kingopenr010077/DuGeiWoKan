@@ -1064,6 +1064,71 @@ void main() {
       expect(blocks.indexWhere((b) => b.text.contains('Above')), lessThan(at));
       expect(at, lessThan(blocks.indexWhere((b) => b.text.contains('Below'))));
     });
+
+    test('the cover is the first page\'s picture, not the biggest one in the book', () {
+      final p0 = _laid([
+        _at('The cover page names the book and the one who wrote it.', 50, 100, para: true),
+      ]);
+      final p1 = _laid([
+        _at('A chart in the middle of the book is not its cover.', 50, 100, para: true),
+      ]);
+      final p2 = _laid([
+        _at('A bigger chart later on is not its cover either.', 50, 100, para: true),
+      ]);
+      final book = ingestPdfText(
+        id: 'x',
+        pages: [p0.text, p1.text, p2.text],
+        layout: [p0.layout, p1.layout, p2.layout],
+        images: const [
+          PdfImage(
+            page: 0,
+            x: 0,
+            y: 0,
+            w: 400,
+            h: 500,
+            file: 'cover.jpg',
+            px: 800,
+            py: 1000,
+            cover: true,
+          ),
+          PdfImage(page: 1, x: 0, y: 0, w: 400, h: 500, file: 'chart.jpg', px: 1600, py: 2000),
+          PdfImage(page: 2, x: 0, y: 0, w: 400, h: 500, file: 'bigger.jpg', px: 2400, py: 3000),
+        ],
+      );
+      expect(book.metadata.cover, 'cover.jpg');
+      final images = [
+        for (final s in book.sections)
+          for (final b in s.blocks)
+            if (b.isImage) b.image,
+      ];
+      expect(images, contains('cover.jpg'));
+      expect(images, contains('chart.jpg'));
+    });
+
+    test('a picture on the first pages may be the cover when none fills one', () {
+      final p0 = _laid([
+        _at('The first page has words and a picture beside them.', 50, 100, para: true),
+      ]);
+      final p1 = _laid([
+        _at('The second page goes on with words of its own here.', 50, 100, para: true),
+      ]);
+      final p2 = _laid([
+        _at('The third page goes on with words of its own too.', 50, 100, para: true),
+      ]);
+      final p3 = _laid([
+        _at('A picture deep in the book is not the book\'s face.', 50, 100, para: true),
+      ]);
+      final book = ingestPdfText(
+        id: 'x',
+        pages: [p0.text, p1.text, p2.text, p3.text],
+        layout: [p0.layout, p1.layout, p2.layout, p3.layout],
+        images: const [
+          PdfImage(page: 0, x: 20, y: 300, w: 200, h: 200, file: 'front.jpg', px: 400, py: 400),
+          PdfImage(page: 3, x: 20, y: 300, w: 200, h: 200, file: 'late.jpg', px: 400, py: 400),
+        ],
+      );
+      expect(book.metadata.cover, 'front.jpg');
+    });
   });
 }
 
