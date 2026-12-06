@@ -65,6 +65,26 @@ object PdfImages {
             progress(i + 1, total)
         }
 
+        // A picture that fills the first page is the book's cover: a scanned
+        // jacket, or the cover drawn whole. The near-whole-page rule below
+        // would take it for a background and drop it, which left the book
+        // without a face in the library.
+        val cover = pages.firstOrNull()?.let { hits ->
+            val page = doc.getPage(0)
+            val box = page.cropBox
+            val rotated = ((page.rotation % 360) + 360) % 360 == 90 ||
+                ((page.rotation % 360) + 360) % 360 == 270
+            val pw = if (rotated) box.height else box.width
+            val ph = if (rotated) box.width else box.height
+            if (pw <= 0 || ph <= 0) null
+            else hits
+                .filter { it.w >= 24 && it.h >= 24 && it.w * it.h >= pw * ph * 0.5f }
+                .maxByOrNull { it.w * it.h }
+        }
+        fun isCover(h: Hit): Boolean =
+            cover != null && h.page == cover.page && h.x == cover.x &&
+                h.y == cover.y && h.w == cover.w && h.h == cover.h
+
         // A box that repeats on page after page, at the same place, is a
         // header's logo or a frame, not a picture to keep.
         val places = HashMap<String, MutableSet<Int>>()
@@ -88,7 +108,7 @@ object PdfImages {
                 val pageArea = pw * ph
                 if (h.w < 24 || h.h < 24) continue
                 if (area < pageArea * 0.008f) continue
-                if (area > pageArea * 0.9f) continue
+                if (!isCover(h) && area > pageArea * 0.9f) continue
                 if (area < pageArea * 0.2f && (h.y < ph * 0.045f || h.y + h.h > ph * 0.955f)) continue
                 val k = key(h)
                 if (!used.add(k)) continue
@@ -144,7 +164,8 @@ object PdfImages {
                     "h" to Math.round(h.h),
                     "file" to name,
                     "px" to px,
-                    "py" to py
+                    "py" to py,
+                    "cover" to isCover(h)
                 )
             )
         }

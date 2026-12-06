@@ -1638,7 +1638,29 @@ class LibraryStore {
       try {
         // A scan read by OCR is made again from the text OCR gave it, kept
         // with the book: its pages are never read again.
-        pdf = entry.ocr != null ? readOcrText(bookDir(id)) : await _svc.extractPdf(source);
+        if (entry.ocr != null) {
+          pdf = readOcrText(bookDir(id));
+        } else {
+          // The pictures are read again too: a reader older than this one
+          // kept no cover, and laid a book's charts among its words. They
+          // are written beside the book as an import's are.
+          final images = Directory('${_booksDir.path}/.pdfimg-${DateTime.now().microsecondsSinceEpoch}')
+            ..createSync(recursive: true);
+          try {
+            pdf = await _svc.extractPdf(source, imagesDir: images.path);
+            final pictures = pdf['images'];
+            if (pictures is List && pictures.isNotEmpty) {
+              _keepPdfImages(images, bookDir(id));
+              _writeWholeSync(File('${bookDir(id)}/pdfimages.json'), jsonEncode(pictures));
+            }
+          } finally {
+            try {
+              if (images.existsSync()) images.deleteSync(recursive: true);
+            } on Object {
+              // The hourly sweep takes it otherwise.
+            }
+          }
+        }
       } on Object {
         // Kept as it was; tried again next time.
       }

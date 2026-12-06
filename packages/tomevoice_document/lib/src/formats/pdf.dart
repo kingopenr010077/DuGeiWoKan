@@ -31,8 +31,10 @@ const pdfParagraphMark = '\u2029';
 /// (pdftext.json), so a page can mark the sentence being read on it).
 /// 10: the words of a line, so a line across a gutter is two columns and not
 /// one ("LEFT… RIGHT…"), and the pictures a page carries put among the
-/// paragraphs, where they were drawn.
-const pdfParserVersion = 10;
+/// paragraphs, where they were drawn. 11: a picture filling the first page
+/// is the book's cover, and only a picture from the first pages is, never a
+/// chart from the middle of the book.
+const pdfParserVersion = 11;
 
 /// One outline (bookmark) entry: a title and the 0-based page it points at.
 typedef PdfOutlineEntry = ({String title, int page});
@@ -93,6 +95,7 @@ class PdfImage {
     required this.file,
     required this.px,
     required this.py,
+    this.cover = false,
   });
 
   final int page;
@@ -107,10 +110,14 @@ class PdfImage {
   /// The picture's size in pixels, for the reader to keep its place.
   final int px;
   final int py;
+
+  /// Whether this is the book's cover: a picture filling the first page. It
+  /// is the book's face, not a figure to lay among its words.
+  final bool cover;
 }
 
 /// The platform's pictures ("images": maps of page, x, y, w, h, file, px,
-/// py, see PdfImages.kt) as [bookFromPdfText] takes them.
+/// py and cover, see PdfImages.kt) as [bookFromPdfText] takes them.
 List<PdfImage> pdfImagesFromPlatform(Object? raw) {
   if (raw is! List) return const [];
   final out = <PdfImage>[];
@@ -133,6 +140,7 @@ List<PdfImage> pdfImagesFromPlatform(Object? raw) {
       file: file,
       px: px > 0 ? px : 1,
       py: py > 0 ? py : 1,
+      cover: e['cover'] == true,
     ));
   }
   return out;
@@ -1549,11 +1557,18 @@ _Para _picture(PdfImage img) => _Para(
       imageHeight: img.py,
     );
 
-/// The book's cover: its biggest picture, if it is big enough to be one.
+/// The book's cover: the picture that fills its first page, else a picture
+/// on one of its first pages big enough to be one. The biggest picture in
+/// the book is not the cover: a chart in chapter six is not its face.
 String? _coverOf(List<PdfImage> images) {
   PdfImage? best;
   for (final i in images) {
-    if (i.px < 200 || i.py < 200) continue;
+    if (!i.cover) continue;
+    if (best == null || i.px * i.py > best.px * best.py) best = i;
+  }
+  if (best != null) return best.file;
+  for (final i in images) {
+    if (i.page > 1 || i.px < 200 || i.py < 200) continue;
     if (best == null || i.px * i.py > best.px * best.py) best = i;
   }
   return best?.file;
