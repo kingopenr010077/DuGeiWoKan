@@ -588,13 +588,29 @@ void _writePage(
   final all = [for (final p in parts) ...p];
   final fullEdge = _edgeOf([for (final p in parts) if (p.length == 1) p[0]]);
 
+  // The page's top and bottom lines — a running head, a page number, a rule
+  // at the foot — are furniture, not the text's margin: a page number sat
+  // between the columns and made every line of the right-hand one look set
+  // in, so each of its lines started a paragraph.
+  var top = double.infinity, bottom = -double.infinity;
+  for (final p in all) {
+    if (p.base < top) top = p.base;
+    if (p.base > bottom) bottom = p.base;
+  }
+  bool furniture(_Built p) {
+    final em = p.size > 0 ? p.size : 10.0;
+    return p.base < top + 1.5 * em || p.base > bottom - 1.5 * em;
+  }
+
   /// The left edge [part] is set against: the nearest line that starts
   /// further left, within a few ems (a cover's centred lines are not set in
-  /// from the margin at the foot of the page).
-  double leftOf(_Built part) {
+  /// from the margin at the foot of the page). Only body lines of [part]'s
+  /// own column count.
+  double leftOf(_Built part, [Iterable<_Built>? among]) {
     final em = part.size > 0 ? part.size : 10.0;
     var margin = part.x;
-    for (final other in all) {
+    for (final other in among ?? all) {
+      if (furniture(other)) continue;
       if (other.x < margin && part.x - other.x <= 6 * em) margin = other.x;
     }
     return margin;
@@ -632,8 +648,12 @@ void _writePage(
 
   /// Whether [part] starts a paragraph after [before], by its place: in
   /// another size, after a wider gap than a line, set in from its column's
-  /// edge, or after a line that stopped short of it.
-  bool starts(_Built part, double left, double edge, {bool shortEnds = false}) {
+  /// edge, or after a line that stopped short of it. A page's foot line
+  /// ([pageFoot]) is never given a paragraph mark: a page number set between
+  /// the columns would end the paragraph that runs from one to the next, and
+  /// the mark stayed after the number was taken out.
+  bool starts(_Built part, double left, double edge,
+      {bool shortEnds = false, bool pageFoot = false}) {
     final before = previous;
     if (before == null) return true;
     final em = part.size > 0 ? part.size : 10.0;
@@ -643,16 +663,26 @@ void _writePage(
         (part.size >= before.size * 1.1 || before.size >= part.size * 1.1)) {
       return true;
     }
-    if (part.base - before.base > 1.75 * beforeEm) return true;
+    if (!pageFoot && part.base - before.base > 1.75 * beforeEm) return true;
     if (shortEnds && before.right < (previousEdge ?? edge) - 1.5 * beforeEm) return true;
     return part.x - left >= 0.8 * em;
+  }
+
+  bool atFoot(_Built part) {
+    final em = part.size > 0 ? part.size : 10.0;
+    return part.base > bottom - 1.5 * em;
   }
 
   var i = 0;
   while (i < parts.length) {
     if (parts[i].length == 1) {
       final part = parts[i][0];
-      write(part, mark: starts(part, leftOf(part), fullEdge), edge: fullEdge);
+      final mark = starts(part, leftOf(part), fullEdge, pageFoot: atFoot(part));
+      if (part.text == '—') {
+        // ignore: avoid_print
+        print('DBG footer mark=$mark foot=${atFoot(part)} bottom=$bottom base=${part.base} left=${leftOf(part)} prev=${previous?.text}');
+      }
+      write(part, mark: mark, edge: fullEdge);
       i++;
       continue;
     }
@@ -664,10 +694,18 @@ void _writePage(
     final rights = [for (var k = i; k < end; k++) parts[k][1]];
     final leftEdge = _edgeOf(lefts), rightEdge = _edgeOf(rights);
     for (final part in lefts) {
-      write(part, mark: starts(part, leftOf(part), leftEdge, shortEnds: true), edge: leftEdge);
+      write(part, mark: starts(part, leftOf(part, lefts), leftEdge, shortEnds: true), edge: leftEdge);
     }
-    for (final part in rights) {
-      write(part, mark: starts(part, leftOf(part), rightEdge, shortEnds: true), edge: rightEdge);
+    for (var k = 0; k < rights.length; k++) {
+      final part = rights[k];
+      // A column's first line carries on the last of the column before it:
+      // its short line is where the column ends, not where a paragraph does.
+      // The reflow still starts a new paragraph there when a sentence ends.
+      write(
+        part,
+        mark: starts(part, leftOf(part, rights), rightEdge, shortEnds: k > 0),
+        edge: rightEdge,
+      );
     }
     i = end;
   }

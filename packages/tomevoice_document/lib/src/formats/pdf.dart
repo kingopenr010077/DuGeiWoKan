@@ -815,7 +815,16 @@ double? _gutter(List<_Line> lines) {
   final median = starts[starts.length ~/ 2];
   final lined = starts.where((x) => (x - median).abs() <= 6).length;
   if (lined * 10 < starts.length * 7) return null;
-  return bucket * 4.0;
+  final gutter = bucket * 4.0;
+  // A gutter runs down most of the page. A bullet list, or a page whose
+  // paragraphs are set in, leaves one wide gap on a few lines only; cut
+  // there, a "·" stood alone over each item and the item lost its marker.
+  var split = 0;
+  for (final l in lines) {
+    if (_splitLine(l, gutter).length == 2) split++;
+  }
+  if (split < 4 || split * 10 < lines.length * 6) return null;
+  return gutter;
 }
 
 /// [line] cut at [gutter] into the columns it holds, when its words leave a
@@ -1294,9 +1303,16 @@ List<Set<int>> _furniture(List<List<_Line>> pages, double body) {
     for (var i = 0; i < page.length; i++) {
       if (out[p].contains(i)) continue;
       final key = _edgeKey(page[i].text);
-      // Running heads are short; a long repeated line is probably prose.
-      if (key.isEmpty || key.length > 60) continue;
       final atEdge = edges[p].contains(i);
+      // A rule or a dash alone at a page's foot, where its number would be:
+      // a separator, not a line to read (and never to break a paragraph that
+      // runs from one column to the next).
+      if (key.isEmpty) {
+        if (atEdge && _marksOnly.hasMatch(page[i].text)) out[p].add(i);
+        continue;
+      }
+      // Running heads are short; a long repeated line is probably prose.
+      if (key.length > 60) continue;
       // A head that names the chapter and carries the page's number
       // ("CHAPTER II. 5"), set smaller than the text: a chapter two or three
       // pages long has one, too few to be seen repeating, and it was taken
@@ -1452,6 +1468,9 @@ String _edgeKey(String line) {
   final number = _chapterNumber.firstMatch(t)?.group(1);
   return number == null ? letters : '$letters #${number.toLowerCase()}';
 }
+
+/// A line of marks alone: a rule, a row of stars, a page's dash.
+final _marksOnly = RegExp(r'^[\s\-–—_*·•.。,，;；:：…~=#|]+$');
 
 final _notLetters = RegExp(r'[^\p{L}\s]', unicode: true);
 final _leadingNumber = RegExp(r'^\s*\d{1,4}\s+');

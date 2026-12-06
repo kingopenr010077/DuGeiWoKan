@@ -1359,40 +1359,59 @@ class LibraryStore {
       ))
           .first;
 
-  /// Reads a PDF with the phone's PDFBox, its pictures into a folder of
-  /// their own (handed to [into], and moved into the book once it is made).
-  Future<Map<String, Object?>> _readWithPdfbox(
-    PickedFile file, {
+  /// Reads a PDF with [engine], its pictures into a folder of their own
+  /// (handed back with the reading, and moved into the book once it is
+  /// made); null when PDFium could not read it and PDFBox must.
+  Future<({Map<String, Object?> pdf, Directory images})?> _readPdf(
+    PickedFile file,
+    PdfEngine engine,
     void Function(int done, int total)? onProgress,
-    required void Function(Directory dir) into,
-  }) async {
-    final dir = _pdfPictureDir();
-    into(dir);
+  ) async {
+    if (engine == PdfEngine.pdfbox) {
+      final images = _pdfPictureDir();
+      return (pdf: await _readWithPdfbox(file, images, onProgress), images: images);
+    }
+    try {
+      final images = _pdfPictureDir();
+      return (pdf: await _readWithPdfium(file, images, onProgress), images: images);
+    } on PdfiumUnavailable {
+      return null;
+    } on UnsupportedDocumentException {
+      return null;
+    } on FormatException {
+      return null;
+    }
+  }
+
+  /// Reads a PDF with the phone's PDFBox, its pictures into [images].
+  Future<Map<String, Object?>> _readWithPdfbox(
+    PickedFile file,
+    Directory images,
+    void Function(int done, int total)? onProgress,
+  ) async {
     final sub = SpeechService.events.listen((e) {
       if (e['type'] == 'importProgress') {
         onProgress?.call(e['done'] as int? ?? 0, e['total'] as int? ?? 0);
       }
     });
     try {
-      return await _svc.extractPdf(file.path, imagesDir: dir.path);
+      return await _svc.extractPdf(file.path, imagesDir: images.path);
     } finally {
       await sub.cancel();
     }
   }
 
   /// Reads a PDF with this app's own PDFium, off the UI thread, telling
-  /// [onProgress] each page done and writing the pictures it keeps into a
-  /// folder of their own (handed to [into]).
+  /// [onProgress] each page done and writing the pictures it keeps into
+  /// [images].
   Future<Map<String, Object?>> _readWithPdfium(
-    PickedFile file, {
+    PickedFile file,
+    Directory images,
     void Function(int done, int total)? onProgress,
-    required void Function(Directory dir) into,
-  }) async {
+  ) async {
     if (!pdfiumAvailable) {
       throw PdfiumUnavailable('这个版本没有带上 PDFium 引擎。');
     }
-    final dir = _pdfPictureDir();
-    into(dir);
     final port = ReceivePort();
     final read = Completer<Map<String, Object?>>();
     final sub = port.listen((message) {
@@ -1410,7 +1429,7 @@ class LibraryStore {
     });
     final worker = await Isolate.spawn(_pdfiumRead, (
       path: file.path,
-      imagesDir: dir.path,
+      imagesDir: images.path,
       port: port.sendPort,
     ));
     try {
@@ -1418,7 +1437,7 @@ class LibraryStore {
     } on Object {
       // Nothing kept: the other engine's reading gets a folder of its own.
       try {
-        dir.deleteSync(recursive: true);
+        images.deleteSync(recursive: true);
       } on Object {
         // Already gone, or the sweep's.
       }
@@ -1472,25 +1491,17 @@ class LibraryStore {
       // app. A PDFium book keeps its own id (and so its own folder, place
       // and cover) beside the PDFBox book of the same file.
       var engine = pdfEngine == PdfEngine.both ? PdfEngine.pdfbox : pdfEngine;
-      if (isPdf && engine == PdfEngine.pdfbox) {
-        pdf = await _readWithPdfbox(file, onProgress: onProgress, into: (d) => pdfImages = d);
-      } else if (isPdf) {
-        try {
-          pdf = await _readWithPdfium(file, onProgress: onProgress, into: (d) => pdfImages = d);
-        } on PdfiumUnavailable {
-          // This build has no PDFium: the other way, as any PDF was read.
+      if (isPdf) {
+        var read = await _readPdf(file, engine, onProgress);
+        if (read == null) {
+          // No PDFium in this build, no words for it to find, or a PDF it
+          // will not open: the other way, which knows a scan when it sees
+          // one and offers OCR for it.
           engine = PdfEngine.pdfbox;
-          pdf = await _readWithPdfbox(file, onProgress: onProgress, into: (d) => pdfImages = d);
-        } on UnsupportedDocumentException {
-          // No text for PDFium to find either: PDFBox knows a scan when it
-          // sees one, and offers OCR for it.
-          engine = PdfEngine.pdfbox;
-          pdf = await _readWithPdfbox(file, onProgress: onProgress, into: (d) => pdfImages = d);
-        } on FormatException {
-          // A PDF PDFium will not open: tried the other way rather than lost.
-          engine = PdfEngine.pdfbox;
-          pdf = await _readWithPdfbox(file, onProgress: onProgress, into: (d) => pdfImages = d);
+          read = await _readPdf(file, PdfEngine.pdfbox, onProgress)!;
         }
+        pdf = read.pdf;
+        pdfImages = read.images;
       }
       // Only a PDF has an engine and a mark for it; anything else is read
       // once, the usual way, and keeps the id it always had.
