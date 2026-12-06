@@ -5,7 +5,7 @@
   "authors": [],
   "language": "en",
   "sections": [
-    "Opening pages",
+    "封面",
     "The Shepherd’s Boy and the Wolf",
     "The Fox and the Crow",
     "The Milk-Woman and Her Pail",
@@ -25,6 +25,7 @@
     "The Old Man and Death"
   ],
   "chapters": [
+    "封面",
     "The Shepherd’s Boy and the Wolf",
     "The Fox and the Crow",
     "The Milk-Woman and Her Pail",
@@ -43,20 +44,18 @@
     "The Belly and the Members",
     "The Old Man and Death"
   ],
-  "notRead": [
-    "Opening pages"
-  ],
+  "notRead": [],
   "blocks": {
     "paragraph": 40
   },
   "displayOnly": [],
   "sentencesBeforeOpening": 0,
   "first": [
+    "SELECTED FABLES OF AESOP in the translation of the Rev. George Fyler Townsend Seventeen fables, set in two columns",
     "The Shepherd’s Boy and the Wolf",
     "A SHEPHERD-BOY, who watched a flock of sheep near a village, brought out the villagers three or four times by crying out, “Wolf!",
     "Wolf!” and when his neighbors came to help him, laughed at them for their pains.",
-    "The Wolf, however, did truly come at last.",
-    "The Shepherd-boy, now really alarmed, shouted in an agony of terror: “Pray, do come and help me; the Wolf is killing the sheep;” but no one paid any heed to his cries, nor rendered any assistance."
+    "The Wolf, however, did truly come at last."
   ],
   "last": [
     "The Old Man and Death",
@@ -65,7 +64,7 @@
     "“Death” immediately appeared in answer to his summons and asked for what reason he had called him.",
     "The Old Man hurriedly replied, “That, lifting up the load, you may place it again upon my shoulders.”"
   ],
-  "sentences": 110,
+  "sentences": 111,
   "words": 2032,
-  "spokenSha256": "348ed3fdc33f67c87ca2fd144f22f0364d6d96bca7089b295a5572e5aa6a8bd8"
+  "spokenSha256": "f5fc3ef4aabc0dcae2180bbbf4ed1f78d2413b559323d91f77cb3308f86d4bfa"
 }

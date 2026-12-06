@@ -1,5 +1,16 @@
 # pride-and-prejudice.pdftext.json: what a voice reads, a sentence a line, from where a new book opens.
 # Written by test/corpus_test.dart; see test/corpus/README.md before changing it.
+## 封面
+PRIDE
+AND
+PREJUDICE:
+A NOVEL.
+IN THREE VOLUMES.
+BY THE
+AUTHOR OF “SENSE AND SENSIBILITY.”
+VOL. I.
+London: PRINTED FOR T. EGERTON, MILITARY LIBRARY, WHITEHALL.
+1813.
 ## Chapter I
 CHAPTER I.
 It is a truth universally acknowledged, that a single man in possession of a good fortune, must be in want of a wife.

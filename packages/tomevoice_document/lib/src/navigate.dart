@@ -29,9 +29,9 @@ const _shortFrontTitles = <String>{
   'full cover',
   'image',
   'dedication',
-  // What the PDF reader calls the pages before the first chapter, or the
-  // first bookmark: a title page and a contents page, as a rule.
-  'opening pages',
+  // What the PDF reader calls the pages before the first chapter, after the
+  // cover: a title page and a contents page, as a rule.
+  '开篇',
 };
 
 /// Pages about the edition rather than the book, hidden when no longer
@@ -84,6 +84,10 @@ bool isReadingSection(
   final title = section.displayTitle.trim();
   final lower = title.toLowerCase();
   if (_chapterTitle.hasMatch(lower)) return true;
+  // A PDF's cover, lifted out of its opening pages: the name and author a
+  // book has for a face, which the reader hears before the first chapter.
+  // The opening pages after it stay front matter.
+  if (title == '封面') return true;
   if (RegExp(r'^●+$').hasMatch(title)) return false;
   if (nearEdge) {
     if (_contentsTitles.contains(lower)) return false;

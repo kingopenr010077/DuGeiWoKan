@@ -33,8 +33,9 @@ const pdfParagraphMark = '\u2029';
 /// one ("LEFT… RIGHT…"), and the pictures a page carries put among the
 /// paragraphs, where they were drawn. 11: a picture filling the first page
 /// is the book's cover, and only a picture from the first pages is, never a
-/// chart from the middle of the book.
-const pdfParserVersion = 11;
+/// chart from the middle of the book. 12: the first page, set larger than
+/// the text, is a cover of its own ("封面") and is read before chapter one.
+const pdfParserVersion = 12;
 
 /// One outline (bookmark) entry: a title and the 0-based page it points at.
 typedef PdfOutlineEntry = ({String title, int page});
@@ -425,12 +426,57 @@ Book bookFromPdfText({
       authors: (author ?? '').trim().isEmpty ? const [] : [author!.trim()],
       cover: _coverOf(images),
     ),
-    sections: chapters.isNotEmpty
-        ? _sectionsFromOutline(paras, chapters)
-        : _sectionsFromHeadings(paras, front: front),
+    sections: _withCoverPage(
+      chapters.isNotEmpty
+          ? _sectionsFromOutline(paras, chapters)
+          : _sectionsFromHeadings(paras, front: front),
+      lines.isEmpty ? const [] : lines.first,
+      bodySize: body,
+    ),
     source: source,
     filename: filename,
   );
+}
+
+/// The book's cover, lifted out of its opening pages.
+///
+/// A PDF's first page is its face: the name, the author, the house that
+/// printed it. Other readers skip it as front matter, and so did this one,
+/// and a book had no cover to read before its first chapter. The page is
+/// made a section of its own at the front, named "封面" (cover), which the
+/// reader does read; what follows on the opening pages — a contents list,
+/// a copyright notice — stays "开篇" (opening pages) and is still skipped.
+///
+/// Only a first page of a few words is lifted: a book whose first page is
+/// its first chapter keeps it.
+List<DraftSection> _withCoverPage(
+  List<DraftSection> sections,
+  List<_Line> firstPage, {
+  required double bodySize,
+}) {
+  if (sections.isEmpty) return sections;
+  final first = sections.first;
+  if (first.title != '开篇') return sections;
+  final chars = firstPage.fold<int>(0, (n, l) => n + l.text.length);
+  if (chars == 0 || chars > 500) return sections;
+  // A cover is set larger than the reading text; a contents page is set in
+  // it. Without a line set larger, the page is front matter, not a face.
+  if (bodySize <= 0 ||
+      !firstPage.any((l) => (l.box?.size ?? 0) >= bodySize * 1.15)) {
+    return sections;
+  }
+  final cover = <Block>[];
+  final rest = <Block>[];
+  for (final b in first.blocks) {
+    final a = b.anchor;
+    ((a is PageAnchor && a.page == 0) ? cover : rest).add(b);
+  }
+  if (cover.isEmpty) return sections;
+  return [
+    (title: '封面', blocks: cover),
+    if (rest.isNotEmpty) (title: '开篇', blocks: rest),
+    ...sections.skip(1),
+  ];
 }
 
 /// Whether [outline] marks the pages rather than the chapters: a bookmark on
@@ -1598,7 +1644,7 @@ List<DraftSection> _sectionsFromOutline(List<_Para> paras, List<PdfOutlineEntry>
 
   List<Block> blocks(int from, int to) => [for (final p in paras.sublist(from, to)) _block(p)];
   final out = <DraftSection>[];
-  if (starts.first > 0) out.add((title: 'Opening pages', blocks: blocks(0, starts.first)));
+  if (starts.first > 0) out.add((title: '开篇', blocks: blocks(0, starts.first)));
   for (var i = 0; i < outline.length; i++) {
     final end = i + 1 < outline.length ? starts[i + 1] : paras.length;
     // Its place taken by the next bookmark on the same page.
@@ -1629,7 +1675,7 @@ List<DraftSection> _sectionsFromHeadings(List<_Para> paras, {int front = 0}) {
     final out = <DraftSection>[];
     if (heads.first > 0) {
       out.add((
-        title: 'Opening pages',
+        title: '开篇',
         blocks: [for (final p in paras.sublist(0, heads.first)) _block(p)],
       ));
     }
@@ -1658,7 +1704,7 @@ List<DraftSection> _sectionsFromHeadings(List<_Para> paras, {int front = 0}) {
   if (paras.isEmpty) return out;
   if (front > 0) {
     out.add((
-      title: 'Opening pages',
+      title: '开篇',
       blocks: [
         for (final p in paras)
           if (p.page < front) _block(p),

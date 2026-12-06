@@ -434,7 +434,7 @@ void main() {
       ];
       final book = ingestPdfText(id: 'x', pages: pages);
       expect(book.sections.map((s) => s.displayTitle), [
-        'Opening pages',
+        '开篇',
         'Chapter I: Down The Hole',
         'Chapter II: The Pool',
         'Chapter III: A Race',

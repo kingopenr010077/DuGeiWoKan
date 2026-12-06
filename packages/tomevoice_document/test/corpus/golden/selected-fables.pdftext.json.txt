@@ -1,5 +1,7 @@
 # selected-fables.pdftext.json: what a voice reads, a sentence a line, from where a new book opens.
 # Written by test/corpus_test.dart; see test/corpus/README.md before changing it.
+## 封面
+SELECTED FABLES OF AESOP in the translation of the Rev. George Fyler Townsend Seventeen fables, set in two columns
 ## The Shepherd’s Boy and the Wolf
 The Shepherd’s Boy and the Wolf
 A SHEPHERD-BOY, who watched a flock of sheep near a village, brought out the villagers three or four times by crying out, “Wolf!

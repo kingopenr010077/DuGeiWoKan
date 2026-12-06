@@ -142,7 +142,7 @@ void main() {
       ];
       final book = ingestPdfText(id: 'x', pages: pages);
       expect(_titles(book), [
-        'Opening pages',
+        '开篇',
         for (var i = 0; i < names.length; i++) 'Chapter ${i + 1}: ${names[i]}',
       ]);
       // The book opens on chapter one, not on the contents.
@@ -218,7 +218,7 @@ void main() {
           ]),
       ];
       final book = ingestPdfText(id: 'x', pages: pages);
-      expect(_titles(book), ['Opening pages', 'Pages 3–12', 'Pages 13–22', 'Pages 23–26']);
+      expect(_titles(book), ['开篇', 'Pages 3–12', 'Pages 13–22', 'Pages 23–26']);
       final units = flattenSpeakable(book);
       expect(units[firstReadingUnitIndex(units, book)].text, 'THE LANTERN');
     });
@@ -467,7 +467,7 @@ void main() {
           (title: 'Fourth Thing', page: 2),
         ],
       );
-      expect(_titles(book), ['Opening pages', 'First Thing', 'Second Thing', 'Third Thing', 'Fourth Thing']);
+      expect(_titles(book), ['开篇', 'First Thing', 'Second Thing', 'Third Thing', 'Fourth Thing']);
       for (final s in book.sections.skip(1)) {
         expect(s.blocks.first.text, s.title);
       }
