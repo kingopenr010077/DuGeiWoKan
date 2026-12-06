@@ -255,7 +255,7 @@ class _WebBrowserScreenState extends State<WebBrowserScreen> {
 
   Future<void> _offer({required String link, required String text}) async {
     final web = _web;
-    final page = web == null ? _home : await web.currentUrl;
+    final page = web == null ? _home : (await web.currentUrl()) ?? _home;
     final choice = await showModalBottomSheet<String>(
       context: context,
       useSafeArea: true,
