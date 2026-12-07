@@ -48,6 +48,20 @@ class AppUpdates {
   AppUpdates._();
 
   static const releasesApi = 'https://api.github.com/repos/kingopenr010077/DuGeiWoKan/releases/latest';
+
+  /// Mirrors of GitHub, fastest first: measured 7 Dec 2026 at about 1.3 MB/s
+  /// (baguoyuyan) and 1.2 MB/s (ghproxy) from a phone in China, where
+  /// github.com itself is often too slow to fetch the 160 MB APK.
+  static const mirrors = ['https://proxy.baguoyuyan.com/', 'https://ghproxy.icu/'];
+
+  /// Every way to ask for the latest release: GitHub itself, then the
+  /// mirrors. One request, no account.
+  static List<String> get _apiUrls => [releasesApi, for (final m in mirrors) '$m$releasesApi'];
+
+  /// Every way to download a release asset: the fastest mirror first, then
+  /// the other, then GitHub itself as the last resort.
+  static List<String> downloadRoutes(String url) => [for (final m in mirrors) '$m$url', url];
+
   static const _every = Duration(hours: 6);
 
   /// How long Later keeps a release from being offered again.
@@ -96,7 +110,7 @@ class AppUpdates {
       latest = (state['latest'] as Map?)?.cast<String, Object?>();
     } else {
       latest = await _fetch();
-      if (latest == null && force) throw const SocketException('连不上 GitHub');
+      if (latest == null && force) throw const SocketException('连不上 GitHub，镜像也没有回应');
       if (latest != null) {
         await _write(root, {...state, 'checked': DateTime.now().toIso8601String(), 'latest': latest});
       }
@@ -131,18 +145,9 @@ class AppUpdates {
       _write(root, {...await _read(root), 'skipped': update.version});
 
   static Future<Map<String, Object?>?> _fetch() async {
-    final client = HttpClient()..connectionTimeout = const Duration(seconds: 10);
-    try {
-      final req = await client.getUrl(Uri.parse(releasesApi));
-      req.headers
-        ..set(HttpHeaders.userAgentHeader, 'DuGeiWoKan')
-        ..set(HttpHeaders.acceptHeader, 'application/vnd.github+json');
-      final res = await req.close().timeout(const Duration(seconds: 15));
-      if (res.statusCode != 200) {
-        await res.drain<void>();
-        return null;
-      }
-      final body = jsonDecode(await res.transform(utf8.decoder).join()) as Map;
+    for (final api in _apiUrls) {
+      final body = await _fetchJson(api);
+      if (body == null) continue;
       // DuGeiWoKan-1.0.0.apk for 64-bit phones, DuGeiWoKan-1.0.0-32bit.apk
       // for older ones.
       final apks = [
@@ -159,6 +164,26 @@ class AppUpdates {
         'bytes64': pick(false)?['size'],
         'bytes32': pick(true)?['size'],
       };
+    }
+    return null;
+  }
+
+  /// The release JSON from [url], or null when that way does not answer with
+  /// one (a blocked host, a mirror's error page).
+  static Future<Map?> _fetchJson(String url) async {
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 10);
+    try {
+      final req = await client.getUrl(Uri.parse(url));
+      req.headers
+        ..set(HttpHeaders.userAgentHeader, 'DuGeiWoKan')
+        ..set(HttpHeaders.acceptHeader, 'application/vnd.github+json');
+      final res = await req.close().timeout(const Duration(seconds: 15));
+      if (res.statusCode != 200) {
+        await res.drain<void>();
+        return null;
+      }
+      final body = jsonDecode(await res.transform(utf8.decoder).join());
+      return body is Map ? body : null;
     } on Object {
       return null;
     } finally {

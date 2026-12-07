@@ -111,9 +111,9 @@ Future<void> offerUpdate(BuildContext context, AppUpdate update, {Directory? roo
   String? file;
   String? failed;
   try {
-    file = await _download(apk, '读给我看-${update.version}.apk', progress, stop.future);
+    file = await _download(apk, '读给我看-${update.version}.apk', progress, stop);
   } on Object {
-    failed = cancelled ? null : '下载没有完成。请检查网络后重试。';
+    failed = cancelled ? null : '下载没有完成：GitHub 和两个镜像都没有连上。请稍后再试，或换一个镜像。';
   }
   nav.pop();
   progress.dispose();
@@ -167,16 +167,32 @@ Future<void> sweepUpdateDownloads() async {
   }
 }
 
-/// Fetch [url] into the folder the installer can read, as [name]. Stops when
-/// [stop] completes, or after 30 seconds with nothing arriving.
-Future<String> _download(String url, String name, ValueNotifier<double?> progress, Future<void> stop) async {
+/// Fetch [url] into the folder the installer can read, as [name], from the
+/// fastest mirror first and GitHub last. Stops when [stop] completes, or
+/// after 30 seconds with nothing arriving.
+Future<String> _download(String url, String name, ValueNotifier<double?> progress, Completer<void> stop) async {
+  Object? last;
+  for (final route in AppUpdates.downloadRoutes(url)) {
+    if (stop.isCompleted) throw const HttpException('下载已取消');
+    progress.value = null;
+    try {
+      return await _downloadFrom(route, name, progress, stop);
+    } on Object catch (e) {
+      last = e;
+    }
+  }
+  throw last ?? const HttpException('没有可用的更新镜像');
+}
+
+/// One attempt: [url] fetched into the folder the installer can read.
+Future<String> _downloadFrom(String url, String name, ValueNotifier<double?> progress, Completer<void> stop) async {
   final dir = await _svc.shareDir();
   if (dir == null) throw const FileSystemException('没有空间存放下载文件');
   final out = File('$dir/$name');
   final part = File('${out.path}.part');
   final client = HttpClient()..connectionTimeout = const Duration(seconds: 20);
   // Closing the client ends whatever it is waiting for with an error.
-  unawaited(stop.then((_) => client.close(force: true)));
+  unawaited(stop.future.then((_) => client.close(force: true)));
   IOSink? sink;
   try {
     final req = await client.getUrl(Uri.parse(url));
