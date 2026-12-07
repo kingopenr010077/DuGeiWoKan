@@ -72,6 +72,9 @@ Future<void> offerUpdate(BuildContext context, AppUpdate update, {Directory? roo
   }
 
   final progress = ValueNotifier<double?>(null);
+  // What the dialog says before a percentage is known: the mirrors are being
+  // timed, then the file is coming.
+  final status = ValueNotifier<String?>('正在测量镜像速度…');
   var cancelled = false;
   // Stops the download at once, even while nothing is arriving.
   final stop = Completer<void>();
@@ -101,7 +104,10 @@ Future<void> offerUpdate(BuildContext context, AppUpdate update, {Directory? roo
             children: [
               LinearProgressIndicator(value: v, color: Skin.accentMarkOf(context)),
               const SizedBox(height: Gap.m),
-              Text(v == null ? '正在开始…' : '${(v * 100).round()}%'),
+              ValueListenableBuilder<String?>(
+                valueListenable: status,
+                builder: (_, line, __) => Text(v == null ? (line ?? '正在开始…') : '${(v * 100).round()}%'),
+              ),
             ],
           ),
         ),
@@ -111,12 +117,13 @@ Future<void> offerUpdate(BuildContext context, AppUpdate update, {Directory? roo
   String? file;
   String? failed;
   try {
-    file = await _download(apk, '读给我看-${update.version}.apk', progress, stop);
+    file = await _download(apk, '读给我看-${update.version}.apk', progress, status, stop);
   } on Object {
-    failed = cancelled ? null : '下载没有完成：GitHub 和两个镜像都没有连上。请稍后再试，或换一个镜像。';
+    failed = cancelled ? null : '下载没有完成：两个镜像和 GitHub 都没有连上。请换一个镜像，或稍后再试。';
   }
   nav.pop();
   progress.dispose();
+  status.dispose();
   if (!context.mounted) return;
   if (file == null) {
     if (cancelled) return;
@@ -170,18 +177,30 @@ Future<void> sweepUpdateDownloads() async {
 /// Fetch [url] into the folder the installer can read, as [name], from the
 /// fastest mirror first and GitHub last. Stops when [stop] completes, or
 /// after 30 seconds with nothing arriving.
-Future<String> _download(String url, String name, ValueNotifier<double?> progress, Completer<void> stop) async {
+Future<String> _download(
+  String url,
+  String name,
+  ValueNotifier<double?> progress,
+  ValueNotifier<String?> status,
+  Completer<void> stop,
+) async {
+  // The mirrors are timed now, on this phone and this network: the quickest
+  // carries the 160 MB, the other and GitHub are fallbacks.
+  final routes = await AppUpdates.rankRoutes(url);
+  if (stop.isCompleted) throw const HttpException('下载已取消');
+  status.value = '正在下载…';
   Object? last;
-  for (final route in AppUpdates.downloadRoutes(url)) {
+  for (final route in routes) {
     if (stop.isCompleted) throw const HttpException('下载已取消');
     progress.value = null;
     try {
       return await _downloadFrom(route, name, progress, stop);
     } on Object catch (e) {
       last = e;
+      status.value = '这个线路不通，正在换下一个…';
     }
   }
-  throw last ?? const HttpException('没有可用的更新镜像');
+  throw last ?? const HttpException('没有可用的更新线路');
 }
 
 /// One attempt: [url] fetched into the folder the installer can read.

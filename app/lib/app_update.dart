@@ -49,18 +49,64 @@ class AppUpdates {
 
   static const releasesApi = 'https://api.github.com/repos/kingopenr010077/DuGeiWoKan/releases/latest';
 
-  /// Mirrors of GitHub, fastest first: measured 7 Dec 2026 at about 1.3 MB/s
-  /// (baguoyuyan) and 1.2 MB/s (ghproxy) from a phone in China, where
-  /// github.com itself is often too slow to fetch the 160 MB APK.
+  /// Mirrors of GitHub for the APK download. Which one is quickest changes
+  /// from hour to hour, so the order is measured on this phone each time an
+  /// update is installed (see [rankRoutes]), not fixed here.
   static const mirrors = ['https://proxy.baguoyuyan.com/', 'https://ghproxy.icu/'];
 
   /// Every way to ask for the latest release: GitHub itself, then the
   /// mirrors. One request, no account.
   static List<String> get _apiUrls => [releasesApi, for (final m in mirrors) '$m$releasesApi'];
 
-  /// Every way to download a release asset: the fastest mirror first, then
-  /// the other, then GitHub itself as the last resort.
-  static List<String> downloadRoutes(String url) => [for (final m in mirrors) '$m$url', url];
+  /// [url]'s ways ordered for this moment: the mirrors measured quickest
+  /// first, GitHub last. Speeds differ from day to day and by network, so a
+  /// small ranged download is timed from each mirror now. A mirror that fails
+  /// or answers with a web page scores zero and is kept only as a fallback.
+  static Future<List<String>> rankRoutes(String url) async {
+    final mirrorsNow = [for (final m in mirrors) '$m$url'];
+    final speeds = await Future.wait([for (final r in mirrorsNow) _probeSpeed(r)]);
+    final ranked = [for (var i = 0; i < mirrorsNow.length; i++) (i, mirrorsNow[i], speeds[i])]
+      ..sort((a, b) {
+        final d = b.$3.compareTo(a.$3);
+        return d != 0 ? d : a.$1.compareTo(b.$1);
+      });
+    return [for (final r in ranked) r.$2, url];
+  }
+
+  /// Bytes a second [url] gives for its first half megabyte, or zero when it
+  /// cannot be read (blocked, an error page, no answer in time).
+  static Future<double> _probeSpeed(String url) async {
+    const want = 512 * 1024;
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 6);
+    try {
+      final req = await client.getUrl(Uri.parse(url));
+      req.headers
+        ..set(HttpHeaders.userAgentHeader, 'DuGeiWoKan')
+        ..set(HttpHeaders.rangeHeader, 'bytes=0-${want - 1}');
+      final res = await req.close().timeout(const Duration(seconds: 8));
+      if (res.statusCode != 200 && res.statusCode != 206) {
+        await res.drain<void>();
+        return 0;
+      }
+      if ((res.headers.contentType?.mimeType ?? '').startsWith('text/')) {
+        await res.drain<void>();
+        return 0;
+      }
+      final watch = Stopwatch()..start();
+      var got = 0;
+      await for (final chunk in res.timeout(const Duration(seconds: 8))) {
+        got += chunk.length;
+        if (got >= want) break;
+      }
+      watch.stop();
+      if (got == 0 || watch.elapsedMilliseconds <= 0) return 0;
+      return got * 1000 / watch.elapsedMilliseconds;
+    } on Object {
+      return 0;
+    } finally {
+      client.close(force: true);
+    }
+  }
 
   static const _every = Duration(hours: 6);
 
