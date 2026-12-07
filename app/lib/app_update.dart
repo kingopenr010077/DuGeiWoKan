@@ -52,7 +52,11 @@ class AppUpdates {
   /// Mirrors of GitHub for the APK download. Which one is quickest changes
   /// from hour to hour, so the order is measured on this phone each time an
   /// update is installed (see [rankRoutes]), not fixed here.
-  static const mirrors = ['https://proxy.baguoyuyan.com/', 'https://ghproxy.icu/'];
+  static const mirrors = [
+    'https://proxy.baguoyuyan.com/',
+    'https://ghproxy.icu/',
+    'https://gh-proxy.com/',
+  ];
 
   /// Every way to ask for the latest release: GitHub itself, then the
   /// mirrors. One request, no account.
