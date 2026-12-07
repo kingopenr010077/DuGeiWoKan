@@ -199,6 +199,10 @@ Future<String> _downloadFrom(String url, String name, ValueNotifier<double?> pro
     req.headers.set(HttpHeaders.userAgentHeader, 'DuGeiWoKan');
     final res = await req.close().timeout(const Duration(seconds: 30));
     if (res.statusCode != 200) throw HttpException('HTTP ${res.statusCode}');
+    // A mirror over its limit answers with a web page, not the APK: try the
+    // next route instead of handing Android a file that is not the app.
+    final type = res.headers.contentType?.mimeType ?? '';
+    if (type.startsWith('text/')) throw const HttpException('镜像返回了网页而不是安装包');
     final total = res.contentLength;
     sink = part.openWrite();
     var got = 0;
