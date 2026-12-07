@@ -604,12 +604,15 @@ class _HomeShellState extends State<HomeShell> with WhenShown<HomeShell> {
         await _offerPlayUpdate(root);
         return;
       }
-      if (opened && mounted && await AppUpdates.enabled(root)) {
+      if (opened) {
         // A word on what is happening: without it the check was invisible.
-        final messenger = ScaffoldMessenger.maybeOf(context);
-        messenger
-          ?..hideCurrentSnackBar()
-          ..showSnackBar(const SnackBar(content: Text('正在检查更新…'), duration: Duration(seconds: 3)));
+        final on = await AppUpdates.enabled(root);
+        if (on && mounted) {
+          final messenger = ScaffoldMessenger.maybeOf(context);
+          messenger
+            ?..hideCurrentSnackBar()
+            ..showSnackBar(const SnackBar(content: Text('正在检查更新…'), duration: Duration(seconds: 3)));
+        }
       }
       final update = await AppUpdates.check(root, maxAge: opened ? Duration.zero : const Duration(minutes: 30));
       if (update == null || update.version == _offered || !mounted) return;
