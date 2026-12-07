@@ -200,7 +200,7 @@ class _ChatScreenState extends State<ChatScreen> {
         final voice = await _voiceFor(text);
         if (voice == null) {
           if (mounted && me == _saying) {
-            showSnack(context, 'No voice on this phone reads this. Get one in the speech settings.');
+            showSnack(context, '这台手机上没有能读这段内容的音色。请到语音设置里添加一个。');
           }
           return;
         }
@@ -214,7 +214,7 @@ class _ChatScreenState extends State<ChatScreen> {
           );
         }
       } on Object {
-        if (mounted && me == _saying) showSnack(context, 'The answer could not be read aloud.');
+        if (mounted && me == _saying) showSnack(context, '这段回答读不出来。');
       } finally {
         if (mounted && me == _saying) setState(() => _sayingText = null);
       }
@@ -317,9 +317,9 @@ class _ChatScreenState extends State<ChatScreen> {
     final books = _books;
     if (books == null) return '…';
     if (_chat.wholeLibrary) return '你所有的书';
-    if (books.isEmpty) return 'No book';
+    if (books.isEmpty) return '没有书';
     if (books.length == 1) return books.values.first.title;
-    return '${books.length} books';
+    return '${books.length} 本书';
   }
 
   @override
@@ -354,8 +354,8 @@ class _ChatScreenState extends State<ChatScreen> {
                       }
                     },
                     itemBuilder: (_) => [
-                      const PopupMenuItem(value: 'rename', child: Text('Rename')),
-                      PopupMenuItem(value: 'pin', child: Text(_chat.pinned ? 'Unpin' : 'Pin to the top')),
+                      const PopupMenuItem(value: 'rename', child: Text('重命名')),
+                      PopupMenuItem(value: 'pin', child: Text(_chat.pinned ? '取消置顶' : '置顶')),
                       if (_chat.messages.isNotEmpty) const PopupMenuItem(value: 'delete', child: Text('删除聊天')),
                     ],
                   ),
@@ -369,7 +369,7 @@ class _ChatScreenState extends State<ChatScreen> {
                       child: ActionChip(
                         tooltip: '此聊天的内容',
                         avatar: const Icon(Icons.menu_book_rounded, size: 18),
-                        label: Text('About: ${_scopeLabel()}', maxLines: 1, overflow: TextOverflow.ellipsis),
+                        label: Text('关于：${_scopeLabel()}', maxLines: 1, overflow: TextOverflow.ellipsis),
                         onPressed: _busy == null ? () => unawaited(_pickScope()) : null,
                       ),
                     ),
@@ -381,8 +381,8 @@ class _ChatScreenState extends State<ChatScreen> {
                   padding: const EdgeInsets.fromLTRB(Gap.page, 0, Gap.page, Gap.s),
                   child: Text(
                     guard.length == 1 && books!.length == 1
-                        ? 'Keeping to chapter ${guard.first.line! + 1}: no spoilers past where you are'
-                        : 'No spoilers past where you are, in ${guard.length == books!.length ? 'each book' : '${guard.length} of them'}',
+                        ? '只到第 ${guard.first.line! + 1} 章：不会剧透你还没读到的内容'
+                        : '不会剧透你还没读到的内容：${guard.length == books!.length ? '每本书都这样' : '涉及 ${guard.length} 本'}',
                     style: Skin.meta(context),
                   ),
                 ),
@@ -409,18 +409,18 @@ class _ChatScreenState extends State<ChatScreen> {
     final one = books != null && books.length == 1;
     final prompts = [
       if (one) ...[
-        'What just happened?',
-        'Catch me up in two minutes',
-        'Who are the main characters so far?',
-        'What mysteries are still open?',
-        'What did I write in my journal about it?',
+        '刚才发生了什么？',
+        '两分钟把我讲回来',
+        '目前的主要人物有谁？',
+        '还有哪些悬念没解开？',
+        '我在手记里写了什么？',
       ] else ...[
-        'What am I reading at the moment?',
-        'Which of my books should I go back to next?',
-        'What did I write in my journal lately?',
-        'Compare the main characters of my books',
+        '我现在在读什么？',
+        '我的书里下一本该回哪本？',
+        '我最近在手记里写了什么？',
+        '比较我这几本书的主要人物',
       ],
-      'What did we talk about last time?',
+      '上次我们聊了什么？',
       ..._prefs.aiPrompts,
     ];
     return ListView(
@@ -428,10 +428,10 @@ class _ChatScreenState extends State<ChatScreen> {
       children: [
         Text(
           books != null && books.isEmpty
-              ? "No book has a memory yet. Open a book's page and tap Memory: the AI reads it once and remembers "
-                  'who is who and what happened. You can still ask about your journal and earlier chats.'
-              : 'Ask anything. The AI looks into the memory, Who\'s who, the graph, your journal and earlier chats '
-                  'when it needs to, and shows where it looked. Answers by AI can be wrong.',
+              ? '还没有书建立记忆。打开一本书的页面，点“记忆”：AI 会读一遍，记住'
+                  '谁是谁、发生了什么。你仍然可以问手记和之前的聊天。'
+              : '问什么都行。需要时，AI 会查阅书籍记忆、人物、关系图、你的手记和之前的聊天，'
+                  '并显示它查过哪里。AI 的回答可能有误。',
           style: Skin.ui(size: 14, weight: FontWeight.w400, color: Skin.inkSoftOn(context)).copyWith(height: 1.45),
         ),
         const SizedBox(height: Gap.l),
@@ -464,7 +464,7 @@ class _ChatScreenState extends State<ChatScreen> {
                 maxLines: 5,
                 textCapitalization: TextCapitalization.sentences,
                 decoration: InputDecoration(
-                  hintText: heard.isNotEmpty ? heard : 'Ask, or tap the microphone and speak',
+                  hintText: heard.isNotEmpty ? heard : '提问，或点麦克风说话',
                 ),
               ),
             ),
@@ -472,7 +472,7 @@ class _ChatScreenState extends State<ChatScreen> {
           ValueListenableBuilder<bool>(
             valueListenable: listening ?? _notListening,
             builder: (context, on, _) => IconButton(
-              tooltip: on ? 'Stop listening' : 'Speak',
+              tooltip: on ? '停止收听' : '说话',
               isSelected: on,
               icon: const Icon(Icons.mic_none_rounded),
               selectedIcon: Icon(Icons.mic_rounded, color: Skin.accentInkOf(context)),
@@ -481,12 +481,12 @@ class _ChatScreenState extends State<ChatScreen> {
           ),
           busy
               ? IconButton(
-                  tooltip: 'Stop',
+                  tooltip: '停止',
                   onPressed: _stop,
                   icon: const Icon(Icons.stop_circle_outlined),
                 )
               : IconButton(
-                  tooltip: 'Send',
+                  tooltip: '发送',
                   onPressed: _input.text.trim().isEmpty || _books == null ? null : () => unawaited(_send(_input.text)),
                   icon: const Icon(Icons.send_rounded),
                 ),
@@ -525,7 +525,7 @@ class _ChatScreenState extends State<ChatScreen> {
               children: [
                 const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
                 const SizedBox(width: Gap.s),
-                Text(m.looked.isEmpty ? 'Thinking…' : 'Looking…', style: Skin.meta(context)),
+                Text(m.looked.isEmpty ? '正在思考…' : '正在查阅…', style: Skin.meta(context)),
               ],
             )
           else
@@ -539,16 +539,16 @@ class _ChatScreenState extends State<ChatScreen> {
               spacing: Gap.s,
               children: [
                 if (m.error == null) ...[
-                  _act(Icons.copy_rounded, 'Copy', () {
+                  _act(Icons.copy_rounded, '复制', () {
                     unawaited(Clipboard.setData(ClipboardData(text: journalText(m))));
-                    showSnack(context, 'Copied');
+                    showSnack(context, '已复制');
                   }),
                   _sayingText == m.text
-                      ? _act(Icons.stop_rounded, 'Stop reading', () => setState(_hush))
+                      ? _act(Icons.stop_rounded, '停止朗读', () => setState(_hush))
                       : _act(Icons.volume_up_outlined, '朗读', () => _say(m.text)),
                 ],
-                _act(Icons.refresh_rounded, 'Again', () => unawaited(_again(m))),
-                if (m.error == null) _act(Icons.flag_outlined, 'Report', () => unawaited(_report(m))),
+                _act(Icons.refresh_rounded, '重答', () => unawaited(_again(m))),
+                if (m.error == null) _act(Icons.flag_outlined, '反馈', () => unawaited(_report(m))),
               ],
             ),
         ],
@@ -603,7 +603,7 @@ class _LookedState extends State<_Looked> {
         borderRadius: BorderRadius.circular(8),
         onTap: all.length > 3 ? () => setState(() => _open = !_open) : null,
         child: Text(
-          'Looked in: ${shown.join(' · ')}${more > 0 ? ' · and $more more' : ''}',
+          '查过：${shown.join(' · ')}${more > 0 ? ' · 另有 $more 处' : ''}',
           style: Skin.meta(context, size: 12),
         ),
       ),
@@ -633,7 +633,7 @@ class _ScopeSheetState extends State<ScopeSheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const SheetHeader('About', subtitle: '此聊天的内容'),
+              const SheetHeader('关于', subtitle: '此聊天的内容'),
               Flexible(
                 child: ListView(
                   shrinkWrap: true,
@@ -651,7 +651,7 @@ class _ScopeSheetState extends State<ScopeSheet> {
                           final ids = {for (final b in widget.books) if (series.books.contains(b.id)) b.id};
                           return _row(
                             title: series.name,
-                            subtitle: 'The series, ${ids.length} books',
+                            subtitle: '系列，共 ${ids.length} 本',
                             on: ids.every(_picked.contains),
                             onTap: () => setState(() =>
                                 ids.every(_picked.contains) ? _picked.removeAll(ids) : _picked.addAll(ids)),
@@ -718,24 +718,24 @@ class _ScopeSheetState extends State<ScopeSheet> {
 Future<bool> confirmChatDelete(BuildContext context, Chat chat, ChatStore store) {
   final notes = store.notesFrom(chat.id).length;
   final gone = [
-    if (chat.books.length == 1) 'the copy of it in the journal',
-    if (notes > 0) notes == 1 ? 'the note the AI kept from it' : 'the $notes notes the AI kept from it',
-    if (chat.books.length == 1) "the questions from it that the book's memory kept",
-    if (chat.summary != null) 'its summary, which later chats could look back at',
+    if (chat.books.length == 1) '手记里的备份',
+    if (notes > 0) 'AI 据此记下的 $notes 条笔记',
+    if (chat.books.length == 1) '书籍记忆里由它产生的问题',
+    if (chat.summary != null) '它的摘要（之后的聊天可能会回看）',
   ];
   final stays = chat.books.length == 1
-      ? " Your own journal pages and the book's memory stay as they were."
-      : " Your journal and the books' memories stay as they were.";
+      ? ' 你自己写的手记和书籍记忆都会原样保留。'
+      : ' 你的手记和各书的记忆都会原样保留。';
   return confirm(context,
       title: '彻底删除此聊天？',
       body: gone.isEmpty
-          ? 'It goes from the app, and nothing of it is kept.$stays This cannot be undone.'
-          : 'It goes from the app, and so does ${_listed(gone)}.$stays This cannot be undone.',
+          ? '它会从应用里删除，什么也不会留下。$stays 此操作无法撤销。'
+          : '它会从应用里删除，同时删除${_listed(gone)}。$stays 此操作无法撤销。',
       action: '删除');
 }
 
 String _listed(List<String> items) =>
-    items.length == 1 ? items.first : '${items.sublist(0, items.length - 1).join(', ')} and ${items.last}';
+    items.length == 1 ? items.first : '${items.sublist(0, items.length - 1).join('、')}和${items.last}';
 
 /// The language an answer is written in, by its letters: Bengali, Hindi
 /// and the others with scripts of their own; else English.

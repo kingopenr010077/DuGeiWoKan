@@ -156,10 +156,10 @@ class _SeriesMemoryScreenState extends State<SeriesMemoryScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const SheetHeader('Take a book out of the series', subtitle: '其自身的记忆保留'),
+                const SheetHeader('从系列中取出一本书', subtitle: '其自身的记忆保留'),
                 for (final (i, b) in s.books.indexed)
                   ListTile(
-                    title: Text('Book ${i + 1} · ${_titles[b] ?? b}'),
+                    title: Text('第 ${i + 1} 本 · ${_titles[b] ?? b}'),
                     onTap: () => Navigator.of(ctx).pop(b),
                   ),
               ],
@@ -220,7 +220,7 @@ class _SeriesMemoryScreenState extends State<SeriesMemoryScreen> {
                       Padding(
                         padding: const EdgeInsets.only(right: Gap.s),
                         child: ChoiceChip(
-                          label: Text(i == null ? 'All books' : 'Book ${i + 1}'),
+                          label: Text(i == null ? '全部书籍' : '第 ${i + 1} 本'),
                           selected: book == i,
                           onSelected: (_) => setState(() => _book = i),
                         ),
@@ -256,7 +256,7 @@ class _SeriesMemoryScreenState extends State<SeriesMemoryScreen> {
                               valueListenable: _service.stateOf(b),
                               builder: (context, st, _) => ListTile(
                                 contentPadding: EdgeInsets.zero,
-                                title: Text('Book ${i + 1} · ${_titles[b] ?? ''}',
+                                title: Text('第 ${i + 1} 本 · ${_titles[b] ?? ''}',
                                     maxLines: 1, overflow: TextOverflow.ellipsis),
                                 subtitle: Text(!File(_service.pathOf(b)).existsSync() || st.noted == 0
                                     ? 'No memory yet'

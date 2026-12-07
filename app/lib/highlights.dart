@@ -320,7 +320,7 @@ class ColourChoice extends StatelessWidget {
             child: Semantics(
               button: true,
               selected: c == value,
-              label: '${c.label} highlight',
+              label: '${c.label}高亮',
               child: InkResponse(
                 onTap: () => onChanged(c),
                 radius: size * 0.8,

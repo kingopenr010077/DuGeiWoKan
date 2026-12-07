@@ -12,49 +12,46 @@ import 'ai_client.dart';
 /// endpoint has; any other is [custom], with the address the reader gives.
 enum AiProvider {
   gemini('Google Gemini', 'https://generativelanguage.googleapis.com/v1beta/openai',
-      note: "A free key from Google AI Studio. Its free quota is per Google project, so keys from one project "
-          'share it. Google may use free-tier requests to improve its models.',
+      note: '在 Google AI Studio 可免费申请密钥。免费额度按 Google 项目计算，同一项目的密钥共用额度。'
+          'Google 可能会用免费层请求改进其模型。',
       embeds: true),
   inception('Inception (Mercury)', 'https://api.inceptionlabs.ai/v1',
-      note: 'Mercury models: fast, with a context of a million tokens. Good for building memories.'),
+      note: 'Mercury 模型：速度快，上下文可达一百万 token，适合构建记忆。'),
   openrouter('OpenRouter', 'https://openrouter.ai/api/v1',
-      note: 'One key for many models, some of them free.'),
-  groq('Groq', 'https://api.groq.com/openai/v1', note: 'Fast open models, with a free tier.'),
-  openai('OpenAI', 'https://api.openai.com/v1', note: 'Paid by use.', embeds: true),
+      note: '一个密钥可用很多模型，其中一些免费。'),
+  groq('Groq', 'https://api.groq.com/openai/v1', note: '速度快的开源模型，有免费层。'),
+  openai('OpenAI', 'https://api.openai.com/v1', note: '按用量付费。', embeds: true),
   agentrouter('AgentRouter', 'https://agentrouter.org/v1',
-      note: 'A relay to many models (Claude, GPT, DeepSeek and others), with credit when you sign up. Your text '
-          'passes through it on its way to the model.',
+      note: '一个通往多种模型（Claude、GPT、DeepSeek 等）的中转，注册有赠送额度。'
+          '你的文字会经它转发给模型。',
       style: AiStyle(reasoning: true)),
   milionseek('100milionseek', 'https://100milionseek.top/v1',
-      note: 'DeepSeek models, free for now, through a relay run by people not named on its site: your text '
-          'passes through it. Its keys start with hms-.',
+      note: 'DeepSeek 模型，目前免费，走的是网站上没有署名的个人中转：你的文字会经过它。'
+          '密钥以 hms- 开头。',
       style: AiStyle(reasoning: true)),
   anthropic('Anthropic (Claude)', 'https://api.anthropic.com/v1',
-      note: 'Claude models, paid by use. Make the key for one workspace. Its keys start with sk-ant-.',
+      note: 'Claude 模型，按用量付费。请为一个工作区创建密钥，密钥以 sk-ant- 开头。',
       style: AiStyle(anthropic: true, temperature: false, jsonObject: false)),
   deepseek('DeepSeek', 'https://api.deepseek.com',
-      note: "DeepSeek's own models: cheap, with a context of a million tokens. Paid by use; DeepSeek handles "
-          'data in China.',
+      note: 'DeepSeek 自家模型：便宜，上下文可达一百万 token。按用量付费；数据由 DeepSeek 在中国处理。',
       style: AiStyle(reasoning: true, noThinkingForJson: true)),
   mistral('Mistral', 'https://api.mistral.ai/v1',
-      note: 'A free tier to try it. Mistral may use free-tier requests to improve its models unless you turn '
-          'that off.',
+      note: '有免费层可以试用。除非你关掉，Mistral 可能会用免费层请求改进其模型。',
       embeds: true),
-  xai('xAI (Grok)', 'https://api.x.ai/v1', note: 'Grok models, paid by use. Its keys start with xai-.'),
+  xai('xAI (Grok)', 'https://api.x.ai/v1', note: 'Grok 模型，按用量付费。密钥以 xai- 开头。'),
   zai('Z.ai (GLM)', 'https://api.z.ai/api/paas/v4',
-      note: 'GLM models. GLM-4.7-Flash is free to use.',
+      note: 'GLM 模型。GLM-4.7-Flash 可免费使用。',
       style: AiStyle(models: ['glm-4.7-flash', 'glm-5.3-flash', 'glm-5.3'])),
   qwen('Alibaba Cloud (Qwen)', 'https://dashscope-intl.aliyuncs.com/compatible-mode/v1',
-      note: "Qwen models, with a free allowance on each model for a new account's first 90 days. Use a key "
-          'from the Singapore region.',
+      note: 'Qwen 模型，新账号前 90 天每个模型都有免费额度。请使用新加坡区域的密钥。',
       embeds: true,
       style: AiStyle(
         models: ['qwen3.8-flash', 'qwen3.7-plus', 'qwen4-max', 'text-embedding-v4'],
         embedBatch: 10,
       )),
-  together('Together AI', 'https://api.together.ai/v1', note: 'Many open models, paid by use (from \$5).'),
+  together('Together AI', 'https://api.together.ai/v1', note: '很多开源模型，按用量付费（5 美元起）。'),
   fireworks('Fireworks AI', 'https://api.fireworks.ai/inference/v1',
-      note: 'Many open models, paid by use. It does not keep your text.',
+      note: '很多开源模型，按用量付费。它不保留你的文字。',
       embeds: true,
       style: AiStyle(models: [
         'accounts/fireworks/models/glm-5p3-flash',
@@ -63,17 +60,16 @@ enum AiProvider {
         'fireworks/qwen3-embedding-8b',
       ])),
   cerebras('Cerebras', 'https://api.cerebras.ai/v1',
-      note: 'Very fast open models, with a one-time trial credit. Its keys start with csk-.'),
+      note: '速度极快的开源模型，有一次性试用额度。密钥以 csk- 开头。'),
   moonshot('Moonshot (Kimi)', 'https://api.moonshot.ai/v1',
-      note: 'Kimi models, paid by use (from \$1).',
+      note: 'Kimi 模型，按用量付费（1 美元起）。',
       style: AiStyle(temperature: false, reasoning: true)),
   huggingface('Hugging Face', 'https://router.huggingface.co/v1',
-      note: 'One token for many open models, paid by use. Your text passes through Hugging Face and the '
-          "model's provider on its way."),
+      note: '一个 token 可用很多开源模型，按用量付费。你的文字会经 Hugging Face 和模型提供方转发。'),
   nvidia('NVIDIA', 'https://integrate.api.nvidia.com/v1',
-      note: "Many models free to try, without a card, at a slow rate. NVIDIA's terms make the free tier for "
-          'trying models out. Its keys start with nvapi-.'),
-  custom('Another service', '', note: 'Any service that speaks the OpenAI chat format: give its address.');
+      note: '很多模型可免费试用，不用绑卡，速度较慢。NVIDIA 的条款把免费层限定为试用。'
+          '密钥以 nvapi- 开头。'),
+  custom('Another service', '', note: '任何兼容 OpenAI 聊天格式的服务：填它的地址即可。');
 
   const AiProvider(this.label, this.baseUrl, {required this.note, this.embeds = false, this.style = AiStyle.plain});
 
@@ -94,13 +90,13 @@ enum AiProvider {
 /// may name a different model for each.
 enum AiJob {
   /// Making each chapter's notes: many long calls, so cheap and fast.
-  builder('Building memories', 'Reads each chapter once and keeps its notes. Many calls: a cheap, fast model.'),
+  builder('构建记忆', '把每一章读一遍并记下要点。调用很多：适合便宜、快速的模型。'),
 
   /// Talk, Explain, recaps, theories: the best model there is.
-  talker('Talking', 'Talk, Explain, recaps and theories: the best model you have.'),
+  talker('对话', '对话、解释、回顾和猜想：用你最好的模型。'),
 
   /// Vectors for meaning search; only some providers can.
-  embedder('Meaning search', 'Finds a place by what it means, not only its words. Optional.');
+  embedder('语义搜索', '按意思而不只是按字词查找位置。可选。');
 
   const AiJob(this.label, this.about);
 

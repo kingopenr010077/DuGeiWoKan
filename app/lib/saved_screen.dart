@@ -92,7 +92,7 @@ class _SavedScreenState extends State<SavedScreen> {
     final what = quotes ? '条摘录' : '个书签';
     final ok = await confirm(
       context,
-      title: 'Clear ${gone.length} $what?',
+      title: '清除 ${gone.length} $what？',
       body: '它们来自已不在书库里的书，其中的文字也随之而去。',
       action: '清除',
     );
@@ -141,7 +141,7 @@ class _SavedScreenState extends State<SavedScreen> {
     showSnack(
       context,
       m.kind == MarkKind.quote ? '摘录已删除。' : '书签已删除。',
-      actionLabel: 'Undo',
+      actionLabel: '撤销',
       onAction: () {
         _back = m.id;
         unawaited(_marks.restore(m));
@@ -448,7 +448,7 @@ class _SavedScreenState extends State<SavedScreen> {
           decoration: BoxDecoration(color: markSwatch(c, accent), shape: BoxShape.circle),
         );
     return PopupMenuButton<MarkColour>(
-      tooltip: 'Colour: ${m.colour.label}',
+      tooltip: '颜色：${m.colour.label}',
       onSelected: (c) => unawaited(_marks.update(m.withColour(c))),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: Gap.s, vertical: 6),
@@ -503,7 +503,7 @@ class BookSavedSection extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Expanded(child: SectionTitle('Saved', note: '${marks.length}')),
+                  Expanded(child: SectionTitle('收藏', note: '${marks.length}')),
                   if (marks.any((m) => m.kind == MarkKind.quote)) ExportQuotesButton(store: store, bookId: entry.id),
                   TextButton(
                     onPressed: () => Navigator.of(context).push(

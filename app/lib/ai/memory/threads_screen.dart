@@ -103,7 +103,7 @@ class _ThreadsScreenState extends State<ThreadsScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              ScreenTopBar(title: 'Threads', onBack: () => Navigator.of(context).maybePop()),
+              ScreenTopBar(title: '线索', onBack: () => Navigator.of(context).maybePop()),
               Padding(
                 padding: const EdgeInsets.fromLTRB(Gap.page, 0, Gap.page, Gap.s),
                 child: ChoiceRow<bool>(
@@ -121,7 +121,7 @@ class _ThreadsScreenState extends State<ThreadsScreen> {
                     : shown.isEmpty
                         ? EmptyState(
                             icon: Icons.timeline_rounded,
-                            title: _settled ? 'Nothing settled yet' : 'No open threads',
+                            title: _settled ? '还没有了结的线索' : '没有未了的线索',
                             body: 'The mysteries, promises and hints the memory finds show here, step by step.',
                           )
                         : ListView.builder(

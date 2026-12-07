@@ -243,7 +243,7 @@ class LibraryStore {
       }
       out.add(KeptMemory(
         id: id,
-        title: about['title'] as String? ?? 'A removed book',
+        title: about['title'] as String? ?? '已移除的书',
         author: about['author'] as String? ?? '',
         chapters: (about['chapters'] as num?)?.toInt() ?? 0,
         keptAt: DateTime.tryParse(about['keptAt'] as String? ?? '') ?? DateTime.fromMillisecondsSinceEpoch(0),
@@ -2665,7 +2665,7 @@ PassageFind _findInWebSync(String dir, String id, List<int> chapters, String que
       final chapter = unit.sectionIndex;
       found.add(FoundPassage(
         chapter: chapter,
-        title: chapter < info.chapters.length ? info.chapters[chapter].name : 'Chapter ${chapter + 1}',
+        title: chapter < info.chapters.length ? info.chapters[chapter].name : '第 ${chapter + 1} 章',
         at: cursorOf(unit),
         text: unit.text,
         start: h.start,

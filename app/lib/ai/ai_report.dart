@@ -144,7 +144,7 @@ class _ReportSheetState extends State<_ReportSheet> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const SheetHeader('Report this answer', subtitle: '由 AI 撰写，非 读给我看 或本书内容'),
+                const SheetHeader('反馈这个回答', subtitle: '由 AI 撰写，非 读给我看 或本书内容'),
                 for (final r in aiReportReasons)
                   ListTile(
                     dense: true,

@@ -600,7 +600,7 @@ class _TagsSheetState extends State<_TagsSheet> {
   }
 
   Future<void> _rename(String name) async {
-    final to = await askText(context, title: '重命名标签', initial: name, action: 'Rename');
+    final to = await askText(context, title: '重命名标签', initial: name, action: '重命名');
     if (to == null || to == name) return;
     await widget.store.renameTag(name, to);
     await _load();
@@ -626,7 +626,7 @@ class _TagsSheetState extends State<_TagsSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const SheetHeader('Tags'),
+          const SheetHeader('标签'),
           if (tags == null)
             const Padding(padding: EdgeInsets.all(Gap.xl), child: Center(child: CircularProgressIndicator()))
           else if (tags.isEmpty)
@@ -656,12 +656,12 @@ class _TagsSheetState extends State<_TagsSheet> {
                             ),
                           ),
                           IconButton(
-                            tooltip: 'Rename "${t.name}"',
+                            tooltip: '重命名“${t.name}”',
                             icon: Icon(Icons.edit_outlined, size: 20, color: Skin.inkSoftOn(context)),
                             onPressed: () => unawaited(_rename(t.name)),
                           ),
                           IconButton(
-                            tooltip: 'Remove "${t.name}"',
+                            tooltip: '移除“${t.name}”',
                             icon: Icon(Icons.delete_outline_rounded, size: 20, color: Skin.inkFaintOn(context)),
                             onPressed: () => unawaited(_remove(t.name, t.count)),
                           ),

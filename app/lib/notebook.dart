@@ -337,7 +337,7 @@ class _Tab extends StatelessWidget {
         child: Semantics(
           button: true,
           selected: open,
-          label: 'Page $number: $title',
+          label: '第 $number 页：$title',
           excludeSemantics: true,
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
@@ -502,7 +502,7 @@ class _NotebookPage extends StatelessWidget {
         Center(
           child: Transform.rotate(
             angle: -0.02,
-            child: Text('last saved ${savedWhen(newest)}', style: handwriting(18, soft)),
+            child: Text('上次保存：${savedWhen(newest)}', style: handwriting(18, soft)),
           ),
         ),
       ],

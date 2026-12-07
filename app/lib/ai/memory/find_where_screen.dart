@@ -126,7 +126,7 @@ class _FindWhereScreenState extends State<FindWhereScreen> {
                   itemBuilder: (context, i) {
                     final h = found!.hits[i];
                     return ListTile(
-                      title: Text('Chapter ${h.place.chapter + 1}',
+                      title: Text('第 ${h.place.chapter + 1} 章',
                           style: Skin.ui(size: 13, weight: FontWeight.w600, color: Skin.accentInkOf(context))),
                       subtitle: Text.rich(_marked(context, h.snippet)),
                       onTap: widget.onRead == null

@@ -388,7 +388,7 @@ class _LanguageListState extends State<_LanguageList> {
               padding: const EdgeInsets.fromLTRB(Gap.xl, Gap.s, Gap.xl, Gap.m),
               child: FilledButton(
                 onPressed: _picked.isEmpty ? null : () => Navigator.pop(context, _picked),
-                child: Text(_picked.isEmpty ? 'Pick a language' : 'Read in ${_names(_picked)}'),
+                child: Text(_picked.isEmpty ? '选择语言' : '用${_names(_picked)}识别'),
               ),
             ),
           ),
@@ -570,7 +570,7 @@ class _ScanLines extends StatelessWidget {
           ),
         ),
         const SizedBox(height: Gap.xs),
-        Eyebrow([status, if (others > 0) '$others more ${others == 1 ? 'scan' : 'scans'}'].join(' · ')),
+        Eyebrow([status, if (others > 0) '另有 $others 张扫描'].join(' · ')),
         if (job.error != null && !reading && !making) ...[
           const SizedBox(height: Gap.xs),
           Text(job.error!, style: Skin.ui(size: 13, weight: FontWeight.w400, color: Skin.inkFaintOn(context))),

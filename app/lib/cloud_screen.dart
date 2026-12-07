@@ -113,7 +113,7 @@ class _CloudVoicesScreenState extends State<CloudVoicesScreen> {
     final sure = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('Remove the ${s.label} key?'),
+        title: Text('移除 ${s.label} 密钥？'),
         content: const Text('它的音色会从音色列表中消失，用它的音色朗读的书会改用手机自带的音色。'
             '已保存在手机上的句子会保留，直到你清除它们。'),
         actions: [
@@ -191,7 +191,7 @@ class _CloudVoicesScreenState extends State<CloudVoicesScreen> {
                     const SizedBox(height: Gap.s),
                     Text(_price[s]!, style: faint),
                     const SizedBox(height: Gap.l),
-                    SectionTitle('Your ${s.label} key'),
+                    SectionTitle('你的 ${s.label} 密钥'),
                     if (has)
                       Row(
                         children: [
@@ -210,7 +210,7 @@ class _CloudVoicesScreenState extends State<CloudVoicesScreen> {
                         obscureText: true,
                         autocorrect: false,
                         enableSuggestions: false,
-                        decoration: InputDecoration(hintText: 'Paste your ${s.label} API key'),
+                        decoration: InputDecoration(hintText: '粘贴你的 ${s.label} API 密钥'),
                         onSubmitted: (_) => unawaited(_saveKey()),
                       ),
                       if (s == CloudService.azure) ...[
@@ -229,12 +229,12 @@ class _CloudVoicesScreenState extends State<CloudVoicesScreen> {
                         children: [
                           TextButton(
                             onPressed: () => unawaited(const SpeechService().openUrl(_sites[s]!)),
-                            child: Text('Open ${s == CloudService.openai ? 'OpenAI' : s == CloudService.google ? 'Google Cloud' : 'Azure'}'),
+                            child: Text('打开 ${s == CloudService.openai ? 'OpenAI' : s == CloudService.google ? 'Google Cloud' : 'Azure'}'),
                           ),
                           const Spacer(),
                           FilledButton(
                             onPressed: _busy ? null : () => unawaited(_saveKey()),
-                            child: Text(_busy ? 'Checking…' : '保存'),
+                            child: Text(_busy ? '正在检查…' : '保存'),
                           ),
                         ],
                       ),
@@ -248,7 +248,7 @@ class _CloudVoicesScreenState extends State<CloudVoicesScreen> {
                       const SizedBox(height: Gap.xl),
                       Row(
                         children: [
-                          const Expanded(child: SectionTitle('Voices')),
+                          const Expanded(child: SectionTitle('音色')),
                           if (s != CloudService.openai)
                             TextButton.icon(
                               onPressed: _busy ? null : () => unawaited(_refreshVoices()),
@@ -318,7 +318,7 @@ class _CloudVoicesScreenState extends State<CloudVoicesScreen> {
     final m = _cloud.openAiModel;
     return [
       const SizedBox(height: Gap.xl),
-      const SectionTitle('Model'),
+      const SectionTitle('模型'),
       ChoiceRow<OpenAiModel>(
         options: [for (final x in OpenAiModel.all) (x, x.label)],
         value: m,

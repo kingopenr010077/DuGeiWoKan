@@ -319,7 +319,7 @@ class _UpdatesScreenState extends State<UpdatesScreen> with WidgetsBindingObserv
                         title: _hasWeb ? '没有新章节' : '还没有在追的书',
                         body: _hasWeb
                             ? '网站给你的小说加上新章节时，会显示在这里。'
-                            : '在“浏览”里添加网络小说。网站更新章节时，会显示在这里。',
+                            : '在“找书”里添加网络小说。网站更新章节时，会显示在这里。',
                         action: _hasWeb ? FilledButton(onPressed: _check, child: const Text('立即检查')) : null,
                       ),
                     ),

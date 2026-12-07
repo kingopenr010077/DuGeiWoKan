@@ -83,7 +83,7 @@ class NovelScreen extends StatefulWidget {
           context,
           title: '无法打开这本小说',
           body: '这台手机上缺少它的章节列表，而它来自的书源也没有安装。'
-              '要把“${e.title}”从书库移除吗？之后可以在“浏览”里重新添加。',
+              '要把“${e.title}”从书库移除吗？之后可以在“找书”里重新添加。',
           action: '移除',
         );
         if (remove) await store.remove(e.id);
@@ -707,7 +707,7 @@ class _NovelScreenState extends State<NovelScreen> {
           controller: _scroll,
           top: top,
           bottom: Gap.m + MediaQuery.viewPaddingOf(context).bottom,
-          labelAt: (f) => order.isEmpty ? null : 'Chapter ${order[(f * (order.length - 1)).round()] + 1}',
+          labelAt: (f) => order.isEmpty ? null : '第 ${order[(f * (order.length - 1)).round()] + 1} 章',
           child: list,
         );
     final info = <Widget>[
@@ -806,7 +806,7 @@ class _NovelScreenState extends State<NovelScreen> {
             children: [
               Expanded(
                 child: SectionTitle(
-                  'Chapters',
+                  '章节',
                   note: _chapters.isEmpty ? null : '${_chapters.length}',
                 ),
               ),
@@ -973,7 +973,7 @@ class _NovelScreenState extends State<NovelScreen> {
           else if (waiting)
             TextButton(
               onPressed: () => q.paused ? q.resume() : q.pause(),
-              child: Text(q.paused ? 'Resume' : 'Pause'),
+              child: Text(q.paused ? '继续' : '暂停'),
             ),
           IconButton(
             tooltip: '取消下载',
@@ -1164,7 +1164,7 @@ class _NovelScreenState extends State<NovelScreen> {
                 if (_chapters.length > _downloaded.length)
                   PopupMenuItem(
                     value: 'downloadAll',
-                    child: Text('Download all (${_chapters.length - _downloaded.length} to go)'),
+                    child: Text('全部下载（还剩 ${_chapters.length - _downloaded.length} 章）'),
                   ),
                 if (_entry != null) ...[
                   const PopupMenuItem(value: 'auto', child: Text('下载新章节…')),
@@ -1250,7 +1250,7 @@ class _NovelScreenState extends State<NovelScreen> {
               child: FilledButton.icon(
                 onPressed: ready ? () => _read(play: true) : null,
                 icon: const Icon(Icons.play_arrow_rounded, size: 26),
-                label: Text(started ? 'Continue' : 'Listen'),
+                label: Text(started ? '继续' : '朗读'),
               ),
             ),
             const SizedBox(width: Gap.m),
@@ -1296,7 +1296,7 @@ class _NovelScreenState extends State<NovelScreen> {
                 style: Skin.page(context, size: 16, height: 1.5).copyWith(color: Skin.inkSoftOn(context)),
               ),
               const SizedBox(height: Gap.xs),
-              Text(_blurbOpen ? 'Less' : '更多',
+              Text(_blurbOpen ? '收起' : '更多',
                   style: Skin.ui(size: 14, weight: FontWeight.w700, color: Skin.accentInkOf(context))),
             ],
           ),
@@ -1417,7 +1417,7 @@ class _NovelScreenState extends State<NovelScreen> {
                             )
                           : IconButton(
                               key: const ValueKey('download'),
-                              tooltip: 'Download chapter ${i + 1}',
+                              tooltip: '下载第 ${i + 1} 章',
                               icon: Icon(Icons.download_for_offline_outlined, size: 22, color: Skin.inkSoftOn(context)),
                               onPressed: () => _downloadOne(i),
                             ),

@@ -100,7 +100,7 @@ class _StatsScreenState extends State<StatsScreen> {
     if (rows.isEmpty) return const [];
     return [
       const SizedBox(height: Gap.l),
-      const SectionTitle('Finishing'),
+      const SectionTitle('读完'),
       const SizedBox(height: Gap.m),
       _card(context, Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: rows)),
     ];

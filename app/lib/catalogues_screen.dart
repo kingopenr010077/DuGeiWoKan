@@ -66,7 +66,7 @@ class Catalogue {
     if (j is! Map || j['id'] is! String || j['url'] is! String) return null;
     return Catalogue(
       id: j['id'] as String,
-      title: j['title'] as String? ?? 'Catalogue',
+      title: j['title'] as String? ?? '书库目录',
       url: j['url'] as String,
       user: j['user'] as String?,
     );
@@ -402,7 +402,7 @@ class _CataloguesScreenState extends State<CataloguesScreen> {
         context,
         icon: icon,
         title: c.title,
-        subtitle: c.emailOnly && c.user != null ? 'Signed in as ${c.user}' : (c.subtitle ?? c.url),
+        subtitle: c.emailOnly && c.user != null ? '已登录：${c.user}' : (c.subtitle ?? c.url),
         onTap: () => _open(c),
         trailing: trailing,
       );
@@ -1005,7 +1005,7 @@ class _OpdsBookScreenState extends State<OpdsBookScreen> {
         context,
         [shelf == null ? '已加入书库。' : '已加入“$shelf”。', ...notes].join(' '),
         long: notes.isNotEmpty,
-        actionLabel: 'Read',
+        actionLabel: '阅读',
         onAction: () => unawaited(openBook(context, widget.store, added)),
       );
     } on Object catch (e) {
@@ -1087,14 +1087,14 @@ class _OpdsBookScreenState extends State<OpdsBookScreen> {
                         FilledButton.icon(
                           onPressed: () => _add(best),
                           icon: const Icon(Icons.download_rounded),
-                          label: Text('Add to library (${formatOf(best.type, best.href)!.label})'),
+                          label: Text('加入书库（${formatOf(best.type, best.href)!.label}）'),
                         ),
                       if (files.length > 1 && !_busy && _added == null) ...[
                         const SizedBox(height: Gap.s),
                         for (final f in files.skip(1))
                           TextButton(
                             onPressed: () => _add(f),
-                            child: Text('Add as ${f.title ?? formatOf(f.type, f.href)!.label}'),
+                            child: Text('添加为 ${f.title ?? formatOf(f.type, f.href)!.label}'),
                           ),
                       ],
                     ] else

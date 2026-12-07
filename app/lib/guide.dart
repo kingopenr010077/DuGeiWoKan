@@ -63,11 +63,11 @@ const _cards = <GuideCard>[
     'EPUB、PDF、DjVu、Word、MOBI、FB2 和纯文本，在手机上朗读。',
     [
       (Icons.add_rounded, '在书库顶部添加书籍：手机里的文件，或者一个链接。'),
-      (Icons.local_library_outlined, '菜单里的“浏览 → 书库目录”：可下载的免费经典。'),
+      (Icons.local_library_outlined, '菜单里的“找书 → 书库目录”：可下载的免费经典。'),
       if (playBuild)
-        (Icons.travel_explore_rounded, '菜单里的“浏览”：通过网络小说书源列表找网络小说。')
+        (Icons.travel_explore_rounded, '菜单里的“找书”：通过网络小说书源列表找网络小说。')
       else
-        (Icons.travel_explore_rounded, '菜单里的“浏览”：从各个网站读网络小说。'),
+        (Icons.travel_explore_rounded, '菜单里的“找书”：从各个网站读网络小说。'),
     ],
   ),
   GuideCard(

@@ -93,12 +93,10 @@ class _AiScreenState extends State<AiScreen> {
                     _para(
                       context,
                       keys.isEmpty
-                          ? '读给我看 talks to the AI with your own keys, straight from this phone to the '
-                              'provider: there is no 读给我看 server. Nothing from your books is sent until '
-                              'you add a key.'
-                          : 'Your keys, straight from this phone to each provider. When one has used up its '
-                              'quota it rests. A memory is built with its first key only, unless you let the '
-                              'next take over.',
+                          ? '读给我看 用你自己的密钥直接在这台手机上连服务商：没有 读给我看 的服务器。'
+                              '在你添加密钥之前，书里的内容不会被发送。'
+                          : '你的密钥由这台手机直接发往各服务商。一个密钥用满额度就会休息。'
+                              '构建记忆默认只用第一个密钥，除非你让下一个接手。',
                     ),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: Gap.page - Gap.s),
@@ -114,7 +112,7 @@ class _AiScreenState extends State<AiScreen> {
                     const SizedBox(height: Gap.s),
                     const Padding(
                       padding: EdgeInsets.symmetric(horizontal: Gap.page),
-                      child: SectionTitle('Keys'),
+                      child: SectionTitle('密钥'),
                     ),
                     const SizedBox(height: Gap.s),
                     for (final k in keys) _KeyRow(ring: _ring, aiKey: k, onTap: () => unawaited(_edit(k))),
@@ -125,7 +123,7 @@ class _AiScreenState extends State<AiScreen> {
                         child: FilledButton.icon(
                           onPressed: () => unawaited(_edit()),
                           icon: const Icon(Icons.add_rounded),
-                          label: Text(keys.isEmpty ? 'Add a key' : 'Add another key'),
+                          label: Text(keys.isEmpty ? '添加密钥' : '再添加一个密钥'),
                         ),
                       ),
                     ),
@@ -143,17 +141,16 @@ class _AiScreenState extends State<AiScreen> {
                     const SizedBox(height: Gap.xl),
                     const Padding(
                       padding: EdgeInsets.symmetric(horizontal: Gap.page),
-                      child: SectionTitle('What is sent'),
+                      child: SectionTitle('会发送什么'),
                     ),
                     const SizedBox(height: Gap.s),
                     _para(
                       context,
-                      "Building a memory sends the book's text, chapter by chapter, for the AI to read and "
-                      'note. A question sends what it needs: the passage you are at, the notes and the '
-                      'parts of the text that bear on it, and journal entries that bear on it (Use my '
-                      'journal). What you say into the journal goes only when you tap Tidy. Books on a '
-                      'secret shelf, or kept away from the AI, are never sent. Your keys stay in this app '
-                      "alone and never go into a backup, Android's own included.",
+                      '构建记忆会把书的正文一章一章发给 AI，让它阅读并记录。提问时只发需要的内容：'
+                      '你正读的段落、与问题相关的笔记和正文片段、以及相关的手记条目（“使用我的随笔”）。'
+                      '你写进手记的内容，只有在你点“整理”时才会发送。秘密书架上的书、'
+                      '以及设为不让 AI 读的书，永远不会发送。密钥只留在这个应用里，'
+                      '不会进入任何备份，包括 Android 自带的备份。',
                     ),
                     if (keys.isNotEmpty) ...[
                       const SizedBox(height: Gap.xl),
@@ -271,7 +268,7 @@ class _MemoriesState extends State<_Memories> {
       children: [
         const Padding(
           padding: EdgeInsets.symmetric(horizontal: Gap.page),
-          child: SectionTitle('Memories', size: 18),
+          child: SectionTitle('记忆', size: 18),
         ),
         for (final b in books)
           ValueListenableBuilder<BookMemoryState>(
@@ -280,13 +277,13 @@ class _MemoriesState extends State<_Memories> {
               final busy = s.building || s.build.phase == BuildPhase.resting;
               final left = s.indexed == 0 || s.noted + s.skipped < s.indexed;
               final line = switch (s.build.phase) {
-                BuildPhase.running => 'Building · ${s.noted} of ${s.indexed} chapters',
-                BuildPhase.resting => 'Waiting for a key · goes on at ${wakeTime(s.build.until!)}',
-                BuildPhase.paused => 'Paused · ${s.noted} of ${s.indexed} chapters',
-                BuildPhase.failed => 'Stopped: ${s.build.error ?? ''}',
+                BuildPhase.running => '正在构建 · 已完成 ${s.noted}/${s.indexed} 章',
+                BuildPhase.resting => '等待密钥 · ${wakeTime(s.build.until!)} 继续',
+                BuildPhase.paused => '已暂停 · 已完成 ${s.noted}/${s.indexed} 章',
+                BuildPhase.failed => '已停止：${s.build.error ?? ''}',
                 _ => s.noted == 0
-                    ? 'Not built yet'
-                    : '${s.noted} of ${s.indexed} chapters · ${s.entities} people, places and things',
+                    ? '尚未构建'
+                    : '已完成 ${s.noted}/${s.indexed} 章 · ${s.entities} 个人物、地点与事物',
               } + memorySizeNote(MemoryService.instance.pathOf(b.id));
               return ListTile(
                 contentPadding: const EdgeInsets.symmetric(horizontal: Gap.page),
@@ -307,7 +304,7 @@ class _MemoriesState extends State<_Memories> {
                 ),
                 trailing: busy
                     ? IconButton(
-                        tooltip: 'Pause',
+                        tooltip: '暂停',
                         icon: const Icon(Icons.pause_rounded),
                         onPressed: () => MemoryService.instance.pause(b.id),
                       )
@@ -349,17 +346,17 @@ class _TalkSettingsState extends State<_TalkSettings> {
         children: [
           const Padding(
             padding: EdgeInsets.symmetric(horizontal: Gap.page),
-            child: SectionTitle('Talk', size: 18),
+            child: SectionTitle('对话', size: 18),
           ),
           SwitchRow(
             title: '在随笔中保留对话',
-            subtitle: "Each talk is kept in the book's journal when Talk closes",
+            subtitle: '对话结束后，这段对话会保存在这本书的手记里',
             value: _p.aiKeepTalks,
             onChanged: (v) => _set((p) => p.aiKeepTalks = v),
           ),
           SwitchRow(
             title: '使用我的随笔',
-            subtitle: "Talk reads what you wrote in the book's journal when it bears on your question",
+            subtitle: '与你的问题相关时，对话会读你在这本书手记里写的内容',
             value: _p.aiUseJournal,
             onChanged: (v) => _set((p) => p.aiUseJournal = v),
           ),
@@ -381,18 +378,18 @@ class _TalkSettingsState extends State<_TalkSettings> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Eyebrow('How long its answers are'),
+                const Eyebrow('回答的长短'),
                 const SizedBox(height: Gap.s),
                 ChoiceRow<String>(
-                  options: const [('short', 'Short'), ('normal', 'Normal'), ('long', 'Long')],
+                  options: const [('short', '短'), ('normal', '中'), ('long', '长')],
                   value: _p.aiLength,
                   onChanged: (v) => _set((p) => p.aiLength = v),
                 ),
                 const SizedBox(height: Gap.l),
-                const Eyebrow('"Previously…" when back to a book after'),
+                const Eyebrow('隔多久回到一本书时提示“上次读到…”'),
                 const SizedBox(height: Gap.s),
                 ChoiceRow<int>(
-                  options: const [(0, 'Never'), (1, 'A day'), (3, '3 days'), (7, 'A week')],
+                  options: const [(0, '从不'), (1, '一天'), (3, '三天'), (7, '一周')],
                   value: _p.aiRecapDays,
                   onChanged: (v) => _set((p) => p.aiRecapDays = v),
                 ),
@@ -403,23 +400,21 @@ class _TalkSettingsState extends State<_TalkSettings> {
           SwitchRow(
             title: 'AI 已知的书本内容',
             subtitle: _p.aiOwnKnowledge
-                ? 'On: it may add what it knows from elsewhere, and says so. It can spoil a well-known book.'
-                : 'Off: it keeps to what 读给我看 gives it, so a well-known book is not spoiled from memory.',
+                ? '开：它可以补充自己从别处知道的内容，并会说明。名著可能会被剧透。'
+                : '关：只依据 读给我看 给它的内容，名著不会因它的记忆而被剧透。',
             value: _p.aiOwnKnowledge,
             onChanged: (v) => _set((p) => p.aiOwnKnowledge = v),
           ),
           const SizedBox(height: Gap.l),
           const Padding(
             padding: EdgeInsets.symmetric(horizontal: Gap.page),
-            child: SectionTitle('Building memories', size: 18),
+            child: SectionTitle('构建记忆', size: 18),
           ),
           SwitchRow(
             title: '自动构建新章节',
             subtitle: _p.aiAutoNew
-                ? 'In each memory you begin, chapters you download or add later join it as they come '
-                    '(each book can change it)'
-                : 'Each memory you begin grows only when you tap Build, as far as you choose '
-                    '(each book can change it)',
+                ? '你开始记忆的书，之后下载或新增的章节会自动加入（每本书都可单独更改）'
+                : '你开始的记忆只在点“构建”时增长，增长到哪一章由你决定（每本书都可单独更改）',
             value: _p.aiAutoNew,
             onChanged: (v) => _set((p) => p.aiAutoNew = v),
           ),
@@ -465,16 +460,16 @@ class _JobOrder extends StatelessWidget {
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: Gap.page),
-          child: SectionTitle(job.label, note: keys.length > 1 ? 'Hold to move' : null, size: 18),
+          child: SectionTitle(job.label, note: keys.length > 1 ? '按住可调整顺序' : null, size: 18),
         ),
         const SizedBox(height: Gap.xs),
         _para(
           context,
           keys.isEmpty
-              ? '${job.about} No key has a model for it yet: open a key to give it one.'
+              ? '${job.about} 还没有密钥为它选模型：打开一个密钥给它指定。'
               : keys.length == 1
                   ? job.about
-                  : '${job.about} Tried from the top.',
+                  : '${job.about} 从上往下依次尝试。',
         ),
         if (keys.isNotEmpty)
           ReorderableListView(
@@ -584,8 +579,8 @@ class _KeySheetState extends State<KeySheet> {
         _offered = models;
         _checkFailed = false;
         _checkNote = models.isEmpty
-            ? 'The key works, but the provider lists no models: write the model names below.'
-            : 'The key works: ${models.length} ${models.length == 1 ? 'model' : 'models'} to choose from.';
+            ? '密钥可用，但服务商没有列出模型：请在下面手动填写模型名。'
+            : '密钥可用：有 ${models.length} 个模型可选。';
         for (final job in AiJob.values) {
           final c = _models[job]!;
           if (c.text.isEmpty) c.text = suggestModel(_provider, job, models) ?? '';
@@ -603,9 +598,9 @@ class _KeySheetState extends State<KeySheet> {
       setState(() {
         _checkFailed = true;
         _checkNote = switch (e.kind) {
-          AiFailure.refused => 'The provider refused this key: ${e.message}',
-          AiFailure.network => 'The provider could not be reached. Is the phone online, and the address right?',
-          AiFailure.quota => 'The key works, but its quota is used up for now.',
+          AiFailure.refused => '服务商拒绝了这个密钥：${e.message}',
+          AiFailure.network => '连不上服务商。手机联网了吗？地址对吗？',
+          AiFailure.quota => '密钥可用，但额度暂时用完了。',
           _ => e.message,
         };
       });
@@ -659,8 +654,8 @@ class _KeySheetState extends State<KeySheet> {
     final sure = await confirm(context,
         title: '移除此密钥？',
         body: '读给我看 forgets this key. The memories and chats made with it stay. '
-            'The key still works at the provider: delete it there if you want it gone for good.',
-        action: 'Remove');
+            '这个密钥在服务商那边仍然有效：想彻底删除，请去服务商处删除。',
+        action: '移除');
     if (!sure) return;
     await widget.ring.remove(k.id);
     if (mounted) Navigator.of(context).pop();
@@ -697,7 +692,7 @@ class _KeySheetState extends State<KeySheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(widget.editing == null ? 'Add a key' : 'Change the key', style: Skin.title(context, size: 22)),
+              Text(widget.editing == null ? '添加密钥' : '更改密钥', style: Skin.title(context, size: 22)),
               const SizedBox(height: Gap.s),
               Text('来自你在服务商的账号。仅存本机，从不进入备份。',
                   style: soft),
@@ -710,7 +705,7 @@ class _KeySheetState extends State<KeySheet> {
                   onTap: () => unawaited(_chooseProvider()),
                   child: InputDecorator(
                     decoration: InputDecoration(
-                      labelText: 'Provider',
+                      labelText: '服务商',
                       helperText: _provider.note,
                       helperMaxLines: 4,
                       suffixIcon: const Icon(Icons.unfold_more_rounded),
@@ -725,9 +720,9 @@ class _KeySheetState extends State<KeySheet> {
                   enableSuggestions: false,
                   onChanged: (_) => setState(() {}),
                   decoration: InputDecoration(
-                    labelText: 'API key',
+                    labelText: 'API 密钥',
                     suffixIcon: IconButton(
-                      tooltip: _shown ? 'Hide the key' : 'Show the key',
+                      tooltip: _shown ? '隐藏密钥' : '显示密钥',
                       icon: Icon(_shown ? Icons.visibility_off_outlined : Icons.visibility_outlined),
                       onPressed: () => setState(() => _shown = !_shown),
                     ),
@@ -736,7 +731,7 @@ class _KeySheetState extends State<KeySheet> {
                 TextField(
                   controller: _label,
                   textCapitalization: TextCapitalization.sentences,
-                  decoration: InputDecoration(labelText: 'Its name (optional)', hintText: _provider.label),
+                  decoration: InputDecoration(labelText: '给它起个名字（可选）', hintText: _provider.label),
                 ),
                 if (_provider == AiProvider.custom || _base.text != _provider.baseUrl)
                   TextField(
@@ -744,7 +739,7 @@ class _KeySheetState extends State<KeySheet> {
                     keyboardType: TextInputType.url,
                     autocorrect: false,
                     onChanged: (_) => setState(() {}),
-                    decoration: const InputDecoration(labelText: 'Address', hintText: 'https://example.com/v1'),
+                    decoration: const InputDecoration(labelText: '地址', hintText: 'https://example.com/v1'),
                   ),
               ]),
               const SizedBox(height: Gap.m),
@@ -768,7 +763,7 @@ class _KeySheetState extends State<KeySheet> {
                     ).copyWith(height: 1.4)),
               ],
               const SizedBox(height: Gap.xl),
-              const Eyebrow('Models, a job each'),
+              const Eyebrow('模型：每项任务一个'),
               const SizedBox(height: Gap.m),
               FormFields(children: [
                 for (final job in showModels)
@@ -777,10 +772,10 @@ class _KeySheetState extends State<KeySheet> {
                     autocorrect: false,
                     decoration: InputDecoration(
                       labelText: job.label,
-                      hintText: job == AiJob.embedder ? 'Leave empty to skip' : 'Leave empty: not used for this',
+                      hintText: job == AiJob.embedder ? '留空则跳过' : '留空：此项不用',
                       suffixIcon: (_offered?.isNotEmpty ?? false)
                           ? IconButton(
-                              tooltip: 'Choose a model for ${job.label.toLowerCase()}',
+                              tooltip: '为${job.label}选择模型',
                               icon: const Icon(Icons.list_rounded),
                               onPressed: () => unawaited(_chooseModel(job)),
                             )
@@ -791,7 +786,7 @@ class _KeySheetState extends State<KeySheet> {
                   controller: _cap,
                   keyboardType: TextInputType.text,
                   decoration: const InputDecoration(
-                    labelText: 'Daily limit, in tokens (optional)',
+                    labelText: '每日上限（按 token，可选）',
                     hintText: '2M、500k，留空表示无',
                     helperText: '达到上限后，密钥休息至午夜。每次调用前检查，因此绝不会超额。',
                     helperMaxLines: 2,
@@ -804,7 +799,7 @@ class _KeySheetState extends State<KeySheet> {
                   if (widget.editing != null)
                     TextButton(
                       onPressed: () => unawaited(_remove()),
-                      child: Text('Remove', style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                      child: Text('移除', style: TextStyle(color: Theme.of(context).colorScheme.error)),
                     ),
                   const Spacer(),
                   FilledButton(
@@ -853,10 +848,10 @@ class _ProviderPickerState extends State<_ProviderPicker> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const SheetHeader('Provider'),
+              const SheetHeader('服务商'),
               Padding(
                 padding: const EdgeInsets.fromLTRB(Gap.xl, 0, Gap.xl, Gap.s),
-                child: SearchField(hint: 'Find a provider', onChanged: (v) => setState(() => _q = v)),
+                child: SearchField(hint: '查找服务商', onChanged: (v) => setState(() => _q = v)),
               ),
               for (final p in shown)
                 InkWell(
@@ -992,7 +987,7 @@ class _ModelPickerState extends State<_ModelPicker> {
           SheetHeader(widget.title, subtitle: '选择模型'),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: Gap.l),
-            child: SearchField(hint: 'Find a model', onChanged: (v) => setState(() => _q = v)),
+            child: SearchField(hint: '查找模型', onChanged: (v) => setState(() => _q = v)),
           ),
           Expanded(
             child: ListView.builder(

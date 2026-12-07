@@ -483,7 +483,7 @@ class _JournalPageState extends State<JournalPage> {
                       Padding(
                         padding: const EdgeInsets.fromLTRB(34, Gap.m, Gap.l, 0),
                         child: ChoiceRow<bool>(
-                          options: const [(false, 'Questions'), (true, 'Blank page')],
+                          options: const [(false, '问题'), (true, '空白页')],
                           value: _blank,
                           onChanged: (b) => setState(() => _blank = b),
                         ),
@@ -756,7 +756,7 @@ Future<void> removeJournalEntry(BuildContext context, JournalEntry entry) async 
     context,
     title: '移除这些想法？',
     body: 'Written ${entry.stamp.label}, ${savedWhen(entry.created)}.',
-    action: 'Remove',
+    action: '移除',
   );
   if (!ok) return;
   await JournalStore.instance.remove(entry.id);
@@ -891,7 +891,7 @@ Future<LibraryEntry?> pickBookToWrite(BuildContext context, LibraryStore store) 
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const SheetHeader('Write about', subtitle: '你最后读的书优先'),
+          const SheetHeader('写点什么', subtitle: '你最后读的书优先'),
           Flexible(
             child: ListView(
               shrinkWrap: true,
@@ -944,7 +944,7 @@ class _MicButton extends StatelessWidget {
     Widget button(bool on, double loud) => Semantics(
           button: true,
           toggled: on,
-          label: on ? 'Stop speaking' : 'Speak instead of writing',
+          label: on ? '停止朗读' : '改为口述',
           child: InkResponse(
             onTap: onTap,
             radius: 24,
@@ -996,7 +996,7 @@ Future<bool> tellOfDictation(BuildContext context, {String into = 'into your jou
     body: "Your phone's own speech service (on most phones, Google's) turns what you say into words. "
         'It may send your voice to that service to do it. 读给我看 keeps no recording: only the words '
         'come back, $into.',
-    action: 'Speak',
+    action: '口述',
   );
   if (!go) return false;
   p.dictationTold = true;

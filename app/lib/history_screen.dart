@@ -103,7 +103,7 @@ class _HistoryScreenState extends State<HistoryScreen> with WhenShown<HistoryScr
             Padding(
               padding: const EdgeInsets.fromLTRB(Gap.page, 0, Gap.page, Gap.s),
               child: ChoiceRow<bool>(
-                options: const [(false, 'Books'), (true, 'Stats')],
+                options: const [(false, '书籍'), (true, '统计')],
                 value: _stats,
                 onChanged: (v) => setState(() => _stats = v),
               ),

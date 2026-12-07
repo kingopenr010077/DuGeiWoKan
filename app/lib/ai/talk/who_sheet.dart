@@ -168,7 +168,7 @@ class _WhoSheetState extends State<WhoSheet> {
               child: Row(
                 children: [
                   _Edge(
-                    label: 'Start',
+                    label: '开始',
                     addTip: 'Add the word before',
                     dropTip: 'Drop the first word',
                     onAdd: _span.canAddBefore ? () => _move(_span.addBefore()) : null,
@@ -177,7 +177,7 @@ class _WhoSheetState extends State<WhoSheet> {
                   ),
                   const Spacer(),
                   _Edge(
-                    label: 'End',
+                    label: '结束',
                     addTip: 'Add the word after',
                     dropTip: 'Drop the last word',
                     onAdd: _span.canAddAfter ? () => _move(_span.addAfter()) : null,
@@ -193,7 +193,7 @@ class _WhoSheetState extends State<WhoSheet> {
                 child: FilledButton.tonalIcon(
                   onPressed: () => _pick(WhoChoice.card),
                   icon: const Icon(Icons.badge_outlined, size: 18),
-                  label: Text('Open its card: ${found.name}', maxLines: 1, overflow: TextOverflow.ellipsis),
+                  label: Text('打开卡片：${found.name}', maxLines: 1, overflow: TextOverflow.ellipsis),
                 ),
               ),
             const SizedBox(height: Gap.s),

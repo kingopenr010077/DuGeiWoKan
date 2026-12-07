@@ -442,7 +442,7 @@ class _BookScreenState extends State<BookScreen> with WhenShown<BookScreen> {
         padding: const EdgeInsets.fromLTRB(Gap.page, Gap.xxl, Gap.page, Gap.s),
         sliver: SliverToBoxAdapter(
           child: SectionTitle(
-            'Chapters',
+            '章节',
             note: l == null ? null : '${l.chapters.length} ${l.chapters.length == 1 ? 'chapter' : 'chapters'}',
           ),
         ),
@@ -694,7 +694,7 @@ class _BookScreenState extends State<BookScreen> with WhenShown<BookScreen> {
               _detail(
                 context,
                 icon: Icons.sell_outlined,
-                label: e.tags.isEmpty ? 'Add tags' : e.tags.join(' · '),
+                label: e.tags.isEmpty ? '添加标签' : e.tags.join(' · '),
                 faint: e.tags.isEmpty,
                 onTap: () => editTagsAndSeries(context, _store, _entry),
               ),
@@ -788,7 +788,7 @@ class _BookScreenState extends State<BookScreen> with WhenShown<BookScreen> {
                         ? () => unawaited(askForOcr(context, _store, _entry))
                         : () => _read(play: true),
                 icon: const Icon(Icons.play_arrow_rounded, size: 26),
-                label: Text(started ? 'Continue' : (e.finished ? 'Listen again' : 'Listen')),
+                label: Text(started ? '继续' : (e.finished ? '再听一遍' : '朗读')),
               ),
             ),
             const SizedBox(width: Gap.m),
@@ -918,7 +918,7 @@ class _BookScreenState extends State<BookScreen> with WhenShown<BookScreen> {
                     .copyWith(color: Skin.inkSoftOn(context)),
               ),
               const SizedBox(height: Gap.xs),
-              Text(_blurbOpen ? 'Less' : '更多',
+              Text(_blurbOpen ? '收起' : '更多',
                   style: Skin.ui(size: 14, weight: FontWeight.w700, color: Skin.accentInkOf(context))),
             ],
           ),
@@ -1048,7 +1048,7 @@ class _BookScreenState extends State<BookScreen> with WhenShown<BookScreen> {
                       const Eyebrow('章节'),
                       const SizedBox(height: 2),
                       Text(
-                        _splitting ? 'Splitting the book…' : textChaptersLabel(_entry.textChapters),
+                        _splitting ? '正在拆分这本书…' : textChaptersLabel(_entry.textChapters),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: Skin.ui(size: 15.5, weight: FontWeight.w600, color: Skin.inkOn(context)),

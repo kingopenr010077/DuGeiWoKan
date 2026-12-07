@@ -432,7 +432,7 @@ class _SettingsScreenState extends State<SettingsScreen> with SingleTickerProvid
                     _Group(
                       title: '外观',
                       children: [
-                        const SectionTitle('Theme'),
+                        const SectionTitle('主题'),
                         const SizedBox(height: Gap.m),
                         _PaletteSwatches(
                           selected: chosenPaletteId(_prefs),
@@ -605,7 +605,7 @@ class _SettingsScreenState extends State<SettingsScreen> with SingleTickerProvid
                           },
                         ),
                         const SizedBox(height: Gap.xl),
-                        const SectionTitle('Style'),
+                        const SectionTitle('样式'),
                         const SizedBox(height: Gap.m),
                         ChoiceRow<String?>(
                           options: [for (final p in SpeechPreset.all) (p.id, p.label)],
@@ -778,7 +778,7 @@ class _SettingsScreenState extends State<SettingsScreen> with SingleTickerProvid
                         const SectionTitle('检查新章节'),
                         const SizedBox(height: Gap.m),
                         ChoiceRow<String>(
-                          options: [for (final u in UpdateEvery.values) (u.name, u.label.replaceAll('Every ', ''))],
+                          options: [for (final u in UpdateEvery.values) (u.name, u.label)],
                           value: UpdateEvery.byName(_prefs.updateEvery).name,
                           minSegment: 76,
                           onChanged: (v) => _change(() => _prefs.updateEvery = v),
@@ -1276,7 +1276,7 @@ class _DesignerSheet extends StatelessWidget {
       container: true,
       button: true,
       selected: on,
-      label: '${p.label} scene',
+      label: '${p.label}场景',
       excludeSemantics: true,
       child: GestureDetector(
         onTap: () => Navigator.of(context).pop(p.id),
@@ -1389,7 +1389,7 @@ class _DesignerSheet extends StatelessWidget {
     return Semantics(
       button: true,
       selected: on,
-      label: '${p.label} theme',
+      label: '${p.label}主题',
       excludeSemantics: true,
       child: GestureDetector(
         onTap: () => Navigator.of(context).pop(p.id),
@@ -1859,13 +1859,6 @@ class _AboutScreenState extends State<AboutScreen> {
                           subtitle: 'github.com/kingopenr010077/DuGeiWoKan',
                           onTap: () => _svc.openUrl(repositoryUrl),
                         ),
-                      if (widget.root != null)
-                        _Link(
-                          icon: Icons.system_update_outlined,
-                          title: _checking ? '检查中…' : '检查更新',
-                          subtitle: playBuild ? '新版本来自 Google Play' : '新版本发布在 GitHub',
-                          onTap: _checkForUpdate,
-                        ),
                       // The 讯飞 voices are inside the APK: say whether this
                       // install has them, so a missing voice is not a guess.
                       Padding(
@@ -1939,6 +1932,15 @@ class _AboutScreenState extends State<AboutScreen> {
                               : 'GPL-3.0',
                         ),
                       ),
+                      // Last of all: the one row that goes looking for a
+                      // newer 读给我看.
+                      if (widget.root != null)
+                        _Link(
+                          icon: Icons.system_update_outlined,
+                          title: _checking ? '检查中…' : '检查更新',
+                          subtitle: playBuild ? '新版本来自 Google Play' : '新版本发布在 GitHub',
+                          onTap: _checkForUpdate,
+                        ),
                       // No Support row until there is a page to point it
                       // at: a row that did nothing on a tap read as broken.
                     ],

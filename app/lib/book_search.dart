@@ -207,7 +207,7 @@ class _SearchSheetState extends State<_SearchSheet> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: Gap.xl),
               child: SearchField(
-                hint: _whole ? 'Search the whole book' : 'Search this chapter',
+                hint: _whole ? '搜索全书' : '搜索本章',
                 autofocus: true,
                 onChanged: (v) {
                   _query = v;
@@ -223,7 +223,7 @@ class _SearchSheetState extends State<_SearchSheet> {
                   if (l.chapters.length > 1)
                     Expanded(
                       child: ChoiceRow<bool>(
-                        options: const [(false, 'This chapter'), (true, 'Whole book')],
+                        options: const [(false, '本章'), (true, '全书')],
                         value: _whole,
                         onChanged: (v) {
                           setState(() => _whole = v);

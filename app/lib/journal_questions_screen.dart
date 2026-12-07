@@ -50,7 +50,7 @@ class _JournalQuestionsScreenState extends State<JournalQuestionsScreen> {
     final gone = _questions[at];
     final before = [..._questions];
     _keep([..._questions]..removeAt(at));
-    showSnack(context, 'Question removed.', actionLabel: 'Undo', onAction: () => _keep(before));
+    showSnack(context, '问题已移除。', actionLabel: '撤销', onAction: () => _keep(before));
     // The last one gone: the journal still has a blank page.
     assert(gone.text.isNotEmpty);
   }
@@ -175,17 +175,17 @@ class _QuestionSheetState extends State<_QuestionSheet> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                SheetHeader(widget.question == null ? 'A new question' : 'The question'),
+                SheetHeader(widget.question == null ? '新问题' : '问题'),
                 TextField(
                   controller: _text,
                   autofocus: widget.question == null,
                   textCapitalization: TextCapitalization.sentences,
                   onChanged: (_) => setState(() {}),
-                  decoration: const InputDecoration(labelText: 'The question', hintText: '现在我最不信任谁？'),
+                  decoration: const InputDecoration(labelText: '问题', hintText: '现在我最不信任谁？'),
                 ),
                 const SizedBox(height: Gap.l),
                 ChoiceRow<bool>(
-                  options: const [(false, 'Answered in words'), (true, 'Answers to tap')],
+                  options: const [(false, '用文字回答'), (true, '点选答案')],
                   value: _tap,
                   onChanged: (v) => setState(() => _tap = v),
                 ),
@@ -195,7 +195,7 @@ class _QuestionSheetState extends State<_QuestionSheet> {
                     controller: _picks,
                     onChanged: (_) => setState(() {}),
                     decoration: const InputDecoration(
-                      labelText: 'The answers, between commas',
+                      labelText: '答案，用逗号分隔',
                       hintText: '是、否、不确定',
                       helperText: '两个或以上。你总能在旁边写下自己的词。',
                     ),

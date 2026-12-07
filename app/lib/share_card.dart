@@ -212,7 +212,7 @@ class _ShareSheetState extends State<_ShareSheet> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const SheetHeader('Share this line'),
+            const SheetHeader('分享这一句'),
             ChoiceRow<CardShape>(
               options: [for (final s in CardShape.values) (s, s.label)],
               value: _shape,

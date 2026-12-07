@@ -576,7 +576,7 @@ class _ProgressSheetState extends State<_ProgressSheet> {
                       const SizedBox(width: Gap.s),
                       FilledButton(
                         onPressed: () => Navigator.pop(context),
-                        child: Text(s.running ? 'Hide' : '完成'),
+                        child: Text(s.running ? '隐藏' : '完成'),
                       ),
                     ],
                   ),

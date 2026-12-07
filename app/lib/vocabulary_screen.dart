@@ -154,7 +154,7 @@ class _VocabularyScreenState extends State<VocabularyScreen> {
                   : () => unawaited(Navigator.of(context).push(
                         MaterialPageRoute<void>(builder: (_) => VocabularyReview(store: widget.store)),
                       )),
-              child: Text(due == 0 ? '完成' : 'Start'),
+              child: Text(due == 0 ? '完成' : '开始'),
             ),
           ],
         ),
@@ -373,7 +373,7 @@ class _WordSheetState extends State<_WordSheet> {
                       showSnack(
                         context,
                         '"${gone.word}" taken out.',
-                        actionLabel: 'Undo',
+                        actionLabel: '撤销',
                         onAction: () => unawaited(VocabularyStore.instance.restore(gone)),
                       );
                     },
@@ -434,7 +434,7 @@ class _VocabularyReviewState extends State<VocabularyReview> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               ScreenTopBar(
-                title: done ? 'Review' : 'Review  ${_at + 1} of ${_cards.length}',
+                title: done ? '复习' : '复习  第 ${_at + 1} / ${_cards.length}',
                 onBack: () => Navigator.of(context).maybePop(),
               ),
               Expanded(child: done ? _end(context) : _card(context, VocabularyStore.instance.byWord(_cards[_at].word) ?? _cards[_at])),

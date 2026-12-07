@@ -191,7 +191,7 @@ Future<void> showNameCard(
         return;
       case WhoChoice.web:
         final opened = await (openUrl ?? const SpeechService().openUrl)(webSearchUrl(pick.phrase, searchTitle));
-        if (!opened && context.mounted) showSnack(context, 'No browser on this phone could open the search.');
+        if (!opened && context.mounted) showSnack(context, '这台手机上没有浏览器能打开搜索。');
         return;
     }
     if (card == null || !context.mounted) return;
@@ -229,7 +229,7 @@ class NameCardSheet extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SheetHeader(card.name, subtitle: line == null ? 'All it remembers' : 'As of chapter ${line! + 1}'),
+          SheetHeader(card.name, subtitle: line == null ? '它记得的一切' : '截至第 ${line! + 1} 章'),
           Flexible(
             child: ListView(
               shrinkWrap: true,

@@ -129,7 +129,7 @@ class _ChaptersSheetState extends State<_ChaptersSheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              SheetHeader('Chapters', subtitle: widget.title),
+              SheetHeader('章节', subtitle: widget.title),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: Gap.xl),
                 child: ChoiceRow<TextChapterKind>(
@@ -214,7 +214,7 @@ class _ChaptersSheetState extends State<_ChaptersSheet> {
             textInputAction: TextInputAction.done,
             decoration: InputDecoration(
               labelText: _regex ? '表达式' : '以这些字开头的行',
-              hintText: _regex ? r'^第[0-9]+章' : 'Chapter',
+              hintText: _regex ? r'^第[0-9]+章' : '章',
             ),
             onChanged: (_) => _update(),
           ),
@@ -280,7 +280,7 @@ class _ChaptersSheetState extends State<_ChaptersSheet> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Eyebrow('${_thousands(p.count)} ${p.count == 1 ? 'chapter' : 'chapters'}'),
+        Eyebrow('${_thousands(p.count)} 章'),
         const SizedBox(height: Gap.s),
         for (final t in p.titles)
           Padding(
@@ -290,7 +290,7 @@ class _ChaptersSheetState extends State<_ChaptersSheet> {
                 overflow: TextOverflow.ellipsis,
                 style: Skin.ui(size: 15, weight: FontWeight.w500, color: Skin.inkSoftOn(context))),
           ),
-        if (p.count > p.titles.length) Text('and ${_thousands(p.count - p.titles.length)} more', style: soft),
+        if (p.count > p.titles.length) Text('还有 ${_thousands(p.count - p.titles.length)} 章', style: soft),
       ],
     );
   }

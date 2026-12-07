@@ -312,7 +312,7 @@ class _LibraryScreenState extends State<LibraryScreen> with WhenShown<LibraryScr
         problem,
         long: true,
         lift: 84,
-        actionLabel: browse && link != null ? 'Open' : null,
+        actionLabel: browse && link != null ? '打开' : null,
         onAction: browse && link != null ? () => unawaited(_svc.openUrl(link.toString())) : null,
       );
       return;
@@ -875,7 +875,7 @@ class _LibraryScreenState extends State<LibraryScreen> with WhenShown<LibraryScr
           shelf: 'search',
           header: Padding(
             padding: const EdgeInsets.only(bottom: Gap.s),
-            child: Eyebrow(found.isEmpty ? 'Nothing matches "${_query.trim()}"' : '${found.length} found'),
+            child: Eyebrow(found.isEmpty ? '没有匹配“${_query.trim()}”的' : '找到 ${found.length} 个'),
           ),
           bottomPad: Gap.xl,
         ),

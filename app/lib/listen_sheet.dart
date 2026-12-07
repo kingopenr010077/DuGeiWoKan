@@ -260,7 +260,7 @@ class _ReaderSettingsSheetState extends State<_ReaderSettingsSheet> {
     final height = MediaQuery.sizeOf(context).height;
     final children = speedOnly
         ? [
-            const SectionTitle('Speed'),
+            const SectionTitle('速度'),
             const SizedBox(height: Gap.m),
             SpeedControl(prefs: _prefs, onChanged: _speedChanged, bookId: widget.controller.bookId),
           ]
@@ -315,7 +315,7 @@ class _ReaderSettingsSheetState extends State<_ReaderSettingsSheet> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(Gap.xl, 0, Gap.xl, Gap.l),
                   child: ChoiceRow<int>(
-                    options: const [(0, 'Listen'), (1, 'Read')],
+                    options: const [(0, '朗读'), (1, '阅读')],
                     value: _tab,
                     onChanged: (t) {
                       setState(() => _tab = t);
@@ -333,7 +333,7 @@ class _ReaderSettingsSheetState extends State<_ReaderSettingsSheet> {
   // ---------------------------------------------------------------- listen
 
   List<Widget> _listen(BuildContext context) => [
-        const SectionTitle('Speed'),
+        const SectionTitle('速度'),
         const SizedBox(height: Gap.m),
         SpeedControl(prefs: _prefs, onChanged: _speedChanged, bookId: widget.controller.bookId),
         const SizedBox(height: Gap.xl),
@@ -1094,10 +1094,10 @@ class ReadingControls extends StatelessWidget {
         children: [
           // Layout first: Scroll or Pages was seven sections down, and
           // looked missing.
-          const SectionTitle('Layout'),
+          const SectionTitle('排版'),
           const SizedBox(height: Gap.m),
           ChoiceRow<bool>(
-            options: const [(false, 'Scroll'), (true, 'Pages')],
+            options: const [(false, '滚动'), (true, '翻页')],
             value: prefs.pages,
             onChanged: (v) => _apply(() => prefs.pages = v),
           ),
@@ -1136,7 +1136,7 @@ class ReadingControls extends StatelessWidget {
           ),
           if (afterLayout case final after?) after,
           const SizedBox(height: Gap.xl),
-          const SectionTitle('Page'),
+          const SectionTitle('页面'),
           const SizedBox(height: Gap.m),
           _PageTones(
             selected: PageTone.byId(prefs.pageTone),
@@ -1329,7 +1329,7 @@ class _PageTones extends StatelessWidget {
               child: Semantics(
                 button: true,
                 selected: t == selected,
-                label: 'Page: ${t.label}',
+                label: '页面：${t.label}',
                 child: GestureDetector(
                   onTap: () => onPick(t),
                   child: AnimatedContainer(
@@ -1452,7 +1452,7 @@ class _OwnFontRowState extends State<OwnFontRow> {
       children: [
         Icon(Icons.font_download_outlined, size: 18, color: Skin.inkSoftOn(context)),
         const SizedBox(width: Gap.s),
-        Expanded(child: Text('Yours: ${OwnFonts.label(file)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: soft)),
+        Expanded(child: Text('你的：${OwnFonts.label(file)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: soft)),
         TextButton(onPressed: _busy ? null : () => unawaited(_add()), child: const Text('更改')),
         TextButton(onPressed: _busy ? null : () => unawaited(_remove()), child: const Text('移除')),
       ],
@@ -1918,7 +1918,7 @@ class _VoicePickerState extends State<_VoicePicker> {
             ),
             if (widget.controller.onPreview != null)
               IconButton(
-                tooltip: 'Hear ${_catalog.friendlyName(v)}',
+                tooltip: '试听 ${_catalog.friendlyName(v)}',
                 onPressed: busy ? null : () => _preview(v),
                 icon: busy
                     ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
@@ -1955,7 +1955,7 @@ class _VoicePickerState extends State<_VoicePicker> {
                       widget.controller.onChanged(restart: true);
                       if (mounted) setState(() => _otherEngine = null);
                     },
-                    child: Text('Use ${other.label}, which has one'),
+                    child: Text('用有音色的 ${other.label}'),
                   ),
                 );
               },

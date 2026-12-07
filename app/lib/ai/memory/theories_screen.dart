@@ -40,7 +40,7 @@ class _TheoriesScreenState extends State<TheoriesScreen> {
   }
 
   Future<void> _remove(Theory t) async {
-    final sure = await confirm(context, title: '移除此猜想？', body: t.text, action: 'Remove');
+    final sure = await confirm(context, title: '移除此猜想？', body: t.text, action: '移除');
     if (!sure) return;
     await removeTheoryOff(widget.memoryPath, t.id);
     await _load();
@@ -57,7 +57,7 @@ class _TheoriesScreenState extends State<TheoriesScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              ScreenTopBar(title: 'Theories', onBack: () => Navigator.of(context).maybePop()),
+              ScreenTopBar(title: '猜想', onBack: () => Navigator.of(context).maybePop()),
               Padding(
                 padding: const EdgeInsets.fromLTRB(Gap.page, 0, Gap.page, Gap.m),
                 child: Text(widget.bookTitle, style: Skin.meta(context)),
@@ -111,7 +111,7 @@ class _TheoriesScreenState extends State<TheoriesScreen> {
                 ),
                 const SizedBox(width: Gap.s),
                 Expanded(
-                  child: Text('Stated at chapter ${t.ch + 1} · ${savedWhen(t.made)}', style: Skin.meta(context)),
+                  child: Text('出自第 ${t.ch + 1} 章 · ${savedWhen(t.made)}', style: Skin.meta(context)),
                 ),
               ],
             ),
@@ -119,7 +119,7 @@ class _TheoriesScreenState extends State<TheoriesScreen> {
             Text(t.text, style: Skin.ui(size: 15.5, weight: FontWeight.w500, color: Skin.inkOn(context))),
             if (t.decided && t.verdict != null && t.verdict!.isNotEmpty) ...[
               const SizedBox(height: 4),
-              Text('Chapter ${t.decidedCh! + 1}: ${t.verdict}',
+              Text('第 ${t.decidedCh! + 1} 章：${t.verdict}',
                   style: Skin.ui(size: 14, weight: FontWeight.w400, color: Skin.inkSoftOn(context)).copyWith(height: 1.35)),
             ],
           ],

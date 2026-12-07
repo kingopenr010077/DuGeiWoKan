@@ -263,14 +263,14 @@ class _InterviewSheetState extends State<InterviewSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            SheetHeader('Interview', subtitle: 'About chapter ${widget.chapter}'),
+            SheetHeader('访谈', subtitle: '关于第 ${widget.chapter} 章'),
             if (q != null)
               Text(askedAloud(q), style: Skin.title(context, size: 24)),
             const SizedBox(height: Gap.m),
             if (_problem != null)
               Text(_problem!, style: Skin.ui(size: 14, weight: FontWeight.w500, color: Theme.of(context).colorScheme.error))
             else if (_asking)
-              Text('Asking…', style: Skin.meta(context))
+              Text('正在提问…', style: Skin.meta(context))
             else
               ValueListenableBuilder<String>(
                 valueListenable: _d.heard,

@@ -85,7 +85,7 @@ class ImportScreen extends StatelessWidget {
                             '你自己上传的书会按原样导出。',
                         '如果得到的是 .acsm 文件，说明出版社把这本书作为锁定销售：这里打不开。',
                       ],
-                      action: 'Choose the downloaded books',
+                      action: '选择已下载的书',
                       onTap: () => unawaited(_books(context)),
                     ),
                     _Source(
@@ -94,7 +94,7 @@ class ImportScreen extends StatelessWidget {
                         '在 kobo.com：我的账户 → 我的图书 → 书的“操作 → 下载”。没有 DRM 的书会下载为 EPUB；'
                             '得到 .acsm 就说明它有锁。',
                       ],
-                      action: 'Choose the downloaded books',
+                      action: '选择已下载的书',
                       onTap: () => unawaited(_books(context)),
                     ),
                     _Source(
@@ -216,7 +216,7 @@ class ImportScreen extends StatelessWidget {
                         '没有 Title 列时，书名取自文件名（如 Dune.csv）。',
                         '列与列之间用逗号、分号或制表符都可以。',
                       ],
-                      action: 'Choose the .csv file',
+                      action: '选择 .csv 文件',
                       onTap: () => unawaited(_highlights(context, store, _Kind.sheet)),
                     ),
                   ],

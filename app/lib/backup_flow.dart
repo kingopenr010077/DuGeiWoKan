@@ -264,7 +264,7 @@ Future<void> _progressDialog(BuildContext context, String title, ValueNotifier<d
               children: [
                 LinearProgressIndicator(value: v, color: Skin.accentMarkOf(ctx)),
                 const SizedBox(height: Gap.m),
-                Text(v == null ? 'Working…' : '${(v * 100).round()}%'),
+                Text(v == null ? '正在处理…' : '${(v * 100).round()}%'),
               ],
             ),
           ),

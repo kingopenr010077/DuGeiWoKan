@@ -615,7 +615,7 @@ class _MemoryGraphScreenState extends State<MemoryGraphScreen> with TickerProvid
         value: at.toDouble(),
         max: (steps.length - 1).toDouble(),
         divisions: steps.length - 1,
-        label: all ? 'Everyone' : 'The ${steps[at]} that matter most',
+        label: all ? '全部' : '最重要的 ${steps[at]} 项',
         onChanged: (v) {
           final next = steps[v.round()];
           if (next == _shownMost) return;
@@ -658,11 +658,11 @@ class _MemoryGraphScreenState extends State<MemoryGraphScreen> with TickerProvid
             children: [
               if (timeline)
                 _ControlRow(
-                  title: 'Timeline',
+                  title: '时间线',
                   ground: ground,
                   value: _shownCh >= _end ? 'Up to chapter ${_end + 1}, all of it' : 'As of chapter ${_shownCh + 1} of ${_end + 1}',
                   action: IconButton(
-                    tooltip: _playing == null ? 'Play the web growing' : 'Stop',
+                    tooltip: _playing == null ? '播放关系网生长的过程' : '停止',
                     visualDensity: VisualDensity.compact,
                     icon: Icon(_playing == null ? Icons.play_arrow_rounded : Icons.pause_rounded),
                     onPressed: _play,
@@ -670,7 +670,7 @@ class _MemoryGraphScreenState extends State<MemoryGraphScreen> with TickerProvid
                   slider: Slider(
                     value: _shownCh.toDouble().clamp(0, _end.toDouble()),
                     max: _end.toDouble(),
-                    label: 'As of chapter ${_shownCh + 1}',
+                    label: '截至第 ${_shownCh + 1} 章',
                     onChanged: (v) {
                       _playing?.cancel();
                       setState(() {
@@ -776,7 +776,7 @@ class _MemoryGraphScreenState extends State<MemoryGraphScreen> with TickerProvid
                   ),
                   if (_offerBall)
                     IconButton(
-                      tooltip: _ball ? 'See it flat' : 'See it as a ball to turn (3D)',
+                      tooltip: _ball ? '平铺查看' : '转成可旋转的球（3D）',
                       isSelected: _ball,
                       icon: const Icon(Icons.threed_rotation_rounded),
                       onPressed: () {
@@ -1038,7 +1038,7 @@ class _MemoryGraphScreenState extends State<MemoryGraphScreen> with TickerProvid
                                   right: 56,
                                   bottom: _controlsRoom + Gap.s,
                                   child: Center(
-                                    child: Chip(label: Text('Now tap who to link ${_nameOf(_picked) ?? ''} with')),
+                                    child: Chip(label: Text('现在点一个要与 ${_nameOf(_picked) ?? ''} 连起来的人')),
                                   ),
                                 ),
                             ],
@@ -1090,7 +1090,7 @@ class _MemoryGraphScreenState extends State<MemoryGraphScreen> with TickerProvid
                   if (_path != null && _path!.length > 2)
                     Padding(
                       padding: const EdgeInsets.only(bottom: Gap.xs),
-                      child: Text('Linked through: ${_path!.map(_nameOf).join(' → ')}',
+                      child: Text('经过：${_path!.map(_nameOf).join(' → ')}',
                           style: Skin.ui(size: 14, weight: FontWeight.w600, color: const Color(0xFFE07A3A))),
                     ),
                   if (links == null)
@@ -1106,7 +1106,7 @@ class _MemoryGraphScreenState extends State<MemoryGraphScreen> with TickerProvid
                     for (final e in links.events)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 4),
-                        child: Text('Chapter ${e.ch + 1}: ${e.what}',
+                        child: Text('第 ${e.ch + 1} 章：${e.what}',
                             style: Skin.ui(size: 14, weight: FontWeight.w400, color: Skin.inkSoftOn(context))),
                       ),
                   ],
@@ -1179,7 +1179,7 @@ class _MemoryGraphScreenState extends State<MemoryGraphScreen> with TickerProvid
                       const SizedBox(height: Gap.xs),
                       Wrap(
                         children: [
-                          TextButton(onPressed: () => unawaited(_openCard(d.id)), child: const Text('Card')),
+                          TextButton(onPressed: () => unawaited(_openCard(d.id)), child: const Text('卡片')),
                           TextButton(onPressed: () => _centre(d.id), child: const Text('居中于此')),
                           TextButton(
                             onPressed: () => setState(() => _linking = true),
@@ -1266,7 +1266,7 @@ class _KeyButton extends StatelessWidget {
                   children: [
                     for (final k in kinds) ...[KindDot(k, size: 8), const SizedBox(width: 3)],
                     const SizedBox(width: 4),
-                    Text('Key', style: Skin.ui(size: 13, weight: FontWeight.w600, color: Skin.inkOn(context))),
+                    Text('图例', style: Skin.ui(size: 13, weight: FontWeight.w600, color: Skin.inkOn(context))),
                   ],
                 ),
               ),
@@ -1481,10 +1481,10 @@ class _FindSheetState extends State<_FindSheet> {
         height: MediaQuery.sizeOf(context).height * 0.75,
         child: Column(
           children: [
-            const SheetHeader('Centre the web on…'),
+            const SheetHeader('以谁为中心…'),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: Gap.l),
-              child: SearchField(hint: 'Find by any name', autofocus: true, onChanged: (v) => unawaited(_find(v))),
+              child: SearchField(hint: '按任一名字查找', autofocus: true, onChanged: (v) => unawaited(_find(v))),
             ),
             Expanded(
               child: ListView(
@@ -1493,7 +1493,7 @@ class _FindSheetState extends State<_FindSheet> {
                     ListTile(
                       leading: KindDot(e.kind),
                       title: Text(e.name),
-                      subtitle: Text('${kindLabel(e.kind)} · in ${e.mentions} chapters', style: Skin.meta(context)),
+                      subtitle: Text('${kindLabel(e.kind)} · 出现于 ${e.mentions} 章', style: Skin.meta(context)),
                       onTap: () => Navigator.of(context).pop(e.id),
                     ),
                 ],

@@ -40,7 +40,7 @@ class AiDataSection extends StatelessWidget {
       children: [
         const Padding(
           padding: EdgeInsets.symmetric(horizontal: Gap.page),
-          child: SectionTitle('Your data', size: 18),
+          child: SectionTitle('你的数据', size: 18),
         ),
         ListenableBuilder(
           listenable: r,
@@ -49,8 +49,8 @@ class AiDataSection extends StatelessWidget {
             leading: const Icon(Icons.receipt_long_outlined),
             title: const Text('已发送的内容'),
             subtitle: Text(r.log.isEmpty
-                ? 'Nothing yet'
-                : 'The last ${r.log.length} ${r.log.length == 1 ? 'call' : 'calls'}: when, for what, to whom'),
+                ? '还没有'
+                : '最近 ${r.log.length} 次调用：时间、用途、发给谁'),
             onTap: () => unawaited(Navigator.of(context).push(MaterialPageRoute<void>(
               builder: (_) => AiLogScreen(ring: r),
             ))),
@@ -67,7 +67,7 @@ class AiDataSection extends StatelessWidget {
           contentPadding: const EdgeInsets.symmetric(horizontal: Gap.page),
           leading: Icon(Icons.delete_sweep_outlined, color: Theme.of(context).colorScheme.error),
           title: const Text('忘记所有记忆'),
-          subtitle: const Text('Every book\'s notes, cast and graph; your journal and books stay'),
+          subtitle: const Text('每本书的笔记、人物和关系图都会被删除；你的手记和书都保留'),
           onTap: () => unawaited(forgetAllMemories(context)),
         ),
       ],

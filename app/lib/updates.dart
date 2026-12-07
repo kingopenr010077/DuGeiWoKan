@@ -143,11 +143,11 @@ typedef CheckResult = ({
 
 /// How often web novels are checked for new chapters.
 enum UpdateEvery {
-  off('Off', null),
-  hours12('Every 12 hours', Duration(hours: 12)),
-  daily('Daily', Duration(days: 1)),
-  days2('Every 2 days', Duration(days: 2)),
-  weekly('Weekly', Duration(days: 7));
+  off('关闭', null),
+  hours12('每 12 小时', Duration(hours: 12)),
+  daily('每天', Duration(days: 1)),
+  days2('每 2 天', Duration(days: 2)),
+  weekly('每周', Duration(days: 7));
 
   const UpdateEvery(this.label, this.interval);
 

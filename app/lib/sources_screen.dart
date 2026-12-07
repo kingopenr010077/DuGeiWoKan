@@ -131,7 +131,7 @@ class _SourcesScreenState extends State<SourcesScreen> {
         showSnack(
           context,
           problem == null
-              ? '${p.name} 已在“浏览”里可用。'
+              ? '${p.name} 已在“找书”里可用。'
               : '${p.name} 已安装，但它的首页加载不了：$problem',
           long: problem != null,
         );
@@ -419,7 +419,7 @@ class _SourcesScreenState extends State<SourcesScreen> {
               child: const Text('更新'),
             ),
           PopupMenuButton<String>(
-            tooltip: 'Options for ${p.name}',
+            tooltip: '${p.name} 的选项',
             onSelected: (v) => switch (v) {
               'signin' => signInToSite(context, p),
               'cookies' => _clearCookies(p),

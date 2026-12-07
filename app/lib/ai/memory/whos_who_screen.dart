@@ -163,7 +163,7 @@ class _WhosWhoScreenState extends State<WhosWhoScreen> {
             ),
             ListTile(
               leading: const Icon(Icons.edit_outlined),
-              title: const Text('Rename'),
+              title: const Text('重命名'),
               onTap: () => Navigator.of(ctx).pop('rename'),
             ),
             ListTile(
@@ -181,8 +181,8 @@ class _WhosWhoScreenState extends State<WhosWhoScreen> {
             for (final g in merges)
               ListTile(
                 leading: const Icon(Icons.undo_rounded),
-                title: Text('Take ${g.fromName} apart again'),
-                subtitle: Text('Made one with ${e.name} ${g.byAi ? 'by the AI' : 'by you'}, ${_day(g.at)}'),
+                title: Text('重新拆分${g.fromName}'),
+                subtitle: Text('与${e.name}合并（${g.byAi ? 'AI' : '你'}操作），${_day(g.at)}'),
                 onTap: () => Navigator.of(ctx).pop('undo:${g.id}'),
               ),
           ],
@@ -193,7 +193,7 @@ class _WhosWhoScreenState extends State<WhosWhoScreen> {
     if (what.startsWith('undo:')) {
       await undoMerges(widget.memoryPath, [int.parse(what.substring(5))]);
     } else if (what == 'rename') {
-      final name = await askText(context, title: 'Rename', initial: e.name, hint: 'Name');
+      final name = await askText(context, title: '重命名', initial: e.name, hint: '名字');
       if (name == null || name.trim().isEmpty || name.trim() == e.name) return;
       await renameEntity(widget.memoryPath, e.id, name.trim());
     } else if (what == 'split') {
@@ -201,7 +201,7 @@ class _WhosWhoScreenState extends State<WhosWhoScreen> {
         context: context,
         animationStyle: sheetMotion(context),
         builder: (_) => _SamePicker(
-            memoryPath: widget.memoryPath, line: widget.line, not: e, title: 'From a chapter on, ${e.name} is…'),
+            memoryPath: widget.memoryPath, line: widget.line, not: e, title: '从某一章起，${e.name} 是…'),
       );
       if (other == null || !mounted) return;
       final guess = await takeoverStartOf(widget.memoryPath, e.id);
@@ -209,11 +209,11 @@ class _WhosWhoScreenState extends State<WhosWhoScreen> {
       final typed = await askText(
         context,
         title: '从哪一章？',
-        message: 'From this chapter on, what is on the card of ${e.name} goes to ${other.name}. '
+        message: '从此章起，${e.name} 卡片上的内容都归到 ${other.name}。'
             'What came before stays with ${e.name}.',
         initial: guess == null ? '' : '${guess + 1}',
-        hint: 'Chapter',
-        action: 'Move',
+        hint: '章节',
+        action: '移动',
       );
       final ch = int.tryParse(typed?.trim() ?? '');
       if (ch == null || ch < 1) return;
@@ -232,9 +232,9 @@ class _WhosWhoScreenState extends State<WhosWhoScreen> {
       final made = (await mergesOf(widget.memoryPath, into: keep.id)).where((r) => r.from == gone.id).firstOrNull;
       if (mounted && made != null) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text('${gone.name} is now part of ${keep.name}'),
+          content: Text('${gone.name} 现在是 ${keep.name} 的一部分了'),
           action: SnackBarAction(
-            label: 'Undo',
+            label: '撤销',
             onPressed: () => unawaited(undoMerges(widget.memoryPath, [made.id]).then((_) => _load())),
           ),
         ));
@@ -274,7 +274,7 @@ class _WhosWhoScreenState extends State<WhosWhoScreen> {
                             onPressed: () => unawaited(_tidy()),
                           ),
                   PopupMenuButton<LedgerOrder>(
-                    tooltip: 'Order',
+                    tooltip: '排序',
                     icon: const Icon(Icons.sort_rounded),
                     initialValue: _order,
                     onSelected: (o) {
@@ -343,7 +343,7 @@ class _WhosWhoScreenState extends State<WhosWhoScreen> {
                 key: const ValueKey('find'),
                 padding: const EdgeInsets.fromLTRB(Gap.page, Gap.s, Gap.page, Gap.s),
                 child: SearchField(
-                  hint: 'Find by any name',
+                  hint: '按任一名字查找',
                   onChanged: (v) {
                     _query = v;
                     unawaited(_load());
@@ -356,7 +356,7 @@ class _WhosWhoScreenState extends State<WhosWhoScreen> {
                     : entries.isEmpty
                         ? EmptyState(
                             icon: Icons.person_search_rounded,
-                            title: _query.isEmpty && _kind == null ? 'Nobody yet' : 'Nothing matches',
+                            title: _query.isEmpty && _kind == null ? '还没有人物' : '没有匹配',
                             body: _query.isEmpty && _kind == null
                                 ? 'Build the memory from the book\'s page, and the people, places and things of '
                                     'the story gather here.'
@@ -446,13 +446,13 @@ class _SamePickerState extends State<_SamePicker> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-        title: Text(widget.title ?? '${widget.not.name} is the same as…'),
+        title: Text(widget.title ?? '${widget.not.name} 与谁相同…'),
         content: SizedBox(
           width: double.maxFinite,
           height: 420,
           child: Column(
             children: [
-              SearchField(hint: 'Find by any name', autofocus: true, onChanged: (v) => unawaited(_find(v))),
+              SearchField(hint: '按任一名字查找', autofocus: true, onChanged: (v) => unawaited(_find(v))),
               const SizedBox(height: Gap.s),
               Expanded(
                 child: ListView(
@@ -462,7 +462,7 @@ class _SamePickerState extends State<_SamePicker> {
                         dense: true,
                         leading: KindDot(e.kind),
                         title: Text(e.name),
-                        subtitle: Text('in ${e.mentions} ${e.mentions == 1 ? 'chapter' : 'chapters'}'),
+                        subtitle: Text('出现于 ${e.mentions} 章'),
                         onTap: () => Navigator.of(context).pop(e),
                       ),
                   ],
@@ -586,7 +586,7 @@ class _KindsSheetState extends State<_KindsSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const SheetHeader('New kinds', subtitle: '已接受，记忆从此会把遇到的内容归入这些类别'),
+            const SheetHeader('新类别', subtitle: '已接受，记忆从此会把遇到的内容归入这些类别'),
             Flexible(
               child: ListView(
                 shrinkWrap: true,
@@ -601,7 +601,7 @@ class _KindsSheetState extends State<_KindsSheet> {
                         children: [
                           TextButton(onPressed: () => unawaited(_decide(k.name, false)), child: const Text('否')),
                           FilledButton.tonal(
-                              onPressed: () => unawaited(_decide(k.name, true)), child: const Text('Accept')),
+                              onPressed: () => unawaited(_decide(k.name, true)), child: const Text('接受')),
                         ],
                       ),
                     ),

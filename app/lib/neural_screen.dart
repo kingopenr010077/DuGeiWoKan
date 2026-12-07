@@ -560,7 +560,7 @@ class _NeuralVoicesScreenState extends State<NeuralVoicesScreen> {
     return [
       if (v.pack == null) _hearButton(context, v),
       IconButton(
-        tooltip: 'Download $name',
+        tooltip: '下载 $name',
         icon: Icon(Icons.download_rounded, color: Skin.accentInkOf(context)),
         onPressed: () => _download(v),
       ),
@@ -746,7 +746,7 @@ class _LicenceLine extends StatelessWidget {
     };
     return Semantics(
       button: true,
-      label: 'Licence: ${licence.name}, ${licence.summary}',
+      label: '许可：${licence.name}，${licence.summary}',
       excludeSemantics: true,
       child: InkWell(
         onTap: onTap,
@@ -832,11 +832,11 @@ Future<void> _showLicence(BuildContext context, String voice, VoiceLicence licen
                 ],
                 if (licence.stated.isNotEmpty) ...[
                   const SizedBox(height: Gap.m),
-                  Text('The model card says: ${licence.stated}', style: body),
+                  Text('模型卡说明：${licence.stated}', style: body),
                 ],
                 if (licence.dataset.isNotEmpty) ...[
                   const SizedBox(height: Gap.s),
-                  SelectableText('Recordings: ${licence.dataset}', style: body),
+                  SelectableText('录音素材：${licence.dataset}', style: body),
                 ],
               ],
             ),

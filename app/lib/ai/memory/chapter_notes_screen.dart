@@ -143,10 +143,10 @@ class _ChapterNotesScreenState extends State<ChapterNotesScreen> {
     if (go == null) return;
     final sure = await confirm(
       context,
-      title: 'Read chapter ${c.ch + 1} again?',
+      title: '重新朗读第 ${c.ch + 1} 章？',
       body: 'What the AI noted of it goes (its summary, and what it put in the cast and the graph), and it is read '
           "afresh as the memory builds (one more call). The other chapters' notes and your journal stay.",
-      action: 'Read it again',
+      action: '重新朗读',
     );
     if (!sure) return;
     await go(c.ch);
@@ -173,7 +173,7 @@ class _ChapterNotesScreenState extends State<ChapterNotesScreen> {
                 actions: [
                   if (notes != null && notes.length > 1)
                     PopupMenuButton<bool>(
-                      tooltip: 'Order',
+                      tooltip: '排序',
                       icon: const Icon(Icons.sort_rounded),
                       initialValue: _newest,
                       onSelected: (v) {
@@ -192,7 +192,7 @@ class _ChapterNotesScreenState extends State<ChapterNotesScreen> {
                   padding: const EdgeInsets.fromLTRB(Gap.page, 0, Gap.page, Gap.xs),
                   child: SearchField(
                     controller: _search,
-                    hint: 'Chapter number, or words in it',
+                    hint: '章节号，或其中的词',
                     onChanged: _find,
                     onClear: searching
                         ? () {
@@ -284,7 +284,7 @@ class _ChapterNotesScreenState extends State<ChapterNotesScreen> {
               ),
               if (widget.onReadAgain != null && (c.summary != null || c.error != null))
                 PopupMenuButton<String>(
-                  tooltip: 'More about chapter ${c.ch + 1}',
+                  tooltip: '关于第 ${c.ch + 1} 章的更多',
                   icon: const Icon(Icons.more_vert_rounded, size: 20),
                   onSelected: (_) => unawaited(_again(c)),
                   itemBuilder: (_) => const [PopupMenuItem(value: 'again', child: Text('重新朗读本章'))],

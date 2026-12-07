@@ -48,7 +48,7 @@ class PlayButton extends StatelessWidget {
   Widget _button(BuildContext context, PlayState state) {
           final speaking = state == PlayState.playing || state == PlayState.loading;
           return Tooltip(
-            message: speaking ? 'Pause' : 'Play',
+            message: speaking ? '暂停' : '播放',
             child: SizedBox(
               width: 62,
               height: 62,
@@ -180,7 +180,7 @@ class _ChapterScrubberState extends State<ChapterScrubber> {
               curve: Motion.out,
               builder: (context, value, _) => Slider(
                 value: value.clamp(0.0, 1.0),
-                semanticFormatterCallback: (v) => 'Chapter position ${(v * 100).round()} percent',
+                semanticFormatterCallback: (v) => '本章进度 ${(v * 100).round()}%',
                 onChanged: widget.onSeek == null ? null : (v) => setState(() => _drag = v),
                 onChangeEnd: widget.onSeek == null
                     ? null

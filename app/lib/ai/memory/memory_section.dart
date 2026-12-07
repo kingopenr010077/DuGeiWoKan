@@ -232,7 +232,7 @@ class _BookMemorySectionState extends State<BookMemorySection> {
         body: "This book's memory is deleted: its chapter notes, cast, graph, threads, theories and word index. "
             'The book, its downloaded chapters, your place, your journal and your AI chats stay. '
             'Building it again costs the calls again.',
-        action: 'Forget');
+        action: '忘记');
     if (sure) await _service.forget(widget.bookId);
   }
 
@@ -316,7 +316,7 @@ class _BookMemorySectionState extends State<BookMemorySection> {
     return [
       ...hint,
       const SizedBox(height: Gap.m),
-      const Eyebrow('Look through it'),
+      const Eyebrow('浏览内容'),
       const SizedBox(height: Gap.s),
       Material(
         color: Skin.capsuleOn(context),
@@ -364,7 +364,7 @@ class _BookMemorySectionState extends State<BookMemorySection> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Memory', style: Skin.ui(size: 16, weight: FontWeight.w600, color: Skin.inkOn(context))),
+                          Text('记忆', style: Skin.ui(size: 16, weight: FontWeight.w600, color: Skin.inkOn(context))),
                           const SizedBox(height: 2),
                           Text(
                             s.private ? 'Kept away from the AI' : _line(s),
@@ -394,7 +394,7 @@ class _BookMemorySectionState extends State<BookMemorySection> {
           children: [
             Row(
               children: [
-                const Expanded(child: SectionTitle('Memory', note: 'AI')),
+                const Expanded(child: SectionTitle('记忆', note: 'AI')),
                 PopupMenuButton<String>(
                   tooltip: '更多关于记忆',
                   onSelected: (v) {
@@ -415,7 +415,7 @@ class _BookMemorySectionState extends State<BookMemorySection> {
                     ],
                     PopupMenuItem(
                       value: 'private',
-                      child: Text(s.private ? 'Let the AI read this book' : 'Keep this book away from the AI'),
+                      child: Text(s.private ? '让 AI 读这本书' : '不让 AI 读这本书'),
                     ),
                     if (s.exists) const PopupMenuItem(value: 'forget', child: Text('忘记此记忆')),
                   ],
@@ -456,7 +456,7 @@ class _BookMemorySectionState extends State<BookMemorySection> {
                       OutlinedButton.icon(
                         onPressed: () => _service.pause(widget.bookId),
                         icon: const Icon(Icons.pause_rounded, size: 18),
-                        label: const Text('Pause'),
+                        label: const Text('暂停'),
                       )
                     else if (left)
                       FilledButton.tonalIcon(
@@ -467,14 +467,14 @@ class _BookMemorySectionState extends State<BookMemorySection> {
                     if (_nextKey(s) case final next?)
                       FilledButton.tonal(
                         onPressed: () => unawaited(_service.goOnWith(widget.bookId, next)),
-                        child: Text('Go on with ${next.label}'),
+                        child: Text('继续：${next.label}'),
                       ),
                   ],
                 ),
                 if (_nextKey(s) case final next?)
                   Padding(
                     padding: const EdgeInsets.only(top: Gap.xs),
-                    child: Text('${next.label} then builds it, and only ${next.label}.', style: Skin.meta(context)),
+                    child: Text('接下来只由${next.label}构建。', style: Skin.meta(context)),
                   ),
               ],
               if (s.skipped > 0)
@@ -483,7 +483,7 @@ class _BookMemorySectionState extends State<BookMemorySection> {
                   child: TextButton.icon(
                     onPressed: () => unawaited(_service.retrySkipped(widget.bookId)),
                     icon: const Icon(Icons.replay_rounded, size: 18),
-                    label: Text('Try the ${s.skipped} passed-over ${s.skipped == 1 ? 'chapter' : 'chapters'} again'),
+                    label: Text('重试跳过的 ${s.skipped} 章'),
                   ),
                 ),
               // The guard near the top: it decides what every page below shows.
@@ -655,7 +655,7 @@ class BookMemoryScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                ScreenTopBar(title: 'Memory', onBack: () => Navigator.of(context).maybePop()),
+                ScreenTopBar(title: '记忆', onBack: () => Navigator.of(context).maybePop()),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(Gap.page, 0, Gap.page, Gap.m),
                   child: Text(bookTitle, style: Skin.meta(context)),
@@ -842,7 +842,7 @@ class _MemoriesScreenState extends State<MemoriesScreen> {
           key: const Key('kept-memories'),
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const SectionTitle('From removed books'),
+            const SectionTitle('来自已移除的书'),
             const SizedBox(height: Gap.xs),
             Text(
               '书被移除时保留。重新添加同一本书，记忆会原样恢复。',
@@ -950,7 +950,7 @@ class _SeriesCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('SERIES · ${series.books.length} BOOKS', style: Skin.meta(context, size: 10.5)),
+                    Text('系列 · ${series.books.length} 本', style: Skin.meta(context, size: 10.5)),
                     Text(series.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: Skin.title(context, size: 20)),
                     const SizedBox(height: Gap.xs),
                     for (final (i, id) in series.books.indexed)
@@ -1091,7 +1091,7 @@ class _ChaptersBlockState extends State<_ChaptersBlock> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Eyebrow('Chapters for the memory'),
+          const Eyebrow('记忆包含的章节'),
           const SizedBox(height: Gap.xs),
           for (final l in line)
             Padding(
@@ -1110,7 +1110,7 @@ class _ChaptersBlockState extends State<_ChaptersBlock> {
                   key: const ValueKey('download all'),
                   onPressed: _busy ? null : () => unawaited(_downloadAll()),
                   icon: const Icon(Icons.download_rounded, size: 18),
-                  label: Text('Download all ($missing)'),
+                  label: Text('全部下载（$missing）'),
                 ),
               if (q != null && q.failed > 0)
                 OutlinedButton.icon(
@@ -1257,7 +1257,7 @@ class _FollowsSheetState extends State<_FollowsSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const SheetHeader('Carries on from',
+            const SheetHeader('承接自',
                 subtitle: '此书之前的书：其记忆会一并导入，从最早的开始'),
             Flexible(
               child: ListView(
@@ -1280,7 +1280,7 @@ class _FollowsSheetState extends State<_FollowsSheet> {
               padding: const EdgeInsets.fromLTRB(Gap.l, Gap.s, Gap.l, Gap.l),
               child: FilledButton(
                 onPressed: () => Navigator.of(context).pop(_on),
-                child: Text(_on.isEmpty && widget.linked.isNotEmpty ? 'Carry on from none' : 'Carry on from these'),
+                child: Text(_on.isEmpty && widget.linked.isNotEmpty ? '不承接任何书' : '承接这些书'),
               ),
             ),
           ],

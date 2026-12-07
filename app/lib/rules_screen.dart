@@ -937,7 +937,7 @@ class _TakeInSheetState extends State<_TakeInSheet> {
                   children: [
                     for (final id in _books)
                       InputChip(
-                        label: Text(widget.bookTitles[id] ?? 'A book'),
+                        label: Text(widget.bookTitles[id] ?? '一本书'),
                         onDeleted: () => setState(() => _books.remove(id)),
                       ),
                     ActionChip(

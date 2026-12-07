@@ -585,7 +585,7 @@ class _HomeShellState extends State<HomeShell> with WhenShown<HomeShell> {
       context,
       'Moving from another phone or an older 读给我看? Restore your backup.',
       long: true,
-      actionLabel: 'Restore',
+      actionLabel: '恢复',
       onAction: () => runRestore(context, store),
     );
   }
@@ -774,7 +774,7 @@ class _HomeShellState extends State<HomeShell> with WhenShown<HomeShell> {
               // Words looked up while reading, to learn.
               _item(context, Icons.spellcheck_rounded, Icons.spellcheck_rounded, '生词本',
                   selected: current == '生词本', onTap: () => _push('生词本', (s) => VocabularyScreen(store: s))),
-              _item(context, Icons.travel_explore_rounded, Icons.travel_explore_rounded, '浏览',
+              _item(context, Icons.travel_explore_rounded, Icons.travel_explore_rounded, '找书',
                   selected: on(_Place.browse), onTap: () => _go(_Place.browse)),
               _item(context, Icons.settings_outlined, Icons.settings_rounded, '设置',
                   selected: current == '设置', onTap: () => _push('设置', (s) => SettingsScreen(store: s))),

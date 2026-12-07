@@ -145,7 +145,7 @@ Future<void> showHandOff(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const SheetHeader('Talk about it elsewhere', subtitle: 'ChatGPT、Gemini、NotebookLM…'),
+          const SheetHeader('到别处聊', subtitle: 'ChatGPT、Gemini、NotebookLM…'),
           Padding(
             padding: const EdgeInsets.fromLTRB(Gap.xl, 0, Gap.xl, Gap.m),
             child: Text(
@@ -154,7 +154,7 @@ Future<void> showHandOff(
               style: Skin.ui(size: 14, weight: FontWeight.w400, color: Skin.inkSoftOn(ctx)).copyWith(height: 1.4),
             ),
           ),
-          SheetAction(icon: Icons.copy_rounded, label: 'Copy', onTap: () => Navigator.pop(ctx, 'copy')),
+          SheetAction(icon: Icons.copy_rounded, label: '复制', onTap: () => Navigator.pop(ctx, 'copy')),
           SheetAction(icon: Icons.ios_share_rounded, label: '作为文件分享', onTap: () => Navigator.pop(ctx, 'share')),
           const SizedBox(height: Gap.s),
         ],

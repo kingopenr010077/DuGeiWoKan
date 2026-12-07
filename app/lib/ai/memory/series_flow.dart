@@ -31,7 +31,7 @@ Future<void> startMemory(BuildContext context, String bookId, {MemoryService? se
   if (missing.isNotEmpty && context.mounted) {
     final fetch = await _choice(
       context,
-      title: '${missing.length} ${missing.length == 1 ? 'chapter is' : 'chapters are'} not on the phone',
+      title: '有 ${missing.length} 章不在这台手机上',
       body: 'The memory is made from the chapters on the phone. Download the rest up to where you are, and they '
           'join the memory as they come: one at a time, gently on the site'
           '${missing.length > 200 ? ', so this many takes some hours' : ''}.',
@@ -54,7 +54,7 @@ Future<void> startMemory(BuildContext context, String bookId, {MemoryService? se
       return;
     }
     final choice = await _confirmBuild(context, memory,
-        queue: [bookId], title: goingOn ? '继续生成' : 'Build more chapters', keys: keys);
+        queue: [bookId], title: goingOn ? '继续生成' : '构建更多章节', keys: keys);
     if (choice == null) return;
     await _apply(memory, bookId, choice);
     await memory.setBuildKeys(bookId, choice.keys);
@@ -97,7 +97,7 @@ Future<void> startMemory(BuildContext context, String bookId, {MemoryService? se
     context,
     memory,
     queue: queue,
-    title: first.isEmpty ? 'Build the memory' : 'Build the series',
+    title: first.isEmpty ? '构建记忆' : '构建系列',
     keys: keys,
     before: first.isEmpty
         ? null
@@ -359,7 +359,7 @@ class _BuildSheetState extends State<_BuildSheet> {
               ),
               const SizedBox(height: Gap.s),
             ],
-            const Eyebrow('How far'),
+            const Eyebrow('构建到哪'),
             const SizedBox(height: Gap.s),
             FutureBuilder<BuildEstimate>(
               future: _allCount,
@@ -439,11 +439,11 @@ class _BuildSheetState extends State<_BuildSheet> {
             ),
             if (keys.length > 1 && first != null) ...[
               const SizedBox(height: Gap.m),
-              const Eyebrow('Which key builds it'),
+              const Eyebrow('用哪个密钥构建'),
               const SizedBox(height: Gap.s),
               _KeyChoice(
                 chosen: !_any,
-                title: 'Only ${first.label}',
+                title: '只用 ${first.label}',
                 body: 'If ${first.label} reaches its limit, the build waits, and asks you before any other key is used.',
                 onTap: () => setState(() => _any = false),
               ),
@@ -464,7 +464,7 @@ class _BuildSheetState extends State<_BuildSheet> {
                 number: _number,
                 auto: _auto,
               )),
-              child: const Text('Build'),
+              child: const Text('构建'),
             ),
           ],
         ),
@@ -680,7 +680,7 @@ class _CarriesOnSheet extends StatelessWidget {
       });
     final likely = {for (final e in others) if (score(e) > 0) e.id};
     return _BookList(
-      title: 'Does ${book.title} carry on from another book?',
+      title: '${book.title} 承接自另一本书吗？',
       subtitle: '选择它前面的那本书。它们的记忆会作为丛书一起读取，各自保留在'
           'own; one with no memory yet is built first.',
       books: others,
@@ -768,13 +768,13 @@ class _BookListState extends State<_BookList> {
             Padding(padding: const EdgeInsets.fromLTRB(Gap.page, 0, Gap.page, Gap.s), child: widget.header),
           Padding(
             padding: const EdgeInsets.fromLTRB(Gap.page, 0, Gap.page, Gap.s),
-            child: SearchField(hint: 'Find a book', onChanged: (v) => setState(() => _query = v)),
+            child: SearchField(hint: '查找一本书', onChanged: (v) => setState(() => _query = v)),
           ),
           Expanded(
             child: ListView(
               children: [
                 if (likely.isNotEmpty) ...[
-                  const Padding(padding: EdgeInsets.fromLTRB(Gap.page, Gap.s, Gap.page, 0), child: Eyebrow('Likely')),
+                  const Padding(padding: EdgeInsets.fromLTRB(Gap.page, Gap.s, Gap.page, 0), child: Eyebrow('可能是')),
                   for (final e in likely) row(e),
                   if (rest.isNotEmpty)
                     const Padding(

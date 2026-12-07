@@ -106,14 +106,14 @@ class _NoteLogSheetState extends State<NoteLogSheet> {
                         const SizedBox(height: Gap.m),
                         SwitchRow(
                           title: widget.switchTitle,
-                          subtitle: _log.on ? widget.onWords : 'Off',
+                          subtitle: _log.on ? widget.onWords : '关',
                           value: _log.on,
                           padding: EdgeInsets.zero,
                           onChanged: (v) => unawaited(_log.setOn(v)),
                         ),
                         if (summary.isNotEmpty) ...[
                           const SizedBox(height: Gap.m),
-                          Text('SO FAR · ${events.length} ${events.length == 1 ? 'NOTE' : 'NOTES'}', style: Skin.meta(context)),
+                          Text('目前 · ${events.length} 条记录', style: Skin.meta(context)),
                           const SizedBox(height: Gap.s),
                           for (final line in summary)
                             Padding(

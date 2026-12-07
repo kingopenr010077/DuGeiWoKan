@@ -199,7 +199,7 @@ class _BrowseScreenState extends State<BrowseScreen> {
                     onTap: () => Scaffold.maybeOf(context)?.openDrawer(),
                   ),
                   const SizedBox(width: Gap.m),
-                  Expanded(child: Text('浏览', style: Skin.heading(context, size: 28, weight: FontWeight.w500))),
+                  Expanded(child: Text('找书', style: Skin.heading(context, size: 28, weight: FontWeight.w500))),
                   // How many installed sources have an update waiting.
                   ValueListenableBuilder<Map<String, PluginInfo>>(
                     valueListenable: widget.sources.pending,
@@ -333,7 +333,7 @@ class _BrowseScreenState extends State<BrowseScreen> {
           child: Row(
             children: [
               Expanded(
-                child: Eyebrow(waiting > 0 ? 'Asking ${_results.length} sources… $waiting to go' : 'Searched ${_results.length} sources'),
+                child: Eyebrow(waiting > 0 ? '正在搜索 ${_results.length} 个书源… 还剩 $waiting 个' : '已搜索 ${_results.length} 个书源'),
               ),
               if (waiting > 0)
                 TextButton(onPressed: _stop, child: const Text('停止'))
@@ -407,7 +407,7 @@ class _BrowseScreenState extends State<BrowseScreen> {
               ),
               if (items != null && items.isNotEmpty)
                 IconButton(
-                  tooltip: 'More from ${r.plugin.name}',
+                  tooltip: '更多来自 ${r.plugin.name}',
                   icon: const Icon(Icons.arrow_forward_rounded),
                   onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
                     builder: (_) => SourceScreen(store: widget.store, plugin: r.plugin, initialQuery: _query),
@@ -544,7 +544,7 @@ class _SourceScreenState extends State<SourceScreen> {
         values: {
           for (final e in _filterDefs.entries) e.key: ((_filters?[e.key] as Map?) ?? (e.value as Map?))?['value'],
         },
-        action: 'Show',
+        action: '显示',
       ),
     );
     if (chosen == null || !mounted) return;
@@ -674,7 +674,7 @@ class _SourceScreenState extends State<SourceScreen> {
                   if (_settingDefs.isNotEmpty)
                     Padding(
                       padding: const EdgeInsets.only(right: Gap.s),
-                      child: RoundButton(icon: Icons.settings_outlined, tooltip: '${widget.plugin.name} settings', onTap: _openSettings),
+                      child: RoundButton(icon: Icons.settings_outlined, tooltip: '${widget.plugin.name} 设置', onTap: _openSettings),
                     ),
                   // A site that wants an account: signed in here, for this
                   // source only.
@@ -698,7 +698,7 @@ class _SourceScreenState extends State<SourceScreen> {
                   style: Skin.ui(size: 15, weight: FontWeight.w500, color: Skin.inkOn(context)),
                   decoration: InputDecoration(
                     prefixIcon: const Icon(Icons.search_rounded, size: 20),
-                    hintText: 'Search ${widget.plugin.name}',
+                    hintText: '在 ${widget.plugin.name} 中搜索',
                   ),
                   onSubmitted: (q) {
                     _feed = q.trim().isEmpty ? _Feed.popular : _Feed.search;
@@ -715,7 +715,7 @@ class _SourceScreenState extends State<SourceScreen> {
                     : Padding(
                         padding: const EdgeInsets.fromLTRB(Gap.page, 0, Gap.page, Gap.s),
                         child: ChoiceRow<_Feed>(
-                          options: const [(_Feed.popular, 'Popular'), (_Feed.latest, 'Latest')],
+                          options: const [(_Feed.popular, '热门'), (_Feed.latest, '最新')],
                           value: _feed,
                           onChanged: (f) {
                             _feed = f;

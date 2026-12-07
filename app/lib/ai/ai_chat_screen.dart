@@ -120,8 +120,8 @@ class _AiChatScreenState extends State<AiChatScreen> {
 
   String _about(Chat c) {
     if (c.wholeLibrary) return '你所有的书';
-    if (c.books.length == 1) return _titles[c.books.first] ?? 'A book';
-    return '${c.books.length} books';
+    if (c.books.length == 1) return _titles[c.books.first] ?? '一本书';
+    return '${c.books.length} 本书';
   }
 
   static int _daysAgo(DateTime t) {
@@ -134,18 +134,18 @@ class _AiChatScreenState extends State<AiChatScreen> {
     final at = t.toLocal();
     final days = _daysAgo(t);
     if (days == 0) return '${at.hour.toString().padLeft(2, '0')}:${at.minute.toString().padLeft(2, '0')}';
-    if (days == 1) return 'Yesterday';
-    if (days < 7) return const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][at.weekday - 1];
+    if (days == 1) return '昨天';
+    if (days < 7) return const ['周一', '周二', '周三', '周四', '周五', '周六', '周日'][at.weekday - 1];
     return at.toString().substring(0, 10);
   }
 
   /// Which group a chat goes under.
   static String _group(Chat c) {
-    if (c.pinned) return 'Pinned';
+    if (c.pinned) return '已置顶';
     final days = _daysAgo(c.updated);
-    if (days == 0) return 'Today';
-    if (days < 7) return 'This week';
-    return 'Earlier';
+    if (days == 0) return '今天';
+    if (days < 7) return '本周';
+    return '更早';
   }
 
   bool _matches(Chat c, String q) {
@@ -232,7 +232,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
                             Padding(
                               key: const ValueKey('search'),
                               padding: const EdgeInsets.symmetric(horizontal: Gap.page),
-                              child: SearchField(hint: 'Find a chat', onChanged: (v) => setState(() => _query = v)),
+                              child: SearchField(hint: '查找聊天', onChanged: (v) => setState(() => _query = v)),
                             ),
                           ],
                           if (all.isEmpty)
@@ -240,8 +240,8 @@ class _AiChatScreenState extends State<AiChatScreen> {
                               key: const ValueKey('intro'),
                               padding: const EdgeInsets.fromLTRB(Gap.page, Gap.l, Gap.page, 0),
                               child: Text(
-                                '你的聊天保存在这里。关于某本书的聊天也会保存在其随笔中，'
-                                'and the AI can look back at earlier chats when you mention them.',
+                                '你的聊天保存在这里。关于某本书的聊天也会保存在其随笔中；'
+                                '你提及时，AI 可以回看之前的聊天。',
                                 style: Skin.ui(size: 14, weight: FontWeight.w400, color: Skin.inkSoftOn(context))
                                     .copyWith(height: 1.4),
                               ),
@@ -276,8 +276,8 @@ class _AiChatScreenState extends State<AiChatScreen> {
                             icon: Icons.bookmark_border_rounded,
                             title: 'AI 记住的关于你的内容',
                             subtitle: notes == 0
-                                ? 'Nothing yet. It keeps what you tell it about yourself, if you let it'
-                                : '$notes ${notes == 1 ? 'note' : 'notes'}: see or delete them',
+                                ? '还没有。你允许的话，它会记下你告诉它的关于你自己的事'
+                                : '$notes 条笔记：可以查看或删除',
                             onTap: () => unawaited(_push(ReaderNotesScreen(chats: widget.chats))),
                           ),
                           if (talks.isNotEmpty)
@@ -285,7 +285,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
                               key: const ValueKey('talks'),
                               icon: Icons.chat_bubble_outline_rounded,
                               title: '阅读器中的对话',
-                              subtitle: '${talks.length} kept in the journal',
+                              subtitle: '${talks.length} 条保存在手记里',
                               onTap: () => unawaited(_push(JournalScreen(store: widget.store, onlyTalks: true))),
                             ),
                           SettingRow(
@@ -321,7 +321,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
                         overflow: TextOverflow.ellipsis,
                         style: Skin.ui(size: 16, weight: FontWeight.w500, color: Skin.inkOn(context))),
                     const SizedBox(height: 2),
-                    Text(ChatRunner.instance.busy(c.id) ? 'Answering… · ${_about(c)}' : '${_about(c)} · ${_when(c.updated)}',
+                    Text(ChatRunner.instance.busy(c.id) ? '正在回答… · ${_about(c)}' : '${_about(c)} · ${_when(c.updated)}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: Skin.ui(size: 13.5, weight: FontWeight.w400, color: Skin.inkFaintOn(context))),
@@ -343,8 +343,8 @@ class _AiChatScreenState extends State<AiChatScreen> {
                   }
                 },
                 itemBuilder: (_) => [
-                  const PopupMenuItem(value: 'rename', child: Text('Rename')),
-                  PopupMenuItem(value: 'pin', child: Text(c.pinned ? 'Unpin' : 'Pin to the top')),
+                  const PopupMenuItem(value: 'rename', child: Text('重命名')),
+                  PopupMenuItem(value: 'pin', child: Text(c.pinned ? '取消置顶' : '置顶')),
                   const PopupMenuItem(value: 'delete', child: Text('删除')),
                 ],
               ),
@@ -390,8 +390,8 @@ class _ReaderNotesScreenState extends State<ReaderNotesScreen> {
   Future<void> _forgetAll() async {
     final sure = await confirm(context,
         title: '忘记全部？',
-        body: 'Every note the AI kept about you goes, so later chats start without them. '
-            'Your chats themselves, your journal and the book memories stay.',
+        body: 'AI 记下的关于你的一切都会被删除，之后的聊天不会带上它们。'
+            '聊天本身、你的手记和书籍记忆都会保留。',
         action: '全部忘记');
     if (sure) await _chats.forgetAll();
   }
@@ -417,8 +417,8 @@ class _ReaderNotesScreenState extends State<ReaderNotesScreen> {
                       padding: const EdgeInsets.symmetric(horizontal: Gap.page),
                       child: Text(
                         '当你在聊天中告诉 AI 一些关于你的长期信息（你喜欢什么、你'
-                        'think of a book, how you like answers), it can keep a short note, and every chat after '
-                        'starts with them. They stay on this phone.',
+                        '对某本书的看法、你希望怎样回答），它可以记一条简短的笔记，'
+                        '之后的每次聊天都从这些笔记开始。笔记只留在这台手机上。',
                         style: Skin.ui(size: 14, weight: FontWeight.w400, color: Skin.inkSoftOn(context))
                             .copyWith(height: 1.4),
                       ),
@@ -445,13 +445,13 @@ class _ReaderNotesScreenState extends State<ReaderNotesScreen> {
                     const SizedBox(height: Gap.l),
                     const Padding(
                       padding: EdgeInsets.symmetric(horizontal: Gap.page),
-                      child: SectionTitle('Notes'),
+                      child: SectionTitle('笔记'),
                     ),
                     const SizedBox(height: Gap.s),
                     if (notes.isEmpty)
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: Gap.page),
-                        child: Text('暂无。', style: Skin.meta(context)),
+                        child: Text('还没有笔记。', style: Skin.meta(context)),
                       ),
                     for (final n in notes)
                       SettingRow(

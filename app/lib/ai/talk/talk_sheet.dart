@@ -181,7 +181,7 @@ class _TalkSheetState extends State<TalkSheet> {
       context,
       title: '你自己的问题',
       message: '在此保留为按钮，每本书都有。长按可移除。',
-      hint: 'What would the main character do next?',
+      hint: '主角接下来会怎么做？',
     );
     final q = typed?.trim() ?? '';
     if (q.isEmpty || prefs.aiPrompts.contains(q) || !mounted) return;
@@ -192,7 +192,7 @@ class _TalkSheetState extends State<TalkSheet> {
   Future<void> _forgetPrompt(String q) async {
     final prefs = ListeningPrefs.loaded;
     if (prefs == null) return;
-    final sure = await confirm(context, title: '移除此问题？', body: q, action: 'Take it away');
+    final sure = await confirm(context, title: '移除此问题？', body: q, action: '删掉它');
     if (!sure || !mounted) return;
     setState(() => prefs.aiPrompts.remove(q));
     prefs.save();
@@ -358,7 +358,7 @@ class _TalkSheetState extends State<TalkSheet> {
                   Padding(
                     padding: const EdgeInsets.only(right: Gap.s),
                     child: IconButton(
-                      tooltip: _prefs.aiSpeak ? 'Answers aloud: on' : 'Answers aloud: off',
+                      tooltip: _prefs.aiSpeak ? '语音回答：开' : '语音回答：关',
                       isSelected: _prefs.aiSpeak,
                       icon: const Icon(Icons.volume_off_rounded),
                       selectedIcon: const Icon(Icons.volume_up_rounded),
@@ -434,7 +434,7 @@ class _TalkSheetState extends State<TalkSheet> {
                 child: Row(
                   children: [
                     IconButton(
-                      tooltip: _theory ? 'Ask instead' : 'State a theory',
+                      tooltip: _theory ? '改为提问' : '说出猜想',
                       isSelected: _theory,
                       icon: const Icon(Icons.lightbulb_outline_rounded),
                       selectedIcon: Icon(Icons.lightbulb_rounded, color: Skin.accentInkOf(context)),
@@ -449,12 +449,12 @@ class _TalkSheetState extends State<TalkSheet> {
                         textInputAction: TextInputAction.send,
                         onSubmitted: (v) => unawaited(_ask(v)),
                         decoration: InputDecoration(
-                          hintText: _theory ? 'Your theory: what you think is going on' : 'Ask about the book',
+                          hintText: _theory ? '你的猜想：你觉得是怎么回事' : '关于这本书提问',
                         ),
                       ),
                     ),
                     IconButton(
-                      tooltip: 'Ask',
+                      tooltip: '提问',
                       onPressed: _busy ? null : () => unawaited(_ask(_input.text)),
                       icon: _busy
                           ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
@@ -510,7 +510,7 @@ class _TalkSheetState extends State<TalkSheet> {
           children: [
             const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
             const SizedBox(width: Gap.s),
-            Text('Remembering…', style: Skin.meta(context)),
+            Text('正在记忆…', style: Skin.meta(context)),
           ],
         ),
       );
@@ -554,7 +554,7 @@ class _TalkSheetState extends State<TalkSheet> {
                   style: TextButton.styleFrom(visualDensity: VisualDensity.compact, padding: EdgeInsets.zero),
                   onPressed: () => unawaited(_report(t)),
                   icon: const Icon(Icons.flag_outlined, size: 16),
-                  label: const Text('Report'),
+                  label: const Text('反馈'),
                 ),
               ],
             ),

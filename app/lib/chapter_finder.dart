@@ -166,7 +166,7 @@ class _ChapterFinderState extends State<ChapterFinder> {
           children: [
             SheetHeader(
               widget.heading,
-              trailing: Text('${all.length} ${all.length == 1 ? 'CHAPTER' : 'CHAPTERS'}', style: Skin.meta(context)),
+              trailing: Text('${all.length} 章', style: Skin.meta(context)),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(Gap.l, 0, Gap.l, Gap.s),

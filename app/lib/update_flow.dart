@@ -47,7 +47,7 @@ Future<void> offerUpdate(BuildContext context, AppUpdate update, {Directory? roo
             children: [
               TextButton(
                 onPressed: () => unawaited(_svc.openUrl(update.url)),
-                child: const Text("What's new"),
+                child: const Text('新版内容'),
               ),
               if (root != null)
                 TextButton(onPressed: () => Navigator.pop(ctx, 'skip'), child: const Text('跳过此版本')),

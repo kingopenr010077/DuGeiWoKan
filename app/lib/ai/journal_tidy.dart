@@ -21,7 +21,7 @@ Future<List<String>?> tidyJournalText(BuildContext context, List<String> texts, 
   final r = router ?? AiRouter(about: about);
   if (!await ensureAiConsent(context, ring: r.ring) || !context.mounted) return null;
   final out = <String>[];
-  showSnack(context, 'Tidying what you said…');
+  showSnack(context, '正在整理你说的话…');
   try {
     for (final t in texts) {
       final reply = await r.chat(AiJob.talker, [aiMessage('system', tidyAsk), aiMessage('user', t)]);
@@ -30,7 +30,7 @@ Future<List<String>?> tidyJournalText(BuildContext context, List<String> texts, 
     }
   } on Object catch (e) {
     if (context.mounted) {
-      showSnack(context, e is AiResting ? 'Every key is resting for now: try Tidy again later.' : 'Tidy could not reach the AI.');
+      showSnack(context, e is AiResting ? '所有密钥都在休息：请稍后再试整理。' : '整理没能连上 AI。');
     }
     return null;
   }
@@ -46,7 +46,7 @@ Future<List<String>?> tidyJournalText(BuildContext context, List<String> texts, 
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const SheetHeader('Tidied', subtitle: '你的文字，含标点、去掉语气词'),
+          const SheetHeader('整理结果', subtitle: '你的文字，含标点、去掉语气词'),
           Flexible(
             child: ListView(
               shrinkWrap: true,
@@ -57,7 +57,7 @@ Future<List<String>?> tidyJournalText(BuildContext context, List<String> texts, 
                   const SizedBox(height: Gap.xs),
                   Text(texts[i], style: Skin.ui(size: 14, weight: FontWeight.w400, color: Skin.inkSoftOn(ctx))),
                   const SizedBox(height: Gap.s),
-                  Text('TIDIED', style: Skin.meta(ctx, size: 10.5)),
+                  Text('整理后', style: Skin.meta(ctx, size: 10.5)),
                   const SizedBox(height: Gap.xs),
                   Text(t, style: Skin.ui(size: 15, weight: FontWeight.w500, color: Skin.inkOn(ctx))),
                   const SizedBox(height: Gap.l),

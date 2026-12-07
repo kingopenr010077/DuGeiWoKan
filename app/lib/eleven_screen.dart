@@ -161,7 +161,7 @@ class _ElevenLabsScreenState extends State<ElevenLabsScreen> {
                     if (_eleven.hasKey)
                       Row(
                         children: [
-                          Expanded(child: Text('Key ${_eleven.keyHint} is set', style: Skin.label(context, size: 15))),
+                          Expanded(child: Text('密钥 ${_eleven.keyHint} 已设置', style: Skin.label(context, size: 15))),
                           TextButton(onPressed: _forgetKey, child: const Text('移除')),
                         ],
                       )
@@ -190,7 +190,7 @@ class _ElevenLabsScreenState extends State<ElevenLabsScreen> {
                           const Spacer(),
                           FilledButton(
                             onPressed: _busy ? null : () => unawaited(_saveKey()),
-                            child: Text(_busy ? 'Checking…' : '保存'),
+                            child: Text(_busy ? '正在检查…' : '保存'),
                           ),
                         ],
                       ),
@@ -224,7 +224,7 @@ class _ElevenLabsScreenState extends State<ElevenLabsScreen> {
                       const SizedBox(height: Gap.xl),
                       Row(
                         children: [
-                          const Expanded(child: SectionTitle('Voices')),
+                          const Expanded(child: SectionTitle('音色')),
                           TextButton.icon(
                             onPressed: _busy ? null : () => unawaited(_refreshVoices()),
                             icon: const Icon(Icons.refresh_rounded, size: 18),
