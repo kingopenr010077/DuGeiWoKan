@@ -230,10 +230,15 @@ class _Picture {
   final int filterCount;
 }
 
+/// A small number printed at a diagram's edge, joined by a leader line to a
+/// part it names in the legend below ("1", "14"). It is part of the picture:
+/// without it the reader cannot tell which line names which part.
+typedef _Label = ({double x, double y, double w, double h, String text});
+
 /// A drawing on a page — a diagram, a screenshot drawn in vectors — kept as
 /// a picture cut from the page's own rendering.
 class _Figure {
-  _Figure(this.page, this.x, this.y, this.w, this.h, this.words);
+  _Figure(this.page, this.x, this.y, this.w, this.h, this.words, this.labels);
 
   final int page;
   final double x;
@@ -245,6 +250,56 @@ class _Figure {
   /// picture too (its caption, the paragraph its band crosses), which are
   /// wiped out of the cut so that the picture alone is shown.
   final List<(double, double, double, double)> words;
+
+  /// Legend numbers printed just outside the drawing, kept in the cut.
+  final List<_Label> labels;
+}
+
+/// Finds the small numbers set beside diagrams. A legend number is one or two
+/// digits in small type; a page number is in small type too, but sits far from
+/// any drawing and is weeded out when a block claims its nearby labels.
+///
+/// Digits are read from the glyphs, not the lines: "9 12" on one baseline is
+/// two labels at two places, not one long word spanning both diagrams.
+List<_Label> _figureLabels(List<_LineOf> lines) {
+  final out = <_Label>[];
+  for (final line in lines) {
+    final size = line.size;
+    // Labels are set much smaller than body text; a caption or a heading is
+    // not a label even if it happens to be only a number.
+    if (size <= 0 || size > 9.5) continue;
+    final glyphs = [...line.glyphs]..sort((a, b) => a.left.compareTo(b.left));
+    var i = 0;
+    while (i < glyphs.length) {
+      final g = glyphs[i];
+      if (g.code < 0x30 || g.code > 0x39) {
+        i++;
+        continue;
+      }
+      var j = i + 1;
+      var text = String.fromCharCode(g.code);
+      var right = g.right;
+      // Adjacent digits make one number; a gap makes the next label.
+      while (j < glyphs.length) {
+        final h = glyphs[j];
+        if (h.code < 0x30 || h.code > 0x39 || h.left - right > 1.5) break;
+        text += String.fromCharCode(h.code);
+        right = h.right;
+        j++;
+      }
+      if (text.length <= 2) {
+        out.add((
+          x: g.left,
+          y: line.base - size * 0.85,
+          w: right - g.left,
+          h: size * 1.05,
+          text: text,
+        ));
+      }
+      i = j > i ? j : i + 1;
+    }
+  }
+  return out;
 }
 
 /// One page read: its text and where everything sits.
@@ -404,9 +459,13 @@ _PageRead _readPage(_Pdfium p, Pointer<Void> page, int pageIndex) {
             line.size * 1.05,
           ),
     ];
+    // Legend numbers beside a diagram: they are read from the text like any
+    // other words, but must also stay in the picture, so the lines pointing
+    // at the device still say which part they mean.
+    final labels = _figureLabels(lines);
     // A table's rules are drawn as paths, and would be cut out as a picture
     // of the table beside the table the words make.
-    if (!table) _readFigures(p, page, geom, pageIndex, figures, words);
+    if (!table) _readFigures(p, page, geom, pageIndex, figures, words, labels);
     return _PageRead(text.toString(), layout, runs, raised, pictures, figures);
   } finally {
     p.textClosePage(textPage);
@@ -912,6 +971,7 @@ void _readFigures(
   int pageIndex,
   List<_Figure> out,
   List<(double, double, double, double)> words,
+  List<_Label> labels,
 ) {
   final boxes = <(double, double, double, double)>[];
 
@@ -958,7 +1018,7 @@ void _readFigures(
     if (object != nullptr) walk(object, (1, 0, 0, 1, 0, 0), 0);
   }
   if (boxes.isEmpty) return;
-  out.addAll(_blocksOf(pageIndex, boxes, words, geom.width * geom.height));
+  out.addAll(_blocksOf(pageIndex, boxes, words, labels, geom.width * geom.height));
 }
 
 /// A point through a matrix.
@@ -990,6 +1050,7 @@ List<_Figure> _blocksOf(
   int page,
   List<(double, double, double, double)> boxes,
   List<(double, double, double, double)> words,
+  List<_Label> labels,
   double pageArea,
 ) {
   const gap = 8.0;
@@ -1031,7 +1092,37 @@ List<_Figure> _blocksOf(
         if (b.$2 + b.$4 > bottom) bottom = b.$2 + b.$4;
       }
       if (!top.isFinite || bottom <= top) continue;
-      final box = (column.$1, top, column.$2 - column.$1, bottom - top);
+      var box = (column.$1, top, column.$2 - column.$1, bottom - top);
+
+      // Legend numbers sit beside a drawing, just past its edge: "1" to the
+      // left of the camera, "15" to the right. The drawings alone give the
+      // box, so these small digits fall outside it and would be cropped away
+      // — leaving leader lines that point at nothing. Grow the box sideways
+      // to take in the digits that touch it, and remember them so the cut is
+      // not wiped of their ink later.
+      //
+      // A number belongs here only if it is on the box's band (its vertical
+      // middle inside the block) and close to a left or right edge. A page
+      // number is far from any drawing and claims no block.
+      final claimed = <_Label>[];
+      var left = box.$1, right = box.$1 + box.$3;
+      // Only digits a little past an edge belong to it: a leader line is
+      // short, and a number beside the next column is not ours to take.
+      const reach = 16.0;
+      for (final label in labels) {
+        final cy = label.y + label.h / 2;
+        if (cy < top - label.h || cy > bottom + label.h) continue;
+        final l = label.x, r = label.x + label.w;
+        // Adjacent to an edge, not a word across the middle of the picture.
+        final byLeft = r >= left - reach && r <= left + gap;
+        final byRight = l >= right - gap && l <= right + reach;
+        if (!byLeft && !byRight) continue;
+        if (l < left) left = l;
+        if (r > right) right = r;
+        claimed.add(label);
+      }
+      box = (left, top, right - left, bottom - top);
+
       if (box.$3 < 24 || box.$4 < 24) continue;
       final area = box.$3 * box.$4;
       if (area < pageArea * 0.006 || area > pageArea * 0.85) continue;
@@ -1040,10 +1131,14 @@ List<_Figure> _blocksOf(
       if (long > short * 6 && short < 40) continue;
       var covered = 0.0;
       for (final w in words) {
-        covered += _intersection(box, w);
+        // Legend numbers are part of the picture, not text laid over it.
+        final isLabel = claimed.any((l) =>
+            w.$2 <= l.y + l.h && w.$2 + w.$4 >= l.y &&
+            w.$1 <= l.x + l.w && w.$1 + w.$3 >= l.x);
+        if (!isLabel) covered += _intersection(box, w);
       }
       if (covered > area * 0.4) continue;
-      out.add(_Figure(page, box.$1, box.$2, box.$3, box.$4, words));
+      out.add(_Figure(page, box.$1, box.$2, box.$3, box.$4, words, claimed));
     }
   }
   out.sort((a, b) {
@@ -1184,6 +1279,15 @@ void _wipeWords(
   double scale,
 ) {
   for (final word in figure.words) {
+    // A line that holds a legend number is kept: the digits point at the
+    // parts of the drawing and must stay in the cut. Wiping them would leave
+    // the reader with leader lines naming nothing.
+    final isLabel = figure.labels.any((l) =>
+        word.$2 <= l.y + l.h &&
+        word.$2 + word.$4 >= l.y &&
+        word.$1 <= l.x + l.w &&
+        word.$1 + word.$3 >= l.x);
+    if (isLabel) continue;
     final pad = math.max(2.0, word.$4 * 0.08) * scale;
     _fillWhite(
       rgba,
