@@ -771,7 +771,7 @@ class _BookScreenState extends State<BookScreen> with WhenShown<BookScreen> {
           Progress(e.progress, height: 4),
           const SizedBox(height: 6),
           Text(
-            [progressLine(e), if (left.isNotEmpty && !e.finished) '$left left'].join(' · ').toUpperCase(),
+            [progressLine(e), if (left.isNotEmpty && !e.finished) '还剩 $left'].join(' · ').toUpperCase(),
             style: Skin.meta(context, size: 10.5),
           ),
           const SizedBox(height: Gap.l),

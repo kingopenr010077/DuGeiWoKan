@@ -415,14 +415,22 @@ String percentLabel(double progress) =>
 
 /// Where the reader stands in [e], in words.
 String progressLine(LibraryEntry e) {
-  if (e.finished) return 'Finished';
+  if (e.finished) return '完';
   final where = e.where;
   final useful = where != null && where.toLowerCase() != e.title.toLowerCase();
   if (e.openedAt == null || e.progress <= 0) {
-    return 'Not started · added ${relativeDay(e.addedAt)}';
+    return '未读 · ${relativeDay(e.addedAt)} 添加';
   }
   final pct = percentLabel(e.progress);
-  return useful ? '$pct · $where' : '$pct · read ${relativeDay(e.openedAt!, startHour: dayStartsAtHour)}';
+  return useful ? '$pct · $where' : '$pct · ${relativeDay(e.openedAt!, startHour: dayStartsAtHour)} 读到';
+}
+
+/// How long [e] still takes to listen, as "50分钟": empty once it is
+/// finished, not started (its length is the whole book, already on the
+/// cover), or when its length is not known.
+String remainingLabel(LibraryEntry e) {
+  if (e.finished || e.progress <= 0 || e.wordCount <= 0) return '';
+  return listenLength((e.wordCount * (1 - e.progress)).round(), speed: speedOf(e.id));
 }
 
 /// One book on the shelf: cover, title, author, what it is and how long it
@@ -532,12 +540,22 @@ class BookRow extends StatelessWidget {
                               padding: const EdgeInsets.only(bottom: 5, right: Gap.m),
                               child: Progress(e.progress),
                             ),
-                          Text(
-                            progressLine(e).toUpperCase(),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: Skin.meta(context, size: 10.5,
-                                color: e.finished ? Skin.accentInkOf(context) : null),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  progressLine(e).toUpperCase(),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: Skin.meta(context, size: 10.5,
+                                      color: e.finished ? Skin.accentInkOf(context) : null),
+                                ),
+                              ),
+                              if (remainingLabel(e) case final left when left.isNotEmpty) ...[
+                                const SizedBox(width: Gap.s),
+                                Text(left, style: Skin.meta(context, size: 10.5, color: Skin.inkSoftOn(context))),
+                              ],
+                            ],
                           ),
                         ],
                       ),
@@ -715,6 +733,13 @@ class BookTile extends StatelessWidget {
                     top: Skin.sceneOf(context) == null ? 7 : 7 + (w * 0.06).clamp(2.5, 9.0),
                     child: _StatusBadge(entry: e),
                   ),
+                  // How long is left to listen, top right: the badge at the
+                  // left says how far in, this says how much remains.
+                  Positioned(
+                    right: Skin.sceneOf(context) == null ? 7 : 7 + (w * 0.06).clamp(2.5, 9.0),
+                    top: Skin.sceneOf(context) == null ? 7 : 7 + (w * 0.06).clamp(2.5, 9.0),
+                    child: _RemainingBadge(entry: e),
+                  ),
                   Positioned.fill(
                     child: _Chosen(
                       selected: selected,
@@ -740,7 +765,7 @@ class BookTile extends StatelessWidget {
   }
 }
 
-/// "34%", "NEW" or "DONE", top left of a tile.
+/// "34%", "未读" or "完", top left of a tile.
 class _StatusBadge extends StatelessWidget {
   const _StatusBadge({required this.entry});
 
@@ -750,7 +775,7 @@ class _StatusBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final e = entry;
     final loud = e.finished || e.progress <= 0;
-    final label = e.finished ? 'DONE' : (e.progress > 0 ? percentLabel(e.progress) : 'NEW');
+    final label = e.finished ? '完' : (e.progress > 0 ? percentLabel(e.progress) : '未读');
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
       decoration: BoxDecoration(
@@ -758,6 +783,28 @@ class _StatusBadge extends StatelessWidget {
         borderRadius: BorderRadius.circular(Radii.pill),
       ),
       child: Text(label, style: Skin.meta(context, size: 10, color: loud ? Skin.onAccentOf(context) : Colors.white)),
+    );
+  }
+}
+
+/// "50分钟", top right of a tile: what is left to listen. Nothing once the
+/// book is finished or before it is started.
+class _RemainingBadge extends StatelessWidget {
+  const _RemainingBadge({required this.entry});
+
+  final LibraryEntry entry;
+
+  @override
+  Widget build(BuildContext context) {
+    final left = remainingLabel(entry);
+    if (left.isEmpty) return const SizedBox.shrink();
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+      decoration: BoxDecoration(
+        color: Colors.black.withValues(alpha: 0.55),
+        borderRadius: BorderRadius.circular(Radii.pill),
+      ),
+      child: Text(left, style: Skin.meta(context, size: 10, color: Colors.white)),
     );
   }
 }
