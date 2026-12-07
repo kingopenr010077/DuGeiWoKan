@@ -765,7 +765,7 @@ class BookTile extends StatelessWidget {
   }
 }
 
-/// "34%", "未读" or "完", top left of a tile.
+/// "34%", "新" or "完", top left of a tile.
 class _StatusBadge extends StatelessWidget {
   const _StatusBadge({required this.entry});
 
@@ -775,7 +775,7 @@ class _StatusBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final e = entry;
     final loud = e.finished || e.progress <= 0;
-    final label = e.finished ? '完' : (e.progress > 0 ? percentLabel(e.progress) : '未读');
+    final label = e.finished ? '完' : (e.progress > 0 ? percentLabel(e.progress) : '新');
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
       decoration: BoxDecoration(
