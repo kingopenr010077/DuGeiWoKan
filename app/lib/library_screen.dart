@@ -21,7 +21,6 @@ import 'ocr_jobs.dart';
 import 'ocr_sheet.dart';
 import 'organise.dart';
 import 'organise_sheets.dart';
-import 'pdf_engine.dart';
 import 'prefs.dart';
 import 'reader_screen.dart';
 import 'secret_shelf.dart';
@@ -430,43 +429,9 @@ class _LibraryScreenState extends State<LibraryScreen> with WhenShown<LibraryScr
     }
   }
 
-  /// Which engine reads a PDF's words, asked when PDFs are among the files
-  /// picked: 方案一 (PDFBox), 方案二 (PDFium), or both, each as a book.
-  /// Null when the reader backed out. The choice is the setting's from then
-  /// on, so the next import need not ask again.
-  Future<PdfEngine?> _askPdfEngine() async {
-    final chose = await showDialog<PdfEngine>(
-      context: context,
-      builder: (ctx) => SimpleDialog(
-        title: const Text('PDF 用哪种方式转成文字？'),
-        children: [
-          for (final engine in PdfEngine.values)
-            SimpleDialogOption(
-              onPressed: () => Navigator.of(ctx).pop(engine),
-              child: ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text('${engine.label} · ${engine.engineName}'),
-                subtitle: Text(engine.note),
-                trailing: engine == _prefs.pdfEngine ? const Icon(Icons.check_rounded) : null,
-              ),
-            ),
-        ],
-      ),
-    );
-    if (chose != null && chose != _prefs.pdfEngine) {
-      _prefs.pdfEngine = chose;
-      _prefs.save();
-    }
-    return chose;
-  }
-
   Future<void> _importAll(List<PickedFile> files, {required bool openAfter}) async {
-    // A PDF can be read two ways: asked when one is among the files.
-    PdfEngine? engine;
-    if (files.any((f) => f.name.toLowerCase().endsWith('.pdf'))) {
-      engine = await _askPdfEngine();
-      if (engine == null || !mounted) return;
-    }
+    // A PDF is read the way the setting says (方案一, 方案二, or both), with
+    // no question at each import: change it in Settings when it is wanted.
     // The books here before, to tell a new one from a file opened again.
     final before = {for (final e in (await _store.index(all: true)).entries) e.id};
     final imported = <LibraryEntry>[];
@@ -482,7 +447,6 @@ class _LibraryScreenState extends State<LibraryScreen> with WhenShown<LibraryScr
         imported.addAll(
           await _store.importFiles(
             f,
-            pdfEngine: engine,
             onProgress: (done, total) {
               if (mounted) job.progress.value = (done, total);
             },
@@ -1317,8 +1281,8 @@ class _LibraryScreenState extends State<LibraryScreen> with WhenShown<LibraryScr
     },
     itemBuilder: (ctx) => [
       for (final (grid, label, icon) in const [
-        (false, 'List', Icons.view_agenda_outlined),
-        (true, 'Covers', Icons.grid_view_rounded),
+        (false, '列表', Icons.view_agenda_outlined),
+        (true, '封面', Icons.grid_view_rounded),
       ])
         CheckedPopupMenuItem<Object>(
           value: grid,
@@ -1333,7 +1297,7 @@ class _LibraryScreenState extends State<LibraryScreen> with WhenShown<LibraryScr
         ),
       const PopupMenuDivider(),
       for (final s in LibrarySort.values)
-        CheckedPopupMenuItem<Object>(value: s, checked: _prefs.sort == s, child: Text('Sort: ${s.label}')),
+        CheckedPopupMenuItem<Object>(value: s, checked: _prefs.sort == s, child: Text('排序：${s.label}')),
       const PopupMenuDivider(),
       // Ticked while the shelves are narrowed, lined up with the views'.
       CheckedPopupMenuItem<Object>(
@@ -1346,8 +1310,8 @@ class _LibraryScreenState extends State<LibraryScreen> with WhenShown<LibraryScr
             Flexible(
               child: Text(
                 switch (_filter.within(_index?.entries ?? const []).count) {
-                  0 => 'Filter…',
-                  final n => 'Filter… ($n)',
+                  0 => '筛选…',
+                  final n => '筛选…（$n）',
                 },
                 overflow: TextOverflow.ellipsis,
               ),
@@ -1382,7 +1346,7 @@ class _LibraryScreenState extends State<LibraryScreen> with WhenShown<LibraryScr
     children: [
       RoundButton(icon: Icons.close_rounded, tooltip: '取消', onTap: _clearSelection),
       const SizedBox(width: Gap.m),
-      Expanded(child: Text('${_selected.length} selected', style: Skin.title(context, size: 22))),
+      Expanded(child: Text('已选 ${_selected.length} 本', style: Skin.title(context, size: 22))),
       RoundButton(icon: Icons.sell_outlined, tooltip: '标签', onTap: _tagSelected),
       const SizedBox(width: Gap.s),
       RoundButton(icon: Icons.drive_file_move_outline, tooltip: '移动到…', onTap: _moveSelected),

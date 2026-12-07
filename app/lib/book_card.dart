@@ -7,12 +7,31 @@ import 'package:flutter/material.dart';
 
 import 'book_tint.dart';
 import 'library_store.dart';
+import 'pdf_engine.dart';
 import 'prefs.dart';
 import 'scene.dart';
 import 'stats.dart' show dayStartsAtHour;
 import 'theme.dart';
 import 'ui.dart';
 import 'voices.dart';
+
+/// The engine a PDF was read by, from the mark its title carries ("…（方案一）",
+/// see [PdfEngine.titleTag]): null for a book that is not a PDF read here.
+PdfEngine? pdfEngineOf(LibraryEntry e) {
+  final title = e.title.trimRight();
+  for (final engine in PdfEngine.values) {
+    if (engine.titleTag.isNotEmpty && title.endsWith(engine.titleTag)) return engine;
+  }
+  return null;
+}
+
+/// The frame a PDF's engine wears on the shelf: 方案一 red, 方案二 green. A
+/// long title hides the mark at its end; the frame never does.
+Color? pdfEngineFrame(PdfEngine? engine) => switch (engine) {
+      PdfEngine.pdfbox => const Color(0xFFC0392B),
+      PdfEngine.pdfium => const Color(0xFF2E8B57),
+      PdfEngine.both => null,
+    };
 
 /// A book's cover: the real one when the file has it, otherwise a cover made
 /// from the title, so every book on the shelf is recognisable at a glance.
@@ -439,6 +458,7 @@ class BookRow extends StatelessWidget {
     ];
     final radius = BorderRadius.circular(Radii.row + 4);
     final duration = Motion.of(context, Motion.quick);
+    final frame = pdfEngineFrame(pdfEngineOf(e));
     // The fill eases between plain and chosen with the border below.
     return TweenAnimationBuilder<Color?>(
       tween: ColorTween(end: selected ? Skin.accentOf(context).withValues(alpha: 0.14) : Skin.capsuleOn(context)),
@@ -459,8 +479,8 @@ class BookRow extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: radius,
             border: Border.all(
-              color: selected ? Skin.accentOf(context) : Skin.outlineOn(context),
-              width: selected ? 1.5 : 1,
+              color: selected ? Skin.accentOf(context) : frame ?? Skin.outlineOn(context),
+              width: selected ? 1.5 : (frame != null ? 2 : 1),
             ),
           ),
           padding: const EdgeInsets.fromLTRB(Gap.m, Gap.m, Gap.xs, Gap.m),
@@ -583,6 +603,7 @@ class BookTile extends StatelessWidget {
     ];
     const white = Colors.white;
     final radius = BorderRadius.circular(Radii.row - 4);
+    final frame = pdfEngineFrame(pdfEngineOf(e));
     return Semantics(
       button: true,
       selected: selected,
@@ -599,7 +620,10 @@ class BookTile extends StatelessWidget {
               curve: Motion.out,
               decoration: BoxDecoration(
                 borderRadius: radius,
-                border: Border.all(color: selected ? Skin.accentOf(context) : Colors.transparent, width: 2.5),
+                border: Border.all(
+                  color: selected ? Skin.accentOf(context) : frame ?? Colors.transparent,
+                  width: 2.5,
+                ),
                 boxShadow: [
                   BoxShadow(
                     color: Colors.black.withValues(alpha: 0.25),

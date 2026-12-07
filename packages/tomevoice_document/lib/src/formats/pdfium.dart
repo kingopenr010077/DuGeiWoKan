@@ -1094,34 +1094,38 @@ List<_Figure> _blocksOf(
       if (!top.isFinite || bottom <= top) continue;
       var box = (column.$1, top, column.$2 - column.$1, bottom - top);
 
-      // Legend numbers sit beside a drawing, just past its edge: "1" to the
-      // left of the camera, "15" to the right. The drawings alone give the
-      // box, so these small digits fall outside it and would be cropped away
-      // — leaving leader lines that point at nothing. Grow the box sideways
-      // to take in the digits that touch it, and remember them so the cut is
-      // not wiped of their ink later.
+      // Legend numbers belong to the drawing: "1" beside the camera, "15" at
+      // its right, and often just inside the drawing's own bounds, where the
+      // leader line ends and the digits are set at its tip. They must not be
+      // wiped out of the cut or cropped away — without them the leader lines
+      // point at nothing and the reader cannot match a part to its name.
       //
-      // A number belongs here only if it is on the box's band (its vertical
-      // middle inside the block) and close to a left or right edge. A page
-      // number is far from any drawing and claims no block.
+      // A label is part of the block when it lies inside it or within
+      // [reach] of an edge (a number may sit just outside the vector bounds).
+      // A page number, or the legend's own "1." well below, is farther away
+      // and claims no block. Digits well inside a drawing are part of it too
+      // (the numbers on a dial), so being inside is enough.
       final claimed = <_Label>[];
-      var left = box.$1, right = box.$1 + box.$3;
-      // Only digits a little past an edge belong to it: a leader line is
-      // short, and a number beside the next column is not ours to take.
+      final baseLeft = box.$1, baseTop = box.$2;
+      final baseRight = box.$1 + box.$3, baseBottom = box.$2 + box.$4;
+      var left = baseLeft, right = baseRight;
+      var topEdge = baseTop, bottomEdge = baseBottom;
+      // A leader line is short: a number farther than this from the drawing
+      // is not a callout of it.
       const reach = 16.0;
       for (final label in labels) {
-        final cy = label.y + label.h / 2;
-        if (cy < top - label.h || cy > bottom + label.h) continue;
         final l = label.x, r = label.x + label.w;
-        // Adjacent to an edge, not a word across the middle of the picture.
-        final byLeft = r >= left - reach && r <= left + gap;
-        final byRight = l >= right - gap && l <= right + reach;
-        if (!byLeft && !byRight) continue;
+        final t = label.y, b = label.y + label.h;
+        final dx = math.max(0.0, math.max(baseLeft - r, l - baseRight));
+        final dy = math.max(0.0, math.max(baseTop - b, t - baseBottom));
+        if (dx > reach || dy > reach) continue;
+        claimed.add(label);
         if (l < left) left = l;
         if (r > right) right = r;
-        claimed.add(label);
+        if (t < topEdge) topEdge = t;
+        if (b > bottomEdge) bottomEdge = b;
       }
-      box = (left, top, right - left, bottom - top);
+      box = (left, topEdge, right - left, bottomEdge - topEdge);
 
       if (box.$3 < 24 || box.$4 < 24) continue;
       final area = box.$3 * box.$4;
