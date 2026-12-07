@@ -30,7 +30,7 @@ PdfEngine? pdfEngineOf(LibraryEntry e) {
 Color? pdfEngineFrame(PdfEngine? engine) => switch (engine) {
       PdfEngine.pdfbox => const Color(0xFFC0392B),
       PdfEngine.pdfium => const Color(0xFF2E8B57),
-      PdfEngine.both => null,
+      _ => null,
     };
 
 /// A book's cover: the real one when the file has it, otherwise a cover made
