@@ -720,7 +720,7 @@ class _FeedScreenState extends State<FeedScreen> {
         _next = page.next == next ? null : page.next;
       });
     } on Object catch (e) {
-      if (mounted) showSnack(context, 'Could not load more: ${_reason(e)}');
+      if (mounted) showSnack(context, '加载更多失败：${_reason(e)}');
     } finally {
       if (mounted) setState(() => _more = false);
     }

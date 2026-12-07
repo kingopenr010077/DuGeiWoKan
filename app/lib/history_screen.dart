@@ -67,7 +67,7 @@ class _HistoryScreenState extends State<HistoryScreen> with WhenShown<HistoryScr
     await Future<void>.delayed(Motion.of(context, Motion.standard));
     await widget.store.forgetOpened(e.id);
     _leaving.remove(e.id);
-    if (mounted) showSnack(context, 'Removed "${e.title}" from history.');
+    if (mounted) showSnack(context, '已从历史中移除“${e.title}”。');
   }
 
   @override

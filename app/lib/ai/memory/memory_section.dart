@@ -1190,7 +1190,7 @@ class _FollowsLineState extends State<_FollowsLine> {
     setState(() => _busy = true);
     final n = await widget.service.followOnFromAll(widget.bookId, [for (final b in _books) b.id]);
     if (!mounted) return;
-    showSnack(context, 'Brought over again: $n people, places and things.');
+    showSnack(context, '已重新带入：$n 个人物、地点与事物。');
     setState(() => _busy = false);
     await _load();
   }

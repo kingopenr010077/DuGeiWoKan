@@ -166,7 +166,7 @@ Future<void> showHandOff(
   if (!context.mounted) return;
   if (how == 'copy') {
     await Clipboard.setData(ClipboardData(text: text));
-    if (context.mounted) showSnack(context, 'Copied. Paste it into the chat you like.');
+    if (context.mounted) showSnack(context, '已复制。粘贴到你喜欢的聊天工具里即可。');
     return;
   }
   final safe = title.replaceAll(RegExp(r'[^\p{L}\p{N} ._-]', unicode: true), '').trim();

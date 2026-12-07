@@ -1683,7 +1683,7 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            SheetHeader('Page ${page + 1}'),
+            SheetHeader('第 ${page + 1} 页'),
             SheetAction(
               icon: Icons.play_arrow_rounded,
               label: '从本页顶部读',

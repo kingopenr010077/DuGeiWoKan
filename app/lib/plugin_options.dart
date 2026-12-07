@@ -111,7 +111,7 @@ class _PluginOptionsSheetState extends State<PluginOptionsSheet> {
             Wrap(spacing: Gap.s, runSpacing: Gap.s, children: [
               for (final (text, v) in _options(def))
                 FilterChip(
-                  label: Text(exclude.contains(v) ? 'Not $text' : text),
+                  label: Text(exclude.contains(v) ? '不含 $text' : text),
                   selected: include.contains(v) || exclude.contains(v),
                   avatar: exclude.contains(v) ? const Icon(Icons.block_rounded, size: 16) : null,
                   showCheckmark: include.contains(v),

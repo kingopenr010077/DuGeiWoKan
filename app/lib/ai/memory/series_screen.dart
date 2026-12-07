@@ -98,7 +98,7 @@ class _SeriesMemoryScreenState extends State<SeriesMemoryScreen> {
       });
       return out;
     } on Object catch (e) {
-      if (mounted) showSnack(context, 'The series could not be read as one: $e');
+      if (mounted) showSnack(context, '无法把系列当作一本读：$e');
       return null;
     } finally {
       if (mounted) setState(() => _making = false);
@@ -146,7 +146,7 @@ class _SeriesMemoryScreenState extends State<SeriesMemoryScreen> {
         final book = await pickBookForMemory(context, store);
         if (book == null || !mounted || s.books.contains(book.id)) return;
         await SeriesStore.instance.carryOn(book.id, earlier: s.books.last, name: s.name);
-        if (mounted) showSnack(context, '${book.title} is now Book ${s.books.length + 1}. Build its memory from its page.');
+        if (mounted) showSnack(context, '${book.title} 现在是第 ${s.books.length + 1} 本。请到它的页面构建记忆。');
       case 'remove':
         final id = await showModalBottomSheet<String>(
           context: context,

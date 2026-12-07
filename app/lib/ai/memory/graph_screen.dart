@@ -338,7 +338,7 @@ class _MemoryGraphScreenState extends State<MemoryGraphScreen> with TickerProvid
       // Not to be drawn now: said, not left loading for ever.
       if (mounted && n == _asked) {
         setState(() => _loading = false);
-        showSnack(context, 'The graph could not be drawn. Try again in a moment.');
+        showSnack(context, '关系图画不出来，请稍后再试。');
       }
       return;
     }

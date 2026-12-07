@@ -100,7 +100,7 @@ class _FindWhereScreenState extends State<FindWhereScreen> {
                   onSubmitted: (_) => unawaited(_find()),
                   decoration: InputDecoration(
                     prefixIcon: const Icon(Icons.search_rounded),
-                    hintText: 'Words, or "a phrase" in quotes',
+                    hintText: '词，或加引号的“一句话”',
                     helperText: widget.line == null
                         ? 'The whole of ${widget.bookTitle}'
                         : 'Up to chapter ${widget.line! + 1}: the spoiler guard is on',

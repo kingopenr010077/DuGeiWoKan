@@ -198,7 +198,7 @@ Future<void> exportQuotes(BuildContext context, List<BookQuotes> books, {require
       prefs.save();
     }
     final name = await folders.writeText(folder, fileName, markdown);
-    if (context.mounted) showSnack(context, 'Saved $name to ${folder.name}.');
+    if (context.mounted) showSnack(context, '已把 $name 保存到 ${folder.name}。');
   } on PlatformException catch (e) {
     // The folder was taken away (or deleted): asked for again next time.
     if (e.code == 'FOLDER' && prefs.exportFolder?.uri == folder?.uri) {

@@ -581,7 +581,7 @@ Future<void> carryOnFrom(BuildContext context, String bookId, {MemoryService? se
   if (earlier.id == null) {
     await SeriesStore.instance.remove(bookId);
     if (MemoryDb.existsIn(store.bookDir(bookId))) await memory.followOnFromAll(bookId, const []);
-    if (context.mounted) showSnack(context, '${me.title} is in no series now. Its memory stays as it is.');
+    if (context.mounted) showSnack(context, '${me.title} 现在不属于任何系列。它的记忆保持原样。');
     return;
   }
   final from = all.firstWhere((e) => e.id == earlier.id);
@@ -590,7 +590,7 @@ Future<void> carryOnFrom(BuildContext context, String bookId, {MemoryService? se
   final series = await SeriesStore.instance.carryOn(bookId, earlier: from.id, name: name);
   final before = [for (final b in series.before(bookId)) if (MemoryDb.existsIn(store.bookDir(b))) b];
   if (MemoryDb.existsIn(store.bookDir(bookId)) && before.isNotEmpty) await memory.followOnFromAll(bookId, before);
-  if (context.mounted) showSnack(context, '${me.title} is now Book ${series.indexOf(bookId) + 1} of ${series.name}.');
+  if (context.mounted) showSnack(context, '${me.title} 现在是《${series.name}》的第 ${series.indexOf(bookId) + 1} 本。');
 }
 
 /// Books linked the old way ("Carries on from another book", before series)

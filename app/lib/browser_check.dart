@@ -73,7 +73,7 @@ PluginInfo? pendingUpdate(String? pluginId) {
 /// the version that works (see updateSources). True when it was updated.
 Future<bool> updateSource(BuildContext context, PluginInfo update) async {
   final engine = SourceEngine.instance;
-  showSnack(context, 'Updating ${update.name}…');
+  showSnack(context, '正在更新 ${update.name}…');
   final out = (await updateSources(engine.store, engine, [update])).single;
   if (context.mounted) {
     showSnack(context, out.note ?? (out.updated ? '${update.name} 已更新。' : '无法更新它。'),
@@ -206,7 +206,7 @@ Future<bool> installMissingSource(BuildContext context, MissingSourceException e
       }
       return false;
     }
-    if (context.mounted) showSnack(context, 'Installing ${e.name}…');
+    if (context.mounted) showSnack(context, '正在安装 ${e.name}…');
     await store.install(listed);
     return true;
   } on Object catch (err) {

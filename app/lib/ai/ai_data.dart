@@ -81,10 +81,10 @@ Future<void> exportAllMemories(BuildContext context) async {
   final books = await service.booksWithMemory();
   if (!context.mounted) return;
   if (books.isEmpty) {
-    showSnack(context, 'No book has a memory yet.');
+    showSnack(context, '还没有书建立记忆。');
     return;
   }
-  showSnack(context, 'Gathering ${books.length} ${books.length == 1 ? 'memory' : 'memories'}…');
+  showSnack(context, '正在汇总 ${books.length} 本书的记忆…');
   final parts = <String>[];
   for (final b in books) {
     parts.add(await _pageOff(service.pathOf(b.id), b.title, b.authors.join(', '), _journalOf(b)));
@@ -110,22 +110,22 @@ Future<void> forgetAllMemories(BuildContext context) async {
   final books = await service.booksWithMemory();
   if (!context.mounted) return;
   if (books.isEmpty) {
-    showSnack(context, 'No book has a memory to forget.');
+    showSnack(context, '没有可忘记的书籍记忆。');
     return;
   }
   final sure = await confirm(
     context,
     title: '忘记所有记忆？',
-    body: 'The notes, cast, graph, threads and theories of ${books.length} '
-        '${books.length == 1 ? 'book' : 'books'} go from this phone. Your books, downloaded chapters, places, journal and AI chats stay. '
-        'A memory can be built again, at the cost of the calls.',
-    action: 'Forget them all',
+    body: '这 ${books.length} 本书的笔记、人物、关系图、线索和猜想都会从这台手机上删除。'
+        '书本身、已下载的章节、阅读位置、手记和 AI 聊天都会保留。'
+        '记忆可以重新构建，但要再花一次调用额度。',
+    action: '全部忘记',
   );
   if (!sure) return;
   for (final b in books) {
     await service.forget(b.id);
   }
-  if (context.mounted) showSnack(context, 'Every memory is forgotten.');
+  if (context.mounted) showSnack(context, '所有记忆都已忘记。');
 }
 
 /// AI > What was sent: each call, newest first.

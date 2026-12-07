@@ -113,7 +113,7 @@ Future<bool> reportAiAnswer(
   };
   final sent = await (send ?? postAiReport)(report);
   if (context.mounted) {
-    showSnack(context, sent ? 'Reported. Thank you: it is hidden here.' : 'Could not send the report now. It is hidden here.');
+    showSnack(context, sent ? '已反馈，谢谢：这条回答在这里已隐藏。' : '暂时发不出去：这条回答在这里已隐藏。');
   }
   return true;
 }

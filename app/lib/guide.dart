@@ -205,7 +205,7 @@ class _GuideScreenState extends State<GuideScreen> {
                 ),
               ),
               const SizedBox(height: Gap.xl),
-              Eyebrow('${i + 1} of ${widget.cards.length}'),
+              Eyebrow('第 ${i + 1} / ${widget.cards.length} 页'),
               const SizedBox(height: Gap.xs),
               // Read out as the card arrives, swiped to or stepped to.
               Semantics(

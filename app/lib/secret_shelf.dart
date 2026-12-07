@@ -81,7 +81,7 @@ class SecretShelf {
     final idx = await store.index(all: true);
     if (!context.mounted) return;
     if (!idx.categories.any((c) => c.secret)) {
-      showSnack(context, 'No secret shelf yet. Make one in Settings > Secret shelf.');
+      showSnack(context, '还没有秘密书架。请在“设置 → 秘密书架”里创建一个。');
       return;
     }
     if (open.value) {
