@@ -483,7 +483,7 @@ class _HomeShellState extends State<HomeShell> with WhenShown<HomeShell> {
       unawaited(Starter.seed(Directory(dir), store, sources));
       // A newer 读给我看: on opening, and on coming back to the app.
       if (playBuild) PlayUpdates.ready.addListener(_playReady);
-      Future<void>.delayed(const Duration(seconds: 8), () => _offerUpdate(Directory(dir)));
+      Future<void>.delayed(const Duration(seconds: 3), () => _offerUpdate(Directory(dir), opened: true));
       // Fixed sources: the lists are read again at most daily while the app
       // is used, so Browse and Sources can say an update is waiting.
       Future<void>.delayed(const Duration(seconds: 6), () => _refreshSources(sources));
@@ -592,9 +592,9 @@ class _HomeShellState extends State<HomeShell> with WhenShown<HomeShell> {
   }
 
   /// A newer 读给我看, offered in a dialog unless the reader skipped it or
-  /// put it off. Asked on opening and on coming back to the app; GitHub is
-  /// asked at most every few hours (see AppUpdates.check).
-  Future<void> _offerUpdate(Directory root) async {
+  /// put it off. Asked on opening ([opened], which asks GitHub every time
+  /// and says so) and on coming back to the app (at most every half hour).
+  Future<void> _offerUpdate(Directory root, {bool opened = false}) async {
     // Not over the guide: asked again on coming back to the app.
     if (_offering || _guiding) return;
     _offering = true;
@@ -604,7 +604,14 @@ class _HomeShellState extends State<HomeShell> with WhenShown<HomeShell> {
         await _offerPlayUpdate(root);
         return;
       }
-      final update = await AppUpdates.check(root);
+      if (opened && mounted && await AppUpdates.enabled(root)) {
+        // A word on what is happening: without it the check was invisible.
+        final messenger = ScaffoldMessenger.maybeOf(context);
+        messenger
+          ?..hideCurrentSnackBar()
+          ..showSnackBar(const SnackBar(content: Text('正在检查更新…'), duration: Duration(seconds: 3)));
+      }
+      final update = await AppUpdates.check(root, maxAge: opened ? Duration.zero : const Duration(minutes: 30));
       if (update == null || update.version == _offered || !mounted) return;
       if (!await AppUpdates.shouldOffer(root, update) || !mounted) return;
       _offered = update.version;

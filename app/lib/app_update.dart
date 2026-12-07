@@ -153,10 +153,16 @@ class AppUpdates {
   static Future<void> setAutoInstall(Directory root, bool on) async =>
       _write(root, {...await _read(root), 'autoInstall': on});
 
-  /// Ask GitHub, at most every six hours unless [force]. Returns the newer release,
-  /// or null when this is the latest (or the check could not run and [force]
-  /// is false).
-  static Future<AppUpdate?> check(Directory root, {bool force = false}) async {
+  /// Ask GitHub, at most every [maxAge] unless [force] ([_every] by default).
+  /// As the app opens it is asked every time ([maxAge] zero): a release put
+  /// out a minute after the last check must be seen at once, not six hours
+  /// later. Returns the newer release, or null when this is the latest (or
+  /// the check could not run and [force] is false).
+  static Future<AppUpdate?> check(
+    Directory root, {
+    bool force = false,
+    Duration maxAge = _every,
+  }) async {
     final state = await _read(root);
     if (!force && state['enabled'] == false) return null;
     var last = DateTime.tryParse(state['checked'] as String? ?? '');
@@ -164,7 +170,7 @@ class AppUpdates {
     if (last != null && last.isAfter(DateTime.now())) last = null;
     final installed = await const SpeechService().appVersion();
     Map<String, Object?>? latest;
-    if (!force && last != null && DateTime.now().difference(last) < _every) {
+    if (!force && maxAge > Duration.zero && last != null && DateTime.now().difference(last) < maxAge) {
       latest = (state['latest'] as Map?)?.cast<String, Object?>();
     } else {
       latest = await _fetch();
