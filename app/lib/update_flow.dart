@@ -119,7 +119,7 @@ Future<void> offerUpdate(BuildContext context, AppUpdate update, {Directory? roo
   try {
     file = await _download(apk, '读给我看-${update.version}.apk', progress, status, stop);
   } on Object {
-    failed = cancelled ? null : '下载没有完成：两个镜像和 GitHub 都没有连上。请换一个镜像，或稍后再试。';
+    failed = cancelled ? null : '下载没有完成：三个镜像和 GitHub 都没有连上。请换一个镜像，或稍后再试。';
   }
   nav.pop();
   progress.dispose();
@@ -185,7 +185,7 @@ Future<String> _download(
   Completer<void> stop,
 ) async {
   // The mirrors are timed now, on this phone and this network: the quickest
-  // carries the 160 MB, the other and GitHub are fallbacks.
+  // carries the 160 MB; the others and GitHub are fallbacks.
   final routes = await AppUpdates.rankRoutes(url);
   if (stop.isCompleted) throw const HttpException('下载已取消');
   status.value = '正在下载…';
