@@ -23,6 +23,7 @@ import 'book_tint.dart';
 import 'brand.dart';
 import 'browse_screen.dart';
 import 'categories_screen.dart';
+import 'convert_screen.dart';
 import 'download_queue.dart';
 import 'error_log.dart';
 import 'export_audio_sheet.dart';
@@ -607,7 +608,14 @@ class _HomeShellState extends State<HomeShell> with WhenShown<HomeShell> {
       if (update == null || update.version == _offered || !mounted) return;
       if (!await AppUpdates.shouldOffer(root, update) || !mounted) return;
       _offered = update.version;
-      await offerUpdate(context, update, root: root);
+      // Unasked, when the reader left it on: the quickest mirror is measured
+      // and the APK comes down as the app opens, Android asking once at the
+      // end. Otherwise the dialog, as before.
+      if (await AppUpdates.autoInstall(root) && mounted) {
+        await autoInstallUpdate(context, update, root: root);
+      } else if (mounted) {
+        await offerUpdate(context, update, root: root);
+      }
     } on Object {
       // The next opening asks again.
     } finally {
@@ -776,6 +784,10 @@ class _HomeShellState extends State<HomeShell> with WhenShown<HomeShell> {
                   selected: current == '生词本', onTap: () => _push('生词本', (s) => VocabularyScreen(store: s))),
               _item(context, Icons.travel_explore_rounded, Icons.travel_explore_rounded, '找书',
                   selected: on(_Place.browse), onTap: () => _go(_Place.browse)),
+              // A book in any format written out as an EPUB: words reflowed,
+              // pictures kept where they were, to read aloud while seeing it.
+              _item(context, Icons.swap_horiz_rounded, Icons.swap_horiz_rounded, '转换',
+                  selected: current == '转换', onTap: () => _push('转换', (s) => ConvertScreen(store: s))),
               _item(context, Icons.settings_outlined, Icons.settings_rounded, '设置',
                   selected: current == '设置', onTap: () => _push('设置', (s) => SettingsScreen(store: s))),
               _item(context, Icons.info_outline_rounded, Icons.info_rounded, '关于',

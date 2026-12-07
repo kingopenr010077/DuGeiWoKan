@@ -1738,6 +1738,7 @@ class AboutScreen extends StatefulWidget {
 class _AboutScreenState extends State<AboutScreen> {
   String? _version;
   bool _checking = false;
+  bool? _autoInstall;
 
   /// The 讯飞 offline voices this install carries: null while asked.
   bool? _iflyAvailable;
@@ -1781,6 +1782,12 @@ class _AboutScreenState extends State<AboutScreen> {
     _svc.appVersion().then((v) {
       if (mounted) setState(() => _version = v);
     });
+    final root = widget.root;
+    if (root != null) {
+      AppUpdates.autoInstall(root).then((on) {
+        if (mounted) setState(() => _autoInstall = on);
+      });
+    }
     // The 讯飞 engine is asked once, so this page can say plainly whether
     // the voices are in this install (the 32-bit build has none).
     IflyOffline.instance.load().then((_) {
@@ -1932,6 +1939,42 @@ class _AboutScreenState extends State<AboutScreen> {
                               : 'GPL-3.0',
                         ),
                       ),
+                      // Opens the app, asks GitHub, and (when on) comes down
+                      // by itself: no tap here needed.
+                      if (widget.root != null)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: Gap.s, horizontal: 4),
+                          child: Row(
+                            children: [
+                              Icon(Icons.download_for_offline_outlined, color: Skin.inkSoftOn(context)),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text('打开应用时自动更新',
+                                        style: Skin.ui(size: 16, weight: FontWeight.w600, color: Skin.inkOn(context))),
+                                    Text(
+                                      '发现新版本就自动测速、下载并调起安装；安装时 Android 仍会确认一次',
+                                      style: Skin.ui(size: 13.5, weight: FontWeight.w400, color: Skin.inkFaintOn(context)),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Switch(
+                                value: _autoInstall ?? true,
+                                onChanged: _autoInstall == null
+                                    ? null
+                                    : (on) async {
+                                        final root = widget.root;
+                                        if (root == null) return;
+                                        setState(() => _autoInstall = on);
+                                        await AppUpdates.setAutoInstall(root, on);
+                                      },
+                              ),
+                            ],
+                          ),
+                        ),
                       // Last of all: the one row that goes looking for a
                       // newer 读给我看.
                       if (widget.root != null)

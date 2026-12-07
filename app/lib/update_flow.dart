@@ -133,6 +133,67 @@ Future<void> offerUpdate(BuildContext context, AppUpdate update, {Directory? roo
   await _install(context, file);
 }
 
+/// A newer 读给我看 found as the app opens, with nobody asking for it: the
+/// APK is measured for the quickest mirror (GitHub last as the fallback),
+/// downloaded while the app stays usable, and handed to Android's installer
+/// as soon as it is down. A snack bar carries the progress and a Cancel;
+/// cancelling (or a download that fails) puts the offer off for a few days.
+Future<void> autoInstallUpdate(BuildContext context, AppUpdate update, {Directory? root}) async {
+  final is64 = await _svc.is64Bit();
+  final apk = is64 ? update.apk64 : update.apk32;
+  if (!context.mounted) return;
+  if (apk == null) {
+    // No APK attached: the dialog, which opens the release page instead.
+    await offerUpdate(context, update, root: root);
+    return;
+  }
+  final progress = ValueNotifier<double?>(null);
+  final status = ValueNotifier<String?>('正在测量镜像速度…');
+  var cancelled = false;
+  final stop = Completer<void>();
+  final messenger = ScaffoldMessenger.of(context);
+  messenger.hideCurrentSnackBar();
+  final bar = messenger.showSnackBar(SnackBar(
+    duration: const Duration(days: 1),
+    content: ValueListenableBuilder<String?>(
+      valueListenable: status,
+      builder: (_, line, __) => ValueListenableBuilder<double?>(
+        valueListenable: progress,
+        builder: (_, v, __) => Text(
+          v == null ? (line ?? '正在下载更新…') : '正在下载更新 ${update.version}：${(v * 100).round()}%',
+        ),
+      ),
+    ),
+    action: SnackBarAction(
+      label: '取消',
+      onPressed: () {
+        cancelled = true;
+        if (!stop.isCompleted) stop.complete();
+      },
+    ),
+  ));
+  String? file;
+  try {
+    file = await _download(apk, '读给我看-${update.version}.apk', progress, status, stop);
+  } on Object {
+    file = null;
+  }
+  bar.close();
+  progress.dispose();
+  status.dispose();
+  if (!context.mounted) return;
+  if (file == null) {
+    if (cancelled) {
+      // Asking again in three days, not at the next opening.
+      if (root != null) await AppUpdates.putOff(root, update);
+    } else {
+      showSnack(context, '这次没能下载更新。网络可用时，下次打开应用会再试。', long: true);
+    }
+    return;
+  }
+  await _install(context, file);
+}
+
 /// Hand [path] to Android's installer. The first time Android asks whether
 /// 读给我看 may install apps; once that is allowed, Install goes on.
 Future<void> _install(BuildContext context, String path) async {

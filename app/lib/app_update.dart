@@ -145,6 +145,14 @@ class AppUpdates {
   static Future<void> setEnabled(Directory root, bool on) async =>
       _write(root, {...await _read(root), 'enabled': on});
 
+  /// Whether an update found as the app opens is downloaded and installed by
+  /// itself (Android still asks once before installing). On unless turned
+  /// off: the app is not in a store, so nothing else would update it.
+  static Future<bool> autoInstall(Directory root) async => (await _read(root))['autoInstall'] != false;
+
+  static Future<void> setAutoInstall(Directory root, bool on) async =>
+      _write(root, {...await _read(root), 'autoInstall': on});
+
   /// Ask GitHub, at most every six hours unless [force]. Returns the newer release,
   /// or null when this is the latest (or the check could not run and [force]
   /// is false).
